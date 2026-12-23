@@ -253,11 +253,14 @@ def _staged(folder, cfg, template=True):
     return folder
 
 
-def test_install_check_runs_in_the_runtimes_python_and_reports_the_fits(tmp_path):
+@pytest.mark.parametrize("runtime", ["torch", "mlx-lm"])
+def test_install_check_runs_in_the_runtimes_python_and_reports_the_fits(tmp_path, runtime):
     _, cfg = _strict()
+    if runtime == "mlx-lm":
+        pytest.importorskip("mlx_lm", exc_type=ModuleNotFoundError)
     stage = _staged(tmp_path / "stage", {**cfg, "eos_token_id": 1})
     before = {p.name: p.read_bytes() for p in stage.iterdir()}
-    report = chat_validation.check(stage, "mlx-lm", python=sys.executable)
+    report = chat_validation.check(stage, runtime, python=sys.executable)
     assert report["status"] == "ok" and report["library"].startswith("transformers ")
     assert report["config"] == {"checked": True, "changes": [
         {"path": "text_config.final_logit_softcapping", "from": 20, "to": 20.0}]}

@@ -350,8 +350,8 @@ class ConformanceTest(unittest.TestCase):
 
     def test_both_plugins(self):
         k, StandInKit = kit()
-        for p in (VOX, DRAMA):
-            run = StandInKit(PLUGINS / p, sys.executable, None, 60.0, 120.0)
+        for p, variant in ((VOX, "mlx-bf16"), (DRAMA, "mlx-4bit")):  # the builds the stand-ins answer as, on any computer
+            run = StandInKit(PLUGINS / p, sys.executable, variant, 60.0, 120.0)
             run.entry = ENTRY[p]
             report = run.go()
             self.assertEqual(report.findings, [], report.text())
