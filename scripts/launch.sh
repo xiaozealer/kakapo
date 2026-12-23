@@ -73,11 +73,23 @@ else:
 case "${1:-start}" in
   native)
     # Keep a direct child handle for the whole GUI session. Never infer ownership from a listener or a PID file.
-    if [ ! -x .venv/bin/kakapo ] || [ ! -x .venv/bin/python ]; then
+    python=(.venv/bin/python)
+    if [ -f "$HERE/scripts/setup_runtime.sh" ] && [ -n "${KAKAPO_RUNTIME:-}" ]; then
+      # The DMG may be mounted read-only. Never put user data inside the application.
+      export KAKAPO_WORKSPACE="${KAKAPO_WORKSPACE:-$HOME/.local/share/kakapo}"
+      export KAKAPO_UV="$KAKAPO_RUNTIME/../../uv-0.13.10/uv"
+      export UV_PYTHON_INSTALL_DIR="$KAKAPO_RUNTIME/../../python"
+      export PATH="$KAKAPO_RUNTIME/bin:$(dirname "$KAKAPO_UV"):$PATH"
+      export NUMBA_CACHE_DIR="$KAKAPO_WORKSPACE/work/cache/numba"
+      export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+      unset PYTHONHOME PYTHONPATH VIRTUAL_ENV
+      mkdir -p "$KAKAPO_WORKSPACE" && cd "$KAKAPO_WORKSPACE" || exit 1
+      python=("$KAKAPO_RUNTIME/bin/python" -I -B)
+    elif [ ! -x .venv/bin/kakapo ] || [ ! -x .venv/bin/python ]; then
       echo "Studio is not installed in this folder. Check the app's install location."
       exit 1
     fi
-    exec .venv/bin/python - "$PORT" <<'NATIVE'
+    exec "${python[@]}" - "$PORT" <<'NATIVE'
 import fcntl
 import os
 import signal
@@ -196,7 +208,9 @@ def launch():
             with os.fdopen(logfd, "ab") as log:
                 if not stat.S_ISREG(os.fstat(logfd).st_mode):
                     refuse("Check the Studio log file before starting the app.")
-                child = subprocess.Popen([".venv/bin/kakapo", "studio", "--port", str(port)],
+                launcher = ([sys.executable, "-I", "-B", "-m", "kakapo"] if sys.flags.isolated
+                            else [".venv/bin/kakapo"])
+                child = subprocess.Popen([*launcher, "studio", "--port", str(port)],
                                          stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
             record.seek(0)
             record.truncate()
