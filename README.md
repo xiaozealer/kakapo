@@ -23,13 +23,13 @@
 
 Turn on sound in each player. GitHub starts videos muted.
 
-https://github.com/user-attachments/assets/f37fc869-33f9-4001-882c-d0805d5d6d2b
+https://github.com/user-attachments/assets/57fd45c9-b19a-45d9-952a-fe3d5f088064
 
 ## The Lighthouse · From EPUB to audio drama
 
 **Three Knocks** · Chapter 2 · Full stereo mix · 0:56
 
-https://github.com/user-attachments/assets/28642ef9-dfe9-47ec-ae7c-d142fe73bb11
+https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
 
 At **0:16**, Mother speaks through the radio. At **0:32**, the music cuts out. Three knocks. At **0:50**, listen to where her voice comes from.
 
@@ -57,21 +57,21 @@ Watch the full 10:17 tour in three parts. Expand a chapter and turn on sound.
 <details>
 <summary><strong>1 · Edit and score a podcast with AI Kakapo · 3:24</strong></summary>
 
-https://github.com/user-attachments/assets/69f4e879-5b94-4da0-bb86-fd9529816d28
+https://github.com/user-attachments/assets/7c693997-27e8-4d03-bef9-3e36ba726625
 
 </details>
 
 <details>
 <summary><strong>2 · Cast an EPUB, direct the voices and mix Three Knocks · 3:54</strong></summary>
 
-https://github.com/user-attachments/assets/7e1a71e7-b1f2-45dc-9bcd-366c53ea7886
+https://github.com/user-attachments/assets/fea11b44-56a8-483c-ba85-d13288e675ed
 
 </details>
 
 <details>
 <summary><strong>3 · Generate a song, change the singer and explore plugins and models · 2:59</strong></summary>
 
-https://github.com/user-attachments/assets/c79525f4-3f06-43fa-9194-6a06c23ea8ad
+https://github.com/user-attachments/assets/89251cc8-f95d-47e0-a7f7-bc9803f80966
 
 </details>
 
@@ -86,11 +86,11 @@ Elias says “Turn that thing off!” Then Mara says “But you’re dead.” Li
 
 **Before · Original takes**
 
-https://github.com/user-attachments/assets/5fdf92cb-acec-4236-baf6-f86870fdd1db
+https://github.com/user-attachments/assets/a1883cec-f553-47d3-9153-3c6198d61966
 
 **After · Shout and whisper**
 
-https://github.com/user-attachments/assets/6e2af2b3-1396-47b0-b3f0-ab6590cae50d
+https://github.com/user-attachments/assets/866415b9-ec4c-43a3-bc63-26d42bdf3dbf
 
 </details>
 
@@ -101,32 +101,32 @@ Hear the original singer, then Zealer one octave lower over the same backing tra
 
 **Before · Original singer**
 
-https://github.com/user-attachments/assets/a4009005-a81e-462f-8fa1-7f68691b1c25
+https://github.com/user-attachments/assets/4de5a347-dc64-4def-975b-60d8b95f8cb5
 
 **After · Zealer**
 
-https://github.com/user-attachments/assets/840e54a1-a50a-4084-b3b8-2cae4f759f63
+https://github.com/user-attachments/assets/166f31fe-2f23-4b92-aedc-12bae685d225
 
 </details>
 
 <details>
 <summary><strong>Field Notes · Podcast · 0:32</strong></summary>
 
-https://github.com/user-attachments/assets/b8ba3868-80d7-470a-babd-2b00841f2a0c
+https://github.com/user-attachments/assets/37f4c1be-8a72-4e09-b220-fba7b2d1840a
 
 </details>
 
 <details>
 <summary><strong>After Hours · Original song · 0:19</strong></summary>
 
-https://github.com/user-attachments/assets/af6cff22-c0a8-4b3c-ae8d-e27de92f0468
+https://github.com/user-attachments/assets/9a28cbcd-52cf-4fdb-a325-e6f9ceafcc25
 
 </details>
 
 <details>
 <summary><strong>Nightfall · Plugin effects · 0:13</strong></summary>
 
-https://github.com/user-attachments/assets/01e5f274-09d3-4851-b46a-ea87a7dca1cb
+https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 </details>
 
