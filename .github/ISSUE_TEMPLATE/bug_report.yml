@@ -1,0 +1,56 @@
+name: Something does not work
+description: The studio, a command or the installer did something wrong
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach audio of a real person's voice, a book you have no right to share, or an API key.
+        A security problem goes to a private report instead: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: "1. Open a book\n2. Press Generate All\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`kakapo --version`, or the commit of your checkout"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Computer
+      options:
+        - Mac with Apple silicon
+        - Linux with an NVIDIA GPU
+        - Windows (WSL) with an NVIDIA GPU
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Memory and GPU
+      placeholder: "M3 Max, 48 GB; or RTX 3090, 24 GB, driver 580"
+  - type: input
+    id: model
+    attributes:
+      label: Speech model in use
+      placeholder: "VoxCPM2, Drama 3, a plugin of your own, ..."
+  - type: textarea
+    id: log
+    attributes:
+      label: The end of the log
+      description: "`./scripts/launch.sh log` prints it. Remove anything private first."
+      render: text

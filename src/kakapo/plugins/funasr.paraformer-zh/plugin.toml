@@ -1,0 +1,91 @@
+# FunASR Paraformer-zh and CAM++, the recogniser that judges the studio's generated lines and the voiceprint model, run
+# only in this worker (FunASR's AutoModel "paraformer-zh", its encoder and decoder in MLX on a Mac; FunASR's CAM++, in
+# PyTorch on both backends), in the
+# pipeline's "main" environment. The worker imports nothing of the studio's (funasr_models.py, paraformer_mlx.py).
+# Licence facts from models.CATALOGUE (the "recognition" entry, "apache"); not verified against the models' own pages.
+#
+# transcribe/1: text without punctuation (CT-Punc is not loaded). Timed, a segment is one piece of the recording, cut
+# at a quiet moment every 30 s at most; Paraformer times each token (a Chinese character, or an English word) itself:
+# those are the words, and a segment runs from its first word to its last. Where the model returns no token times, or
+# not one per token, words is empty, the segment keeps the piece's own bounds and the flags say so ("no_word_times",
+# "segment_times_are_piece_bounds"). Untimed (times = false), a recording of at most 30 s is heard whole, as the line
+# check hears a line. Every answer has text, the model's own (Chinese characters run together). Chinese (with English
+# words in it) only. The studio's steps "judge" (the line check, the voice bank's clip check) and "voiceprint" (Add
+# Voice, a designed voice's checks, every sentence of an audiobook) come here: services/steps.py.
+
+[plugin]
+id = "funasr.paraformer-zh"
+name = "Paraformer-zh, CAM++"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/funasr/paraformer-zh"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Checks speech: hears each generated line exactly as said (a book's line check), picks a voice bank's clean clips, and gives every sentence and clip its voice print."
+zh = "核对语音：按实际读音听出每句生成的台词（书的台词校验），挑选声音库中干净的片段，并为每句和每个片段提取声纹。"
+good_for = ["checking that speech says its text", "Chinese"]
+not_for = ["punctuated transcripts", "languages other than Chinese"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "recognition"
+task = "listening"
+order = 70
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "main"
+python = "3.13"
+entry = "worker.py"
+memory_gb = 3
+[[variant_defaults.weights]]
+name = "main"
+source = "huggingface"
+repo = "funasr/paraformer-zh"
+store = "cache"
+size_mb = 889
+[[variant_defaults.weights]]
+name = "voiceprint"
+source = "huggingface"
+repo = "funasr/campplus"
+store = "cache"
+size_mb = 29
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+
+[[op]]
+contract = "transcribe/1"
+languages = ["zh"]
+batch = 1
+# word times: Paraformer's own token times; no punctuation; speakers are not labelled (facts the host reads none of:
+# the flags of each result say them)
+untimed = true              # times = false: no pieces for a recording of 30 s at most, segments [], the flag "untimed"
+own_text = true             # text in every answer: the model's tokens, Chinese characters run together
+
+# One CAM++ voiceprint (speech_models.Scorer.emb asks it): the mean over 1.5 s windows (0.75 s apart) of the 80 filterbanks of
+# 16 kHz mono audio, unit length. start..end picks the frames of a part out of the whole recording's, as
+# pipeline/transcribe.py does for each sentence. No max_s: the whole part is heard, however long. A part shorter than
+# one 25 ms frame is too_short, one with only zero samples silent. The space names the model, its weights and that
+# averaging.
+[[op]]
+contract = "embed_speaker/1"
+dim = 192                   # FunASR's CAMPPlus embedding_size (its default; the 192-d vectors pipeline/transcribe.py keeps)
+space = "funasr.campplus:mean-1.5s"
+sample_rate = 16000
+batch = 256                 # parts handed to the worker's run_items at once: their windows go to CAM++ 512 at a time (a part's vector is its own)

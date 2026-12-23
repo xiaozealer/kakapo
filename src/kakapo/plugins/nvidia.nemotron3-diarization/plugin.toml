@@ -1,0 +1,74 @@
+# NVIDIA Nemotron 3 Diarization, who speaks when for `kakapo diarize` and `kakapo speakers`
+# (kakapo/diarizer.py): mlx-audio on a Mac, Hugging Face Transformers on the cuda backend, in the VoxCPM2
+# environment of each backend. The model code is this folder's (nemotron_model.py). Licence facts from
+# models.CATALOGUE ("openmdw") and models.LICENCES; not verified against the model's own page.
+#
+# What it gives: who speaks when, up to 8 speakers per recording, overlapped speech included (two turns may cover the
+# same time). The model finds the number of speakers itself, offline (the whole recording at once), activity threshold
+# 0.5. A label ("0", "1", ...) means something within one recording only. With max_speakers, the speakers with the
+# most speech keep their labels and the others' turns are labelled "OTHER" (nemotron_model.cap_speakers).
+
+[plugin]
+id = "nvidia.nemotron3-diarization"
+name = "Nemotron 3 Diarization"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/nvidia/Nemotron-3-Diarization"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Tells the speakers of a conversation apart (up to 8 per recording), so each becomes a voice."
+zh = "区分一段对话里的说话人（每段录音最多 8 人），让每个人成为一个声音。"
+good_for = ["conversations, interviews and meetings", "finding who speaks when before making voices"]
+not_for = ["naming people (a label means something within one recording only)", "writing down what is said"]
+
+[licence]
+weights = "OpenMDW-1.1 (commercial use allowed)"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+url = "https://openmdw.ai/license/1-1/"
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "diarize"
+task = "listening"
+order = 100
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "voxcpm"
+entry = "worker.py"
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+memory_gb = 1
+[[variant.weights]]
+name = "diarizer"
+source = "huggingface"
+repo = "mlx-community/Nemotron-3-Diarization"
+store = "cache"
+size_mb = 199
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+memory_gb = 2
+[[variant.weights]]
+name = "diarizer"
+source = "huggingface"
+repo = "nvidia/Nemotron-3-Diarization"
+store = "cache"
+size_mb = 710
+
+[[op]]
+contract = "diarize/1"
+batch = 1
+max_speakers = 8            # the most speakers the model tells apart in one recording
+overlap = true              # overlapped speech is labelled: two turns may cover the same time
+
+[op.options]
+threshold = {type = "number", default = 0.5, minimum = 0.01, maximum = 0.99, step = 0.01, label = {en = "Speaker activity threshold", zh = "说话活动阈值"}, about = "Lower values include more uncertain speech."}

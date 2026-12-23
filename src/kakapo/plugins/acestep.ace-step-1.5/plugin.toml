@@ -1,0 +1,71 @@
+# ACE-Step 1.5 (turbo) as a music/1 plugin: music from a description, with sung words when the item has lyrics, run
+# with the ace-step library itself (at one commit, in the lock with everything it declares) on Apple silicon. Made
+# from sdk/template; nothing in the studio's own code knows about it. The worker loads the model from the downloaded
+# folder and never downloads anything itself.
+#
+# Licence facts read on the publisher's own pages on 2026-12-08 (docs/LICENCE_FACTS.md): every part of the
+# ACE-Music/Ace-Step1.5 repo is tagged MIT and not gated, the GitHub LICENSE is MIT, and its text encoder is
+# Qwen3-Embedding-0.6B (Apache-2.0). Not verified by the registry maintainer (verified = false).
+
+[plugin]
+id = "acestep.ace-step-1.5"
+name = "ACE-Step 1.5"
+version = "0.2.0"
+protocol = 1
+homepage = "https://github.com/ACE-Step/ACE-Step-1.5"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Makes music from a description, and sings the words when you give them: an intro, a bed under speech, or a whole song."
+zh = "按描述生成音乐，给了歌词就唱出来：片头音乐、语音下的背景音乐，或一首完整的歌。"
+good_for = ["intros and outros", "music beds", "songs with lyrics in Chinese or English"]
+not_for = ["sound effects", "speech", "pieces shorter than 10 seconds (made 10 s long and cut)"]
+
+[licence]
+weights = "MIT"
+url = "https://huggingface.co/ACE-Music/Ace-Step1.5"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx"
+backend = "mlx"              # the studio's Mac backend: PyTorch on the Apple GPU, with the library's MLX parts
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx.txt"
+entry = "worker.py"
+memory_gb = 16               # measured after load: 10.2 GB in MLX, 14.2 GB the whole process (M3 Max, 2026-12-08)
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "ACE-Music/Ace-Step1.5"
+revision = "19671f406d603126926c1b7e2adc169acbcade22"
+size_mb = 10092
+
+[[op]]
+contract = "music/1"
+languages = ["en", "zh", "ja", "ko"]   # of the description and the lyrics (the model reads many more; these the studio can tell apart)
+max_s = 600                     # the most it makes at once (worker.py); a longer step goes to another model
+sample_rate = 48000
+batch = 1
+[op.controls]
+lyrics = "native"
+dur_s = "native"             # 10 to 600 s; shorter is made 10 s long and cut
+
+# Omitted metadata is inferred. Duration, lyrics and seed belong to the individual item.
+[op.options]
+bpm = {type = "integer", minimum = 30, maximum = 300, label = {en = "Tempo (BPM)", zh = "速度（BPM）"}, about = "Beats per minute. Leave unset to let the model choose."}
+keyscale = {type = "string", enum = ["A major","A minor","A# major","A# minor","Bb major","Bb minor","B major","B minor","C major","C minor","C# major","C# minor","Db major","Db minor","D major","D minor","D# major","D# minor","Eb major","Eb minor","E major","E minor","F major","F minor","F# major","F# minor","Gb major","Gb minor","G major","G minor","G# major","G# minor","Ab major","Ab minor"], label = {en = "Musical key", zh = "调性"}}
+timesignature = {type = "string", enum = ["2/4","3/4","4/4","6/8"], label = {en = "Time signature", zh = "拍号"}}
+vocal_language = {type = "string", enum = ["en","zh","ja","ko"], label = {en = "Vocal language", zh = "演唱语言"}, about = "For songs with lyrics. Leave unset for automatic detection."}
+thinking = {type = "boolean", default = true, label = {en = "Plan audio codes", zh = "规划音频编码"}, about = "Use the music language model to predict audio codes. Metadata and caption planning are separate."}
+use_cot_caption = {type = "boolean", default = true, label = {en = "Let the planner rewrite the prompt", zh = "允许规划模型改写提示词"}}
+use_cot_metas = {type = "boolean", default = true, advanced = true, label = {en = "Plan missing music metadata", zh = "推断未指定的音乐信息"}}
+use_cot_language = {type = "boolean", default = true, advanced = true, label = {en = "Let the planner detect the vocal language", zh = "允许规划模型识别演唱语言"}, about = "An explicit vocal language takes precedence."}
+lm_temperature = {type = "number", default = 0.85, minimum = 0.0, maximum = 2.0, step = 0.05, advanced = true, label = {en = "Planner temperature", zh = "规划模型温度"}}
+lm_cfg_scale = {type = "number", default = 2.0, minimum = 1.0, maximum = 3.0, step = 0.1, advanced = true, label = {en = "Planner guidance", zh = "规划模型引导强度"}}
+lm_top_k = {type = "integer", default = 0, minimum = 0, maximum = 100, advanced = true, label = {en = "Planner top K (0 = off)", zh = "规划模型 Top K（0 = 关闭）"}}
+lm_top_p = {type = "number", default = 0.9, minimum = 0.01, maximum = 1.0, step = 0.01, advanced = true, label = {en = "Planner top P (1 = off)", zh = "规划模型 Top P（1 = 关闭）"}}
+steps = {type = "integer", default = 8, minimum = 1, maximum = 8, advanced = true, label = {en = "Diffusion steps", zh = "扩散步数"}}
+shift = {type = "number", default = 3.0, enum = [1.0, 2.0, 3.0], advanced = true, label = {en = "Timestep shift", zh = "时间步偏移"}}

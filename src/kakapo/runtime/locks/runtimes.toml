@@ -1,0 +1,119 @@
+# Third-party runtime libraries that Studio manages apart from its own releases (docs/design/RUNTIME_MANAGER.md).
+# Only the packages named here are installed, only from PyPI and from the GitHub repository named here, and only when
+# the user asks in Settings › Runtimes (or sets up a model that needs one). Search and inference never install.
+#
+# A version of a runtime comes from one channel:
+#   stable        a bundled lock: exact pins, reviewed with Studio. The default. A chat runtime's are in this folder; a
+#                 plugin runtime's are its provider plugin's own variant locks, read where they are (one per build that
+#                 runs here: MLX on Apple silicon, CUDA only with an NVIDIA GPU, else CPU).
+#   latest        an upstream release on PyPI (opt-in), resolved into a hashed lock when the user installs it.
+#   experimental  one upstream commit of `repository`, named by its full 40-character id (opt-in).
+# Each version gets its own environment outside the repository; versions whose locks are identical share one.
+#
+#   package        the distribution on PyPI
+#   module         what imports it (checked after install, and in each environment's probe)
+#   repository     the GitHub repository of `package` (experimental commits and architecture checks)
+#   platforms      where it can run; the runtime is listed elsewhere but has no actions
+#   uses           "chat": local language models (the AI agent, Director, Reviewer); "plugins": the models a bundled
+#                  provider plugin runs (speech, transcription, music), validated by starting that plugin's worker
+#   plugin         for "plugins": the provider plugin whose variant locks are the stable versions and whose worker
+#                  runs on the chosen version (its lock input, locks/<variant>.in, is what Latest and Experimental add)
+#   requires       packages Studio's own worker imports beside it, kept at their stable pins when resolvable
+#   imports        for "plugins": modules the provider's worker imports to run models, imported in every candidate
+#                  environment before it can be used (a worker's handshake alone loads none of them)
+#   architectures  path of one architecture's code in an upstream tree ({model_type}), read to offer an update
+#   app            the Studio environment brings a version that runs in process ("bundled"); chat runtimes only
+#   manage         false: list versions and the models that use them, without install actions (reason says why)
+
+[mlx-lm]
+name = "MLX-LM"
+package = "mlx-lm"
+module = "mlx_lm"
+repository = "ml-explore/mlx-lm"
+platforms = ["darwin-arm64"]
+uses = "chat"
+requires = ["xgrammar"]
+# Discovery metadata for the stable lock before installation. The worker verifies each actual config.
+model_types = [
+  "Klear", "afm7", "afmoe", "apertus", "baichuan_m1", "bailing_hybrid",
+  "bailing_moe", "bailing_moe_linear", "bailing_moe_v3", "bitnet", "cohere", "cohere2",
+  "dbrx", "deepseek", "deepseek_v2", "deepseek_v3", "deepseek_v32", "deepseek_v41",
+  "deepseek_v41_text", "dots1", "ernie4_5", "ernie4_5_moe", "exaone", "exaone4",
+  "exaone_moe", "falcon_h1", "falcon_mamba", "gear", "gemma", "gemma2",
+  "gemma3", "gemma3_text", "gemma3n", "gemma4", "gemma4_text", "gemma4_unified",
+  "glm", "glm4", "glm4_moe", "glm4_moe_lite", "glm_moe_dsa", "gpt2",
+  "gpt_bigcode", "gpt_neox", "gpt_oss", "gptj", "granite", "granitemoe",
+  "granitemoehybrid", "helium", "hunyuan", "hunyuan_v1_dense", "internlm2", "internlm3",
+  "iquestcoder", "iquestloopcoder", "jamba", "joyai_llm_flash", "kimi_k2", "kimi_k25",
+  "kimi_k3", "kimi_linear", "kimi_vl", "laguna", "lfm2", "lfm2-vl",
+  "lfm2_moe", "lille-130m", "llama", "llama4", "llama4_text", "llava",
+  "longcat_flash", "longcat_flash_ngram", "mamba", "mamba2", "mellum", "mimo",
+  "mimo_v2_flash", "minicpm", "minicpm3", "minimax", "minimax_m2", "minimax_m3_vl",
+  "ministral3", "mistral", "mistral3", "mistral4", "mixtral", "muse_glimmer",
+  "muse_spark", "nanbeige", "nanochat", "nemotron", "nemotron-nas", "nemotron_h",
+  "olmo", "olmo2", "olmo3", "olmo_hybrid", "olmoe", "openelm",
+  "phi", "phi-msft", "phi3", "phi3small", "phimoe", "phixtral",
+  "pixtral", "plamo", "plamo2", "plamo3", "prism_hadamard_qwen35", "qwen",
+  "qwen2", "qwen2_5_vl", "qwen2_moe", "qwen2_vl", "qwen3", "qwen3_5",
+  "qwen3_5_moe", "qwen3_moe", "qwen3_next", "qwen3_vl", "qwen3_vl_moe", "recurrent_gemma",
+  "rwkv7", "seed_oss", "smollm3", "solar_open", "spark2_5", "stablelm",
+  "starcoder2", "step3p5", "talkie", "telechat3", "xverse", "youtu_llm",
+]
+architectures = "mlx_lm/models/{model_type}.py"
+manage = true
+
+[[mlx-lm.stable]]
+lock = "chat-mlx-vlm.txt"      # one environment serves both MLX runtimes at their reviewed pins
+verified = "2026-12-18"
+
+[mlx-vlm]
+name = "MLX-VLM"
+package = "mlx-vlm"
+module = "mlx_vlm"
+repository = "Blaizzy/mlx-vlm"
+platforms = ["darwin-arm64"]
+uses = "chat"
+requires = ["mlx-lm", "xgrammar"]   # MLX-LM samples, parses tools and applies templates for MLX-VLM's logits
+architectures = "mlx_vlm/models/{model_type}/__init__.py"
+manage = true
+
+[[mlx-vlm.stable]]
+lock = "chat-mlx-vlm.txt"
+verified = "2026-12-18"
+
+[mlx-audio]
+name = "MLX Audio"
+package = "mlx-audio"
+module = "mlx_audio"
+repository = "Blaizzy/mlx-audio"
+platforms = ["darwin-arm64"]
+uses = "plugins"
+plugin = "kakapo.mlx-audio"
+imports = ["mlx_audio.tts", "mlx_audio.stt"]
+architectures = "mlx_audio/tts/models/{model_type}/__init__.py"
+manage = true
+
+[transformers]
+# Studio's own transformers (its in-process listening and scoring) is not this runtime: only the provider plugin's
+# worker environment is, so there is no "app" version here.
+name = "Transformers"
+package = "transformers"
+module = "transformers"
+repository = "huggingface/transformers"
+platforms = ["darwin-arm64", "linux-x86_64"]
+uses = "plugins"
+plugin = "kakapo.transformers"
+imports = ["torch", "transformers.pipelines"]
+architectures = "src/transformers/models/{model_type}/__init__.py"
+manage = true
+
+[demucs-mlx]
+name = "Demucs MLX"
+package = "demucs-mlx"
+module = "demucs_mlx"
+repository = "ssmall256/demucs-mlx"
+platforms = ["darwin-arm64"]
+uses = "plugins"
+plugin = "kakapo.demucs-mlx"
+imports = ["demucs_mlx.api", "soundfile", "soxr"]
+manage = true

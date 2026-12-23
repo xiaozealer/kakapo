@@ -1,0 +1,42 @@
+# A stand-in for a music model, for the tests: no model, standard library only. It serves music/1 with a tone of
+# the length asked for; lyrics are dropped.
+
+[plugin]
+id = "test.music"
+name = "Test Music"
+version = "1.0.0"
+protocol = 1
+publisher = "kakapo tests"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Makes music as a low tone of the length asked for, for the tests only."
+zh = "把音乐做成一段指定长度的低音，仅供测试。"
+
+[licence]
+weights = "Apache-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+acceptance = false
+verified = false
+
+[[variant]]
+name = "cpu"
+backend = "cpu"
+python = "3.13"
+lock = "lock.txt"
+entry = "worker.py"
+memory_gb = 0.6
+[[variant.weights]]
+name = "main"
+source = "script"
+size_mb = 0
+
+[[op]]
+contract = "music/1"
+sample_rate = 22050
+batch = 2
+
+[op.controls]
+lyrics = "none"
+dur_s = "native"

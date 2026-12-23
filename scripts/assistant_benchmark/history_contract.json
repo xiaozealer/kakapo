@@ -1,0 +1,11 @@
+[
+  {"name": "another clip in the same project", "from": {"workspace": "timeline", "project": "p1", "clip": "c1"}, "to": {"workspace": "timeline", "project": "p1", "clip": "c2"}, "carries": true},
+  {"name": "a range in the same project", "from": {"workspace": "timeline", "project": "p1", "clip": "c1"}, "to": {"workspace": "timeline", "project": "p1", "clip": "c1", "rangeStart": 1, "rangeEnd": 2}, "carries": true},
+  {"name": "the same selection", "from": {"workspace": "timeline", "project": "p1", "clip": "c1"}, "to": {"workspace": "timeline", "project": "p1", "clip": "c1"}, "carries": false},
+  {"name": "another project", "from": {"workspace": "timeline", "project": "p1", "clip": "c1"}, "to": {"workspace": "timeline", "project": "p2", "clip": "c1"}, "carries": false},
+  {"name": "another workspace", "from": {"workspace": "timeline", "project": "p1"}, "to": {"workspace": "book", "project": "p1"}, "carries": false},
+  {"name": "another line in the same chapter", "from": {"workspace": "book", "book": "b1", "chapter": "ch1", "line": 1}, "to": {"workspace": "book", "book": "b1", "chapter": "ch1", "line": 2}, "carries": true},
+  {"name": "a line range in the same chapter", "from": {"workspace": "book", "book": "b1", "chapter": "ch1", "line": 1}, "to": {"workspace": "book", "book": "b1", "chapter": "ch1", "startLine": 1, "endLine": 3}, "carries": true},
+  {"name": "another chapter", "from": {"workspace": "book", "book": "b1", "chapter": "ch1", "line": 1}, "to": {"workspace": "book", "book": "b1", "chapter": "ch2", "line": 1}, "carries": false},
+  {"name": "the whole book", "from": {"workspace": "book", "book": "b1", "chapter": "ch1", "line": 1}, "to": {"workspace": "book", "book": "b1", "chapter": "ch1", "enhance": "book"}, "carries": false}
+]

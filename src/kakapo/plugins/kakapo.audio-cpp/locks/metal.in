@@ -1,0 +1,7 @@
+# What the audio.cpp runtime's worker needs (kakapo plugins lock kakapo.audio-cpp): the program does the work,
+# the worker only reads and writes what it makes, at the rate the studio asks for. espeakng-loader carries eSpeak-ng's
+# library and data, which the program's speech families that phonemize with it (Kokoro's English, Piper) load.
+numpy
+scipy
+soundfile
+espeakng-loader==0.2.4

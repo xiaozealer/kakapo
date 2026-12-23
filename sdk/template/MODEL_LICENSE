@@ -1,0 +1,5 @@
+This template has no model weights, so there is no model licence.
+
+A real plugin puts the full licence text of its weights here, exactly as the model's maker publishes it. The studio
+shows this file to the user as the model's licence (or the file plugin.toml's [licence] text names). The facts in the
+manifest's [licence] table (commercial_use, outputs) are a summary of this text, not a replacement for it.

@@ -1,0 +1,16 @@
+# The one family faster-whisper runs, Whisper (and Distil-Whisper), in CTranslate2's format. Written by hand: there is
+# nothing to read it from. A CTranslate2 Whisper's config.json has alignment_heads and lang_ids, and no model_type.
+runtime = "faster-whisper"
+version = "1.2.1"
+
+# what the picker says on a computer this runtime does not run on (a Mac), in place of "does not run on this computer"
+[not_here]
+en = "This is a Whisper model converted for CTranslate2 (faster-whisper), which the studio runs on Linux with an NVIDIA GPU only. On a Mac, mlx-audio and transformers already run Whisper on the GPU: choose an MLX or PyTorch copy of it (mlx-community's, or OpenAI's own)."
+zh = "这是为 CTranslate2（faster-whisper）转换的 Whisper 模型，工作室只在带 NVIDIA GPU 的 Linux 上运行它。在 Mac 上，mlx-audio 和 transformers 已经能用 GPU 运行 Whisper：请选择它的 MLX 或 PyTorch 版本（mlx-community 的，或 OpenAI 自己的）。"
+
+[transcribe.whisper]
+name = "Whisper"
+config_keys = ["alignment_heads", "lang_ids"]
+lang = true                    # a language to transcribe in; with none it finds the language itself
+words = true                   # word_timestamps: each word's time, from the decoder's cross-attention
+tried = false

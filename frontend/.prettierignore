@@ -1,0 +1,3 @@
+# Copied verbatim from DeepSeek Harness: keep them byte-identical to upstream.
+src/features/assistant/markdown/incremental.ts
+src/features/assistant/markdown/cjkFriendlyStrong.ts

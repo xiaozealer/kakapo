@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/separate_1.json",
+  "title": "separate/1",
+  "description": "Audio and the stems wanted in; one file per stem out, each exactly as long as the input so they stay aligned. A plugin declares the stems it makes ([[op]] stems, in its order); one declaring none makes speech, music and other. CONTRACTS.md section 3.",
+  "$defs": {
+    "stem": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$", "description": "A stem id the plugin declares: vocals, drums, bass, guitar, piano, other, speech, music, ..."},
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "item": {
+      "type": "object",
+      "required": ["key", "audio", "stems", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "audio": {"$ref": "#/$defs/path"},
+        "stems": {"type": "array", "minItems": 1, "maxItems": 16, "uniqueItems": true, "items": {"$ref": "#/$defs/stem"}},
+        "out": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 16,
+          "propertyNames": {"$ref": "#/$defs/stem"},
+          "additionalProperties": {"$ref": "#/$defs/path"},
+          "description": "One output path per stem asked for."
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "stems"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "stems": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/$defs/stem"},
+          "additionalProperties": {"$ref": "#/$defs/audio"}
+        },
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

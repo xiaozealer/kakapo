@@ -1,0 +1,42 @@
+# A deliberately broken plugin: the manifest is correct, the worker breaks the protocol (see worker.py).
+[plugin]
+id = "example.broken"
+name = "Broken (example)"
+version = "1.0.0"
+protocol = 1
+code_licence = "Apache-2.0"
+
+[about]
+en = "Breaks the protocol in three known ways, so the conformance kit's own tests have something to catch."
+zh = "故意以三种已知方式违反协议，供一致性检查工具自测。"
+
+[licence]
+weights = "none"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "cpu"
+backend = "cpu"
+platforms = ["darwin-arm64", "darwin-x86_64", "linux-x86_64", "linux-aarch64", "windows-x86_64"]
+python = "3.13"
+lock = "locks/cpu-py313.txt"
+entry = "worker.py"
+memory_gb = 0.1
+
+[[op]]
+contract = "speak/1"
+languages = ["en"]
+sample_rate = 16000
+batch = 1
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 1, needs_text = false}
+[op.direction]
+style_text = "none"
+mood = "none"
+exemplar = "none"
+events = "none"
+strength = "none"
+takes = "none"

@@ -1,0 +1,456 @@
+/* The same workspace controls live in both the desktop and browser editors. */
+.studio-vue .ln .line-flag,
+.studio-vue .ln .line-clock {
+  color: var(--label2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  margin-right: 6px;
+}
+.studio-vue .ln .line-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 550;
+  color: var(--orange);
+  background: transparent;
+  border: 0;
+  padding: 3px;
+  border-radius: 5px;
+}
+.studio-vue .ln .line-flag:hover {
+  background: var(--hover);
+}
+.studio-vue .ln .line-flag.variant {
+  color: var(--label2);
+}
+.studio-vue .ln .line-flag span {
+  max-width: 135px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-vue .ln .script-speaker {
+  display: none;
+}
+/* After rendering, lead with the character and the script. The same native
+   voice picker remains keyboard accessible and the toolbar restores all
+   controls. Keep pending lines and in-progress edits fully visible. */
+.studio-vue
+  #main:has([data-inline][aria-pressed='false'])
+  .ln[data-res]:not([data-res=''], .busy, .editing) {
+  padding-block: 6px 9px;
+  & .wds:not(:focus-within),
+  & .tag:not(.etag),
+  & .stat:not(:has(.bad, .chk)) {
+    display: none;
+  }
+  & .script-speaker {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--vc) 56%, var(--label));
+    padding: 0 13px 0 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .pop {
+    max-width: 100%;
+    background: transparent;
+  }
+  & .pop:hover,
+  & .pop:focus-within {
+    background: var(--fill) var(--chev) no-repeat right 3px center / 7px 11px;
+  }
+  & .pop:focus-within {
+    box-shadow: var(--ring);
+  }
+  & .pop select {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    width: 100%;
+    opacity: 0;
+    z-index: 1;
+  }
+  & .txt {
+    margin-top: 0;
+    padding-block: 0;
+    padding-left: 7px;
+    border-left-color: transparent;
+  }
+  & .line-clock {
+    order: 1;
+    font-size: 11px;
+    margin: 0 4px 0 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .studio-vue
+    #main:has([data-inline][aria-pressed='false'])
+    .ln[data-res]:not([data-res=''], .busy, .editing, :hover, :focus-within, .sel)
+    .acts
+    .ib {
+    opacity: 0;
+  }
+}
+.studio-vue .ln .meta .pop {
+  color: var(--vc);
+}
+.studio-vue .ln .meta .pop select {
+  color: inherit;
+}
+@container (max-width:785px) {
+  .studio-vue .ln .line-flag span {
+    display: none;
+  }
+}
+@container (max-width:530px) {
+  .studio-vue .ln .line-clock {
+    display: none;
+  }
+}
+.studio-vue .workspace-bar,
+.studio-vue .workspace-switch,
+.studio-vue .workspace-switch button,
+.studio-vue .strip-controls,
+.studio-vue .strip-buttons {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.studio-vue .workspace-bar {
+  padding: 8px 16px;
+  gap: 8px;
+  background: var(--win);
+  border-bottom: 1px solid var(--sep);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.studio-vue .workspace-bar .navigation {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.studio-vue .workspace-switch {
+  background: var(--fill2);
+  padding: 3px;
+  border-radius: 9px;
+  gap: 2px;
+}
+.studio-vue .workspace-switch button {
+  border: 0;
+  border-radius: 6px;
+  gap: 6px;
+  background: transparent;
+  color: var(--label2);
+  padding: 5px 11px;
+  min-height: 26px;
+  font-weight: 500;
+  font-size: 12px;
+  justify-content: center;
+}
+.studio-vue .workspace-switch button:hover:not(:disabled) {
+  color: var(--label);
+  background: var(--hover);
+}
+.studio-vue .workspace-switch button[aria-pressed='true'] {
+  color: var(--label);
+  background: var(--win);
+  box-shadow:
+    0 1px 3px #0b153524,
+    0 0 1px #0b15352e;
+  font-weight: 600;
+}
+.studio-vue .workspace-switch button span {
+  min-width: 16px;
+  text-align: center;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 16px;
+  padding: 0 4px;
+}
+.studio-vue .workspace-scope {
+  font-size: 12px;
+  color: var(--label2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 42%;
+}
+.studio-vue #projview {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+}
+.studio-vue #pjtl {
+  grid-row: 5;
+}
+.studio-vue #project-review {
+  display: none;
+  grid-row: 5;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+.studio-vue body[data-workspace='review'].projmode #project-review {
+  display: block;
+}
+.studio-vue
+  body[data-workspace='review'].projmode
+  :is(#pjref, #pjtl, #inspector, #projview > .toolbar .tgroup) {
+  display: none !important;
+}
+/* A suspended WebView can hold the inspector's display transition open.
+   Release its column as soon as the project switches to Review. */
+.studio-vue body[data-workspace='review'].projmode #inspector {
+  transition: none;
+}
+.studio-vue body[data-workspace='review'] #main .content {
+  display: none;
+}
+.studio-vue body[data-workspace='review'] #chapter-workbench:empty ~ .content {
+  display: block;
+}
+.studio-vue #abstrip {
+  background: var(--insp);
+  container: strip / inline-size;
+}
+.studio-vue .ab-head {
+  height: auto;
+  min-height: 38px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  gap: 6px 10px;
+}
+.studio-vue .ab-head .tools[hidden] {
+  display: none;
+}
+.studio-vue .strip-controls {
+  gap: 14px;
+}
+.studio-vue .strip-buttons {
+  gap: 1px;
+}
+.studio-vue .strip-buttons .listen {
+  border-radius: 50%;
+  background: var(--label);
+  color: var(--win);
+  width: 29px;
+  height: 29px;
+}
+.studio-vue .strip-controls,
+.studio-vue .strip-monitor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.studio-vue .strip-monitor {
+  gap: 6px;
+  min-width: 0;
+}
+.studio-vue .strip-monitor .btn {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.studio-vue .strip-monitor .monitor-layer,
+.studio-vue .strip-monitor .btn[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--sel);
+  border-color: var(--accent);
+}
+.studio-vue .monitor-layer span {
+  max-width: 105px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.studio-vue .chapter-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-vue #mix-toggle[aria-expanded='true'] {
+  background: var(--sel);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.studio-vue #chapter-sequence {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+}
+.studio-vue #abbody {
+  height: auto;
+  flex: 1;
+  min-width: 0;
+}
+.studio-vue #chapter-sequence:has(:where(#abbody:not([hidden]))) {
+  height: clamp(124px, 24vh, 192px);
+}
+.studio-vue #abstrip :is(.pj-th, .pj-lane) {
+  height: 51px;
+}
+.studio-vue #abstrip .pj-ruler {
+  height: 23px;
+}
+/* A plain chapter needs just its voice waveform. Reserve the optional drop
+   targets for an open mixer or a file dragged over this chapter. */
+.studio-vue #abstrip:not(.drop) #chapter-sequence:not(:has(.desk)) .pj-row[data-kind] {
+  display: none;
+}
+.studio-vue
+  #abstrip:not(.drop)
+  #chapter-sequence:has(:where(#abbody:not([hidden]))):not(:has(.desk, [data-tid])) {
+  height: 110px;
+}
+.studio-vue #chapter-mixer {
+  display: none;
+}
+.studio-vue #chapter-sequence:has(.desk) {
+  height: clamp(215px, 36vh, 365px);
+}
+
+.studio-vue #chapter-sequence:has(.desk) :is(.pj-th, .pj-lane) {
+  height: 60px;
+}
+.studio-vue #chapter-mixer:has(.desk) {
+  display: block;
+  flex: none;
+  width: clamp(243px, 33%, 350px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--sep);
+  border-left: 1px solid var(--sep);
+}
+@container strip (max-width:860px) {
+  .studio-vue #mix-toggle span {
+    display: none;
+  }
+  .studio-vue .ab-head {
+    gap: 6px;
+  }
+  .studio-vue .strip-controls {
+    gap: 8px;
+  }
+  .studio-vue .ab-head .btn {
+    padding-inline: 7px;
+  }
+}
+@container strip (max-width:665px) {
+  .studio-vue #chapter-sequence:has(.desk) {
+    flex-direction: column;
+    height: clamp(220px, 38vh, 340px);
+  }
+  .studio-vue #chapter-mixer:has(.desk) {
+    width: 100%;
+    height: 48%;
+    border-left: none;
+  }
+  .studio-vue #chapter-sequence:has(.desk) #abbody {
+    min-height: 0;
+  }
+}
+.studio-vue #main .ln .txt {
+  font:
+    16px/1.46 Georgia,
+    'Songti SC',
+    serif;
+  letter-spacing: -0.08px;
+}
+.studio-vue #main .ln {
+  padding-block: 10px;
+  margin-block: 2px;
+  border-radius: 9px;
+}
+.studio-vue #main .ln.sel {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
+}
+.studio-vue #main .ln .no {
+  font-size: 11px;
+  font-weight: 500;
+}
+.studio-vue #main .ln .meta .pop select {
+  font-weight: 600;
+}
+.studio-vue #main .content {
+  padding-inline: clamp(12px, 3%, 35px);
+}
+@media (min-width: 1101px) {
+  .studio-vue #abstrip {
+    grid-column: 2;
+  }
+  .studio-vue #inspector {
+    grid-row: 1/3;
+  }
+  .studio-vue #sidebar {
+    width: clamp(218px, 18vw, 266px);
+  }
+}
+@container (max-width:750px) {
+  .studio-vue .workspace-bar {
+    padding: 8px 11px;
+  }
+  .studio-vue .workspace-bar .navigation {
+    flex-basis: 100%;
+  }
+}
+@container (max-width:455px) {
+  .studio-vue .workspace-switch {
+    flex: 1;
+  }
+  .studio-vue .workspace-switch button {
+    flex: 1;
+    padding-inline: 5px;
+  }
+  .studio-vue .workspace-scope {
+    display: none;
+  }
+}
+@container strip (min-width:621px) and (max-width:745px) {
+  .studio-vue .strip-monitor .btn:first-child span {
+    display: none;
+  }
+}
+@container strip (max-width:620px) {
+  .studio-vue .ab-head {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .studio-vue #abtime {
+    margin-right: auto;
+  }
+  .studio-vue #strip-actions {
+    order: 2;
+  }
+  .studio-vue #strip-transport {
+    flex: 1 1 188px;
+    order: 3;
+  }
+  .studio-vue #abtools {
+    order: 4;
+  }
+  .studio-vue .strip-controls {
+    gap: 5px;
+  }
+  .studio-vue .ab-head .sp {
+    display: none;
+  }
+}
+@media (max-height: 650px) {
+  .studio-vue #chapter-sequence:has(:where(#abbody:not([hidden]))) {
+    height: 120px;
+  }
+  .studio-vue #chapter-sequence:has(.desk) {
+    height: 33vh;
+  }
+}
+@media (max-height: 500px) {
+  .studio-vue #abstrip {
+    max-height: 40vh;
+    overflow: auto;
+  }
+}

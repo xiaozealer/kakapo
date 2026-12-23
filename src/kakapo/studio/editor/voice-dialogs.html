@@ -1,0 +1,117 @@
+<dialog id="refsheet" aria-labelledby="mtitle">
+  <div class="sh-head"><h2 id="mtitle" data-i18n>Reference clips</h2><p id="mhelp" data-i18n>The model copies the timbre, mood and pace of the reference clip. Pick one per line, or set the voice's default.</p></div>
+  <div id="mprog" class="sh-body" hidden></div>
+  <div id="mpreset" class="sh-body" hidden></div>  <!-- a speech model of its own voices: the one this voice speaks in -->
+  <div class="sh-body" id="mpair" hidden>
+    <label for="msupport" data-i18n>Second clip for this line</label>
+    <select id="msupport" aria-describedby="mpairhelp"></select>
+    <p id="mpairhelp"></p>
+  </div>
+  <button class="btn" type="button" id="managerefs" onclick="manageVoiceReference()">Manage References…</button>
+  <ul id="mlist"></ul>
+  <div class="sh-body" id="mrights"></div>
+  <div class="sh-foot"><button class="btn" id="mrec" data-i18n><span class="recdot" aria-hidden="true"></span>Record More…</button><button class="btn" id="mfiles" data-i18n>Add Files…</button><button class="btn" id="mmoods" hidden data-i18n>Make Mood Clips…</button><span class="sp"></span><button class="btn primary" id="mclose" data-i18n>Done</button></div>
+</dialog>
+
+<dialog id="addsheet" aria-labelledby="addtitle">
+  <form id="addform" style="display:contents">
+    <div class="sh-head"><h2 id="addtitle" data-i18n>Add a Voice</h2>
+      <p data-i18n>Recordings of one speaker, chosen or recorded here, any format and length: they are cut into 3–10 s clips at pauses. A minute or more gives the voice clips to choose from. Zero-shot: no training.</p></div>
+    <div class="sh-body">
+      <div class="recpanel" id="recpanel">
+        <button class="recbig" type="button" id="recbtn" aria-label="Record" data-i18n-title title="Record from the microphone (Space while this button has the focus)"><span class="dotr"></span></button>
+        <div class="recinfo">
+          <div class="recline"><span id="reclabel" data-i18n>Record</span><span id="rectime"></span></div>
+          <span class="meter" title="Input level" role="meter" aria-label="Input level" data-i18n-title data-i18n-aria><i id="recmeter"></i></span>
+          <span class="hint" data-i18n>Read anything at your normal pace in a quiet room, in the language the voice will speak, pausing between sentences. Each take can be played, saved or discarded.</span>
+        </div>
+      </div>
+      <div id="takes"></div>
+      <div class="orfiles chooser"><span data-i18n>or use recordings you have:</span><input class="vh file-input" type="file" name="files" id="addfiles" accept="audio/*,video/*,.m4a,.mp3,.wav,.flac,.ogg,.aac,.opus" multiple>
+        <label class="btn" for="addfiles" data-i18n>Choose Files…</label><span class="names" id="addfilenames" data-i18n>No files chosen</span></div>
+      <div id="namewrap"><div class="lbl-top"><label for="addname" data-i18n>Name</label></div><input class="field" name="name" id="addname" placeholder="Voice name, e.g. Anna" maxlength="40" autocomplete="off" data-i18n-placeholder></div>
+      <div class="group">
+        <div class="gr"><label for="clean" class="glabel" data-i18n>Remove background music</label><input class="switch" type="checkbox" role="switch" id="clean" name="clean" value="true"></div>
+        <div class="gr" title="For a conversation, interview or meeting: the speakers are found by their voices, and you name the ones to keep" data-i18n-title>
+          <label for="multi" class="glabel" data-i18n>Several speakers<span class="hint" data-i18n>Find the speakers in the recordings, a voice for each</span></label><input class="switch" type="checkbox" role="switch" id="multi"></div>
+      </div>
+      <div class="group">
+        <div class="gr"><label for="addbasis" class="glabel" data-i18n>Whose Voice<span class="hint" data-i18n>A voice made from a recording is that person's voice. Say on what basis you use it; Not stated is fine for private study, and counts in the licence check.</span></label>
+          <select class="field basis" name="basis" id="addbasis" style="width:auto"></select></div>
+        <div class="gr"><input class="field" name="note" id="addnote" maxlength="2000" autocomplete="off" placeholder="Who recorded it, the licence, where the consent is kept" aria-label="Note" data-i18n-placeholder data-i18n-aria></div>
+      </div>
+      <div id="found"></div>
+      <details class="cast" id="castdetails"><summary data-i18n><svg class="i"><use href="#i-chev"/></svg>Gender and age, so characters can be cast to it</summary>
+        <div class="two"><select class="field" name="gender" aria-label="Gender" title="Without a gender the voice is only cast by hand" data-i18n-title data-i18n-aria><option value="" data-i18n>Gender…</option><option value="male" data-i18n>Male</option><option value="female" data-i18n>Female</option></select>
+          <select class="field" name="age" aria-label="Age" data-i18n-aria><option value="" data-i18n>Age…</option><option value="child" data-i18n>Child</option><option value="young" data-i18n>Young adult</option><option value="middle" data-i18n>Middle-aged</option><option value="old" data-i18n>Elderly</option></select></div>
+        <input class="field" name="about" placeholder="One sentence about the character" aria-label="About the character" data-i18n-placeholder data-i18n-aria></details>
+    </div>
+    <div class="sh-foot"><div class="status" id="addstatus" role="status"></div>
+      <button class="btn" type="button" id="addcancel" data-i18n>Cancel</button><button class="btn primary" type="submit" id="addgo" data-i18n>Add Voice</button></div>
+  </form>
+</dialog>
+
+<dialog id="buildsheet" aria-labelledby="buildtitle">
+  <form id="buildform" style="display:contents">
+    <div class="sh-head"><h2 id="buildtitle" data-i18n>Build a Voice Bank from an Audiobook</h2>
+      <p data-i18n>An audiobook read by one narrator. Speech recognition, finding the characters (LLM), music removal and clip checks run in the background and can take hours for a whole book; lines cannot be generated meanwhile.</p></div>
+    <div class="sh-body">
+      <div><div class="lbl-top"><label for="buildname" data-i18n>Name</label></div><input class="field" id="buildname" name="name" placeholder="Name of the new bank" maxlength="40" required autocomplete="off" data-i18n-placeholder></div>
+      <div><div class="lbl-top" data-i18n>Audio</div>
+        <div class="group">
+          <div class="gr chooser"><input class="vh file-input" type="file" name="files" id="buildfiles" accept="audio/*,video/*,.m4a,.m4b,.mp3,.wav,.flac,.ogg,.aac,.opus" multiple>
+            <label class="btn" for="buildfiles" data-i18n>Choose Files…</label><span class="names" id="buildfilenames" data-i18n>No files chosen</span></div>
+          <div class="gr"><input class="field" name="folder" placeholder="or a folder of audio files on this computer" aria-label="Folder of audio files" data-i18n-placeholder data-i18n-aria></div>
+        </div></div>
+      <div class="group">
+        <div class="gr"><label for="buildbasis" class="glabel" data-i18n>Whose Voices<span class="hint" data-i18n>The narrator's voice belongs to the narrator, even when you own the book. Say on what basis you use it; Not stated is fine for private study, and counts in the licence check.</span></label>
+          <select class="field basis" name="basis" id="buildbasis" style="width:auto"></select></div>
+        <div class="gr"><input class="field" name="note" maxlength="2000" autocomplete="off" placeholder="Who recorded it, the licence, where the consent is kept" aria-label="Note" data-i18n-placeholder data-i18n-aria></div>
+      </div>
+    </div>
+    <div class="sh-foot"><button type="button" class="linkbtn" onclick="openSetup('listening')" data-i18n>Models…</button><span class="status sp" id="buildmsg"></span><button class="btn" type="button" id="build-close" data-i18n>Cancel</button><button class="btn primary" type="submit" data-i18n>Build</button></div>
+  </form>
+</dialog>
+
+<dialog id="newbanksheet" aria-labelledby="nbtitle" style="width:min(380px, calc(100vw - 32px))">
+  <form id="newbankform" style="display:contents">
+    <div class="sh-head"><h2 id="nbtitle" data-i18n>New Voice Bank</h2><p data-i18n>A new bank starts empty: add voices to it by recording or choosing recordings.</p></div>
+    <div class="sh-body"><input class="field" id="newbankname" placeholder="Name" maxlength="40" required autocomplete="off" aria-label="Name of the new bank" data-i18n-placeholder data-i18n-aria></div>
+    <div class="sh-foot"><button class="btn" type="button" id="newbankcancel" data-i18n>Cancel</button><button class="btn primary" type="submit" data-i18n>Create</button></div>
+  </form>
+</dialog>
+
+<dialog id="spksheet" aria-labelledby="spktitle" style="width:min(460px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="spktitle" data-i18n>Speakers</h2><p data-i18n>One voice for all the lines of a speaker in this chapter. In a book, a voice chosen here is also the character's voice in the chapters split from now on. To give a speaker a voice of their own, press Design… to make one from what the book says of them, or record one or add one from files at the end of the pop-up. Lines that change voice lose their audio and are generated again.</p></div>
+  <div class="sh-body"><div class="group" id="spklist"></div>
+    <div><div class="lbl-top" data-i18n>Automatic Casting</div>
+      <div class="group" id="poolgroup"></div>
+      <p class="small" style="margin:6px 2px 0;line-height:1.45" data-i18n>Splitting a chapter does not choose voices: a character without a voice of their own is read by the narrator until you pick one above. Press Cast Automatically and each of them gets a voice: the one they have in the book, or, for a new character, the best fit from these voices. Characters who already have a voice keep it. A voice needs a voice card (gender and age) to be chosen.</p>
+      <div style="margin:8px 2px 0"><button class="btn" id="recastallbtn" title="Cast every character of this chapter again, also those who already have a voice" data-i18n-title data-i18n>Cast Everyone Again…</button></div></div></div>
+  <div class="sh-foot"><button class="btn" id="recastbtn" title="Let the LLM choose a voice, from the voices above, for each character of this chapter who has none yet; the others keep theirs" data-i18n-title data-i18n>Cast Automatically</button><span class="small sp" id="recastinfo" role="status"></span><button class="btn primary" id="spkdone" data-i18n>Done</button></div>
+</dialog>
+
+<dialog id="dssheet" aria-labelledby="dstitle" style="width:min(600px, calc(100vw - 32px))">
+  <form id="dsform" style="display:contents">
+    <div class="sh-head"><h2 id="dstitle" data-i18n>Design a Voice</h2>
+      <p id="dssub" data-i18n>Breeze TTS 2 makes the voice once and keeps it as clips, calm and in six moods, so it sounds the same in every chapter. Breeze TTS 2 is for research and non-commercial use only.</p></div>
+    <div class="sh-body ds-edit" id="dsedit">
+      <div id="dsnamewrap" class="ds-row"><label class="ds-lab" for="dsname" data-i18n>Name</label><input class="field" id="dsname" placeholder="Name of the voice" maxlength="40" autocomplete="off" data-i18n-placeholder></div>
+      <div class="ds-desc">
+        <div class="ds-deschead"><label for="dsdesc" data-i18n>Description</label><span class="sp"></span><button class="btn sm" type="button" id="dssuggest" title="Describe the voice from the character's lines and what the book says about them" data-i18n-title><svg class="i"><use href="#i-sparkles"/></svg><span data-i18n>Suggest from the Book</span></button></div>
+        <textarea class="field" id="dsdesc" rows="2" maxlength="400" placeholder="Who speaks, how high, what the voice is like, how fast." aria-label="Description of the voice" data-i18n-placeholder data-i18n-aria></textarea>
+        <div class="ds-hint" id="dshint"></div>
+      </div>
+      <details class="ds-pick" id="dspick"><summary data-i18n>Choose the voice yourself</summary>
+        <div class="ds-pickrows">
+        <div class="ds-row"><span class="ds-lab" data-i18n>Who</span><div class="ds-ctl"><span class="segctl" id="dsgender" role="group" aria-label="Gender" data-i18n-aria></span><span class="segctl" id="dsage" role="group" aria-label="Age" data-i18n-aria></span></div></div>
+        <div class="ds-row"><span class="ds-lab" data-i18n>Pitch</span><div class="ds-ctl"><span class="segctl" id="dspitch" role="group" aria-label="Pitch" data-i18n-aria></span></div></div>
+        <div class="ds-row"><span class="ds-lab"><span data-i18n>Timbre</span><span class="ds-hint" data-i18n>up to 3</span></span><div class="ds-ctl chips" id="dstimbre" role="group" aria-label="Timbre" data-i18n-aria></div></div>
+        <div class="ds-row"><span class="ds-lab" data-i18n>Pace</span><div class="ds-ctl"><span class="segctl" id="dspace" role="group" aria-label="Pace" data-i18n-aria></span><span class="sp"></span><span class="segctl" id="dslang" role="group" aria-label="Language of its clips" title="The language of its clips" data-i18n-aria data-i18n-title></span></div></div>
+        </div></details>
+    </div>
+    <div class="sh-body" id="dsprog" hidden></div>
+    <div class="sh-foot"><button type="button" class="linkbtn" onclick="openSetup('designing')" data-i18n>Models…</button><span class="small sp" id="dsstatus" role="status" aria-live="polite"></span>
+      <button class="btn" type="button" id="dscancel" data-i18n>Cancel</button><button class="btn primary" type="submit" id="dsgo" data-i18n>Design</button></div>
+  </form>
+</dialog>

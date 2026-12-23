@@ -1,0 +1,6 @@
+# The pinned requirements of the "cpu" variant, installed into that variant's own environment.
+# The template uses the standard library only, so nothing is listed. A real plugin pins every package with its hash,
+# for example (generated with `uv pip compile --generate-hashes`):
+#
+# numpy==2.2.1 \
+#     --hash=sha256:<hash>

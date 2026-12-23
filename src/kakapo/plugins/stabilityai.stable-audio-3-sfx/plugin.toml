@@ -1,0 +1,65 @@
+# Stable Audio 3 Small-SFX (Stability AI) as an sfx/1 plugin: sound effects from a description in English, with
+# Stability's own stable-audio-3 library (PyTorch, at one commit, in the lock) on the Mac's GPU (MPS). Made from
+# sdk/template as an outside author would make it (2026-12-07), then bundled beside MOSS-SoundEffect 2.0 as a second,
+# faster sound-effect model. The worker loads the model from the downloaded folder and never downloads anything itself.
+#
+# Licence facts read on the publisher's own pages on 2026-12-08 (docs/LICENCE_FACTS.md): the repo is gated (the user
+# agrees to Stability's terms on its Hugging Face page before the download), the weights are under the Stability AI
+# Community License (free for commercial use only under US$1M annual revenue, after registering with Stability), and the
+# T5Gemma text encoder inside the repo is under the Gemma Terms of Use. Not verified (verified = false).
+
+[plugin]
+id = "stabilityai.stable-audio-3-sfx"
+name = "Stable Audio 3 Small-SFX"
+version = "0.2.0"
+protocol = 1
+homepage = "https://huggingface.co/stabilityai/stable-audio-3-small-sfx"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Makes sound effects from a description in English: doors, footsteps, rain, crowds, machines. Small and quick: a few seconds for a short effect."
+zh = "根据英文描述生成音效：开门声、脚步声、雨声、人群、机器声。模型小、速度快：短音效只需几秒。"
+good_for = ["short sound effects", "ambience", "foley"]
+not_for = ["music", "speech", "descriptions in Chinese"]
+
+[licence]
+weights = "Stability AI Community License"
+url = "https://stability.ai/community-license-agreement"
+commercial_use = "conditional"   # under US$1M annual revenue, after registering with Stability; above it, an Enterprise licence
+outputs = "conditional"          # the user owns them, within Stability's Acceptable Use Policy, and never to train a foundational model
+hosted_service = "conditional"   # within the same revenue cap
+train_on_outputs = "no"
+verified = false
+conditions = [
+    "My organisation's annual revenue is under US$1,000,000, and I have registered my commercial use with Stability AI.",
+    "Where I share what I make or the model, I keep the licence and its Notice with it and show \"Powered by Stability AI\".",
+    "I do not use what the model makes to create or improve a foundational generative AI model.",
+    "I follow the use restrictions of the Gemma Terms of Use, which cover the model's text encoder.",
+]
+files = ["LICENSE.md", "NOTICE", "LICENSE_GEMMA.md"]   # read from the weights' repo when the licence is opened; no copy kept here
+
+[[variant]]
+name = "mlx"
+backend = "mlx"                  # the studio's Mac backend: here PyTorch on the Apple GPU (MPS)
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx.txt"
+entry = "worker.py"
+memory_gb = 5                    # measured (M3 Max, 2026-12-08, the kit): 3.2 GB on the GPU, 5.1 GB the whole process
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "stabilityai/stable-audio-3-small-sfx"
+gated = true                     # Hugging Face serves it once the account agreed to Stability's terms on the repo's page
+size_mb = 3500
+
+[[op]]
+contract = "sfx/1"
+languages = ["en"]               # of the description
+max_s = 120                     # the most it makes at once (worker.py); a longer step goes to another model
+sample_rate = 44100              # stereo
+batch = 1
+quality = 1                      # after MOSS-SoundEffect 2.0 when both are set up
+
+[op.options]
+steps = {type = "integer", default = 8, minimum = 1, maximum = 8, label = {en = "Diffusion steps", zh = "扩散步数"}}

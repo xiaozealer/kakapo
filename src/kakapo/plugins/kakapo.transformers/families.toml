@@ -1,0 +1,324 @@
+# The families of audio model transformers knows, by the kind of work the studio has them do. Written by
+# scripts/hub_families_transformers.py from the library's own tables; do not edit by hand (the hand-written
+# part is PIPELINE and EXTRA in that script).
+
+runtime = "transformers"
+version = "5.27.0"
+
+[transcribe.canary]
+kind = "seq2seq"
+lang = true
+words = false
+tried = false
+
+[transcribe.cohere_asr]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its repos ship their own code's config.json and tokenizer class (CohereAsrTokenizer), which transformers does not have"
+tried = false
+
+[transcribe.cohere_asr_v2]
+kind = "seq2seq"
+lang = true
+words = false
+tried = false
+
+[transcribe.data2vec-audio]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.dia]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.fun_asr_nano]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its feature extractor needs torchaudio, which the runtime's environment does not have"
+tried = false
+
+[transcribe.granite_speech]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its feature extractor needs torchaudio, which the runtime's environment does not have"
+tried = false
+
+[transcribe.granite_speech5_ctc]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.granite_speech_plus]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its feature extractor needs torchaudio, which the runtime's environment does not have"
+tried = false
+
+[transcribe.hubert]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.kyutai_speech_to_text]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.lasr_ctc]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.moonshine]
+kind = "seq2seq"
+lang = false
+words = false
+tried = false
+
+[transcribe.moonshine_streaming]
+kind = "seq2seq"
+lang = false
+words = false
+tried = false
+
+[transcribe.omniasr]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.omniasr_ctc]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.parakeet_ctc]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.pop2piano]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.qwen3_asr]
+kind = "seq2seq"
+lang = true
+words = false
+layout = ["processor_config.json"]
+tried = false
+
+[transcribe.seamless_m4t]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "it is asked for a target language from its generation config's tables, and translates as much as it transcribes"
+tried = false
+
+[transcribe.seamless_m4t_v2]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "it is asked for a target language from its generation config's tables, and translates as much as it transcribes"
+tried = false
+
+[transcribe.sew]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.sew-d]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.speech-encoder-decoder]
+kind = "seq2seq"
+lang = false
+words = false
+tried = false
+
+[transcribe.speech_to_text]
+kind = "seq2seq"
+lang = false
+words = false
+tried = false
+
+[transcribe.speecht5]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.unispeech]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.unispeech-sat]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.vibevoice]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[transcribe.vibevoice_asr]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "not tried on a model of its own: Microsoft's VibeVoice-ASR is published in its own layout (model_type vibevoice)"
+tried = false
+
+[transcribe.voxtral]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its tokenizer is mistral-common's (tekken.json), which the runtime's environment does not have"
+tried = false
+
+[transcribe.voxtral_realtime]
+kind = "seq2seq"
+lang = false
+words = false
+unsupported = "its tokenizer is mistral-common's (tekken.json), which the runtime's environment does not have"
+tried = false
+
+[transcribe.wav2vec2]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.wav2vec2-bert]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.wav2vec2-conformer]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.wavlm]
+kind = "ctc"
+lang = false
+words = true
+tried = false
+
+[transcribe.whisper]
+kind = "seq2seq"
+lang = true
+words = true
+tried = false
+
+[speak.bark]
+kind = "waveform"
+sample_rate = 24000
+tried = false
+
+[speak.csm]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.fastspeech2_conformer]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.fastspeech2_conformer_with_hifigan]
+kind = "waveform"
+sample_rate = 22050
+tried = false
+
+[speak.gradium_phonon_tts]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.higgs_audio_v2]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.pocket_tts]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.qwen2_5_omni]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.qwen3_omni_moe]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.seamless_m4t]
+kind = "waveform"
+unsupported = "it is asked for a target language from its generation config's tables, and translates as much as it transcribes"
+tried = false
+
+[speak.seamless_m4t_v2]
+kind = "waveform"
+unsupported = "it is asked for a target language from its generation config's tables, and translates as much as it transcribes"
+tried = false
+
+[speak.speecht5]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.vibevoice]
+kind = "waveform"
+unsupported = "transformers knows it, but its pipeline does not run it as it is (it needs prompts or parts of its own)"
+tried = false
+
+[speak.vits]
+kind = "waveform"
+sample_rate = 16000
+tried = false
+
+[music.musicgen]
+kind = "waveform"
+sample_rate = 32000
+tried = false
+
+[music.musicgen_melody]
+kind = "waveform"
+sample_rate = 32000
+tried = false

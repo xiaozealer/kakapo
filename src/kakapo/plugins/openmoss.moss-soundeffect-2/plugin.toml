@@ -1,0 +1,58 @@
+# MOSS-SoundEffect v2.0 (OpenMOSS) as an sfx/1 plugin: sound effects from a description in English or Chinese, run in
+# MLX on Apple silicon through moss-sfx-mlx (xocialize/moss-soundeffect-mlx, Apache-2.0, at one commit in the lock),
+# with the mlx-community bf16 weights. Made from sdk/template; nothing in the studio's own code knows about it. The
+# worker loads the model from the downloaded folder and never downloads anything itself.
+#
+# Licence facts read on the publishers' own pages on 2026-12-08 (docs/LICENCE_FACTS.md): the upstream model card
+# (OpenMOSS-Team/MOSS-SoundEffect-v2.0) and the converted repo both say Apache-2.0, neither is gated, and the text
+# encoder inside it is Qwen3-1.7B (Apache-2.0). Not verified by the registry maintainer (verified = false).
+# Bundled as the default sound-effect model because it is the one open model found whose weights and helpers are all
+# Apache-2.0 and that reads Chinese descriptions.
+
+[plugin]
+id = "openmoss.moss-soundeffect-2"
+name = "MOSS-SoundEffect 2.0"
+version = "0.2.0"
+protocol = 1
+homepage = "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Makes sound effects from a description in English or Chinese: rain, a knock at the door, footsteps, a crowd, up to 30 seconds."
+zh = "根据中文或英文描述生成音效：雨声、敲门声、脚步声、人群声，最长 30 秒。"
+good_for = ["foley", "ambience", "short cues", "descriptions in Chinese"]
+not_for = ["music", "speech", "more than 30 seconds at once"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx.txt"
+entry = "worker.py"
+memory_gb = 15               # measured: 14.2 GB at its peak in MLX, as the port says (M3 Max, 2026-12-08)
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "mlx-community/MOSS-SoundEffect-v2.0-bf16"
+revision = "71a08a420dcac61b73fc1f721d56ac41078973bf"
+size_mb = 8398
+
+[[op]]
+contract = "sfx/1"
+languages = ["en", "zh"]     # of the description
+max_s = 30                     # the most it makes at once (worker.py); a longer step goes to another model
+sample_rate = 48000          # mono
+batch = 1
+quality = 2                  # chosen before Stable Audio 3 Small-SFX when both are set up
+
+[op.options]
+steps = {type = "integer", default = 100, minimum = 1, maximum = 200, label = {en = "Diffusion steps", zh = "扩散步数"}}
+cfg_scale = {type = "number", default = 4.0, minimum = 1.0, maximum = 12.0, step = 0.1, label = {en = "Prompt guidance", zh = "提示词引导强度"}}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/translate_1.json",
+  "title": "translate/1",
+  "description": "Text to text, segment by segment, so times can be carried over; dur_s is the time the spoken result should fit. No audio. CONTRACTS.md section 8.",
+  "$defs": {
+    "lang": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$", "description": "BCP-47; the primary tag is what plugins match."},
+    "segment_in": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "text": {"type": "string"},
+        "dur_s": {"type": ["number", "null"], "minimum": 0, "description": "The time the spoken result should fit, in seconds."}
+      }
+    },
+    "segment_out": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "text": {"type": "string"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["key", "to", "segments"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "The request key; echoed back."},
+        "from": {"anyOf": [{"$ref": "#/$defs/lang"}, {"type": "null"}], "description": "The language of the segments; null when unknown."},
+        "to": {"$ref": "#/$defs/lang"},
+        "context": {"type": ["string", "null"], "description": "A few words on what is being said, to guide the translation."},
+        "segments": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/segment_in"}}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "segments"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "segments": {"type": "array", "items": {"$ref": "#/$defs/segment_out"}, "description": "One per segment asked for, with the same ids."},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

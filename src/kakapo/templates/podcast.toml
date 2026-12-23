@@ -1,0 +1,58 @@
+# A conversation between two hosts. Written as "Name: what they say", so the split gives each host their own lines.
+id = "podcast"
+order = 10
+icon = "mic"
+start = "script"
+title = {en = "Podcast", zh = "播客"}
+about = {en = "Two hosts talk it through, with an intro tune and an outro set up under them. Each host is given a fitting voice when the script is split.", zh = "两位主持人聊一个话题，下面已经安排好片头和片尾音乐。拆分剧本时，每位主持人会自动配上合适的声音。"}
+next = {en = "Change the script to your own and press Generate All: Maya and Leo get fitting voices, their lines are made, and the intro and outro follow as one plan.", zh = "把剧本改成你自己的，按“全部生成”：小雨和阿杰会自动配上合适的声音，台词生成之后，片头和片尾音乐会作为一份计划给你。"}
+script.en = """
+[Intro music]
+Maya: Welcome back to Small Hours, the show about the little things that make a day better. I'm Maya.
+Leo: And I'm Leo. Today we're talking about walking, which sounds boring, and isn't.
+Maya: It really isn't. I started taking a twenty-minute walk after lunch last spring, and honestly, my afternoons changed.
+Leo: Changed how?
+Maya: I stopped hitting that wall at three o'clock. I come back, and my head is clear, and the problem I was stuck on looks smaller.
+Leo: I'm the opposite. I walk in the morning, before I open my laptop. If I wait until later, it never happens.
+Maya: So the trick is picking a time and keeping it.
+Leo: The trick is making it the easy thing to do. Shoes by the door, no podcast, no plan. Just out and back.
+Maya: No podcast? On a podcast?
+Leo: Except this one. This one's fine.
+Maya: After the break, we'll hear from listeners about their favourite walks. Stay with us.
+"""
+script.zh = """
+[片头音乐]
+小雨：欢迎回到《小时光》，一个聊聊让日子变好一点的小事的节目。我是小雨。
+阿杰：我是阿杰。今天我们聊散步，听起来很普通，其实一点也不。
+小雨：真的不普通。去年春天我开始在午饭后走二十分钟，说实话，我的下午都不一样了。
+阿杰：怎么不一样？
+小雨：三点钟那个犯困的坎儿没有了。走回来脑子是清楚的，卡住的问题也好像变小了。
+阿杰：我正好相反。我是早上走，在打开电脑之前。要是拖到后面，就一定走不成。
+小雨：所以诀窍是定一个时间，然后坚持。
+阿杰：诀窍是让它变成最容易做的事。鞋放在门口，不听节目，不做计划，出去走一圈就回来。
+小雨：不听节目？你在节目里这么说？
+阿杰：除了这个节目。这个可以听。
+小雨：休息一下，回来听听听众们最喜欢的散步路线。不要走开。
+"""
+
+[[make]]
+task = "add-music"
+at = "start"
+prompt = {en = "A warm, upbeat intro tune for a talk podcast: acoustic guitar, light drums, friendly.", zh = "温暖轻快的谈话类播客片头：木吉他、轻鼓点，亲切。"}
+dur_s = 12
+
+[[make]]
+task = "add-music"
+at = "end"
+prompt = {en = "A short, relaxed outro for a talk podcast: acoustic guitar fading out.", zh = "简短轻松的播客片尾：木吉他，慢慢淡出。"}
+dur_s = 10
+
+[[cast]]
+name = {en = "Maya", zh = "小雨"}
+gender = "female"
+age = "young"
+
+[[cast]]
+name = {en = "Leo", zh = "阿杰"}
+gender = "male"
+age = "young"

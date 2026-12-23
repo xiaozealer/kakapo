@@ -1,0 +1,15 @@
+line-length = 200
+target-version = "py313"
+extend-exclude = ["work", ".venv*"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E731", "E741", "B007", "B008", "B023", "B905", "UP007", "UP045"]
+
+[lint.per-file-ignores]
+# LLM prompts are kept one paragraph per line: their line breaks are part of what the model reads
+"src/kakapo/director.py" = ["E501"]
+"src/kakapo/speech_edit.py" = ["E501"]
+
+[lint.isort]
+known-first-party = ["kakapo", "vs_indextts"]

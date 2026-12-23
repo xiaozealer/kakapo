@@ -1,0 +1,29 @@
+name: A model or a task to add
+description: A model you would like as a plugin, or something the studio should be able to do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A model does not need to be in this repository: anyone can write a plugin for it (docs/PLUGINS.md) and add it
+        with `kakapo plugins add`. If you have written one, link it here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to make with it?
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: The model, with a link to where it is published
+  - type: input
+    id: licence
+    attributes:
+      label: Its licence, as far as you know
+      description: "Code and weights can differ. Is commercial use allowed? Are there conditions on the audio it makes?"
+  - type: textarea
+    id: runs
+    attributes:
+      label: Where it runs
+      description: "Apple silicon (MLX), NVIDIA (PyTorch), a hosted API; memory it needs, if you know"

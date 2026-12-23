@@ -1,0 +1,79 @@
+# Qwen3.5 4B (Alibaba's Qwen team), an Apache-2.0 instruct model, as the studio's translate/1 plugin: the translate step
+# of Dub into Another Language… and of the Dub a Video template. Made from `kakapo plugins new --op translate/1`;
+# worker.py says how a segment is asked for. It runs in an environment of its own (locks/), never one of the studio's.
+#
+# Why this model: it runs locally on Apple silicon through mlx-lm, it is strong in Chinese and English (and the other
+# languages below), and its weights are Apache-2.0, which allows commercial use and puts no terms on what it writes.
+# Dedicated translation models were not chosen: NLLB-200 and SeamlessM4T are CC-BY-NC (non-commercial), and
+# MADLAD-400 translates sentence by sentence with no way to give it the lines around one or a length to keep to.
+#
+# Run for real on 2026-12-08 (M3 Max) with the weights the mlx variant downloads, through `plugins try`: lines en->zh,
+# zh->en and en->zh-TW came back one per segment, clauses kept apart, 0.3-0.5 s a line, 4.6 GB at the peak. Not run
+# through the studio's set-up (its environment and download) nor in a whole dub. The length asked for from dur_s is a
+# nudge: when the time is tight the model keeps the meaning and runs long (about twice the length in a check).
+#
+# Licence facts read on the publisher's pages on 2026-12-08 (docs/LICENCE_FACTS.md); verified = false until the
+# registry maintainer reads them.
+
+[plugin]
+id = "qwen.qwen3.5-translate"
+name = "Qwen3.5 4B Translate"
+version = "0.1.0"
+protocol = 1
+homepage = "https://huggingface.co/Qwen/Qwen3.5-4B"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Translates what was said, sentence by sentence and keeping each one short enough to say in its time, for a dub into another language."
+zh = "逐句翻译说过的话，并让每句短到能在原来的时间里说完，用于配成另一种语言。"
+good_for = ["Chinese and English both ways", "lines that must fit the time of the original"]
+not_for = ["languages outside its list", "long documents"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE"   # MODEL_LICENSE: that file as read on 2026-12-08
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx.txt"
+entry = "worker.py"
+memory_gb = 5                # measured: 4.6 GB at its peak over seven lines (M3 Max, 2026-12-08)
+measured = true
+measured_on = "M3 Max"
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "lmstudio-community/Qwen3.5-4B-MLX-8bit"   # an MLX conversion of Qwen/Qwen3.5-4B (its card: base_model, apache-2.0)
+revision = "59098e5fc57e3b33fd18fd3eb6deffa42b320f25"
+size_mb = 5164
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+python = "3.13"
+lock = "locks/cuda.txt"
+entry = "worker.py"
+memory_gb = 10               # bfloat16 weights, the vision tower not loaded; not measured (never run on an NVIDIA GPU)
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "Qwen/Qwen3.5-4B"
+revision = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+size_mb = 9343
+
+[[op]]
+contract = "translate/1"
+languages = ["en", "zh", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"]   # worker.LANGUAGES; zh-TW / zh-Hant: Traditional
+batch = 1
+# a segment's dur_s becomes a length to keep to (worker.SPEECH_RATE); from = null is translated from whatever it is in
+
+[op.options]
+context_before = {type = "integer", default = 3, minimum = 0, maximum = 16, label = {en = "Previous translated lines", zh = "上文已译行数"}}
+context_after = {type = "integer", default = 2, minimum = 0, maximum = 16, label = {en = "Following source lines", zh = "下文原文行数"}}

@@ -1,0 +1,74 @@
+# Kimberley Jensen's vocal Mel-Band RoFormer (vocals_mel_band_roformer.ckpt, models.SEPARATOR_MODEL), the model the
+# studio removes background music with (Add Voice, and the audiobook bank's `kakapo separate`). The model code is
+# this folder's: roformer_model.py (audio-separator's chunking and overlap), with the network in MLX on a Mac
+# (roformer_mlx.py) and in PyTorch on the cuda backend. Licence facts from models.CATALOGUE ("mit") and
+# models.LICENCES; not verified against the model's own page.
+#
+# What it gives: the model has one target, the voice. `speech` is that stem; `music` is the input minus `speech`
+# (the model makes no music stem of its own), so speech + music is the input. The model works at 44.1 kHz in stereo:
+# the worker resamples the input to that and back, so every stem comes out at the input's sample rate, with the input's
+# channel count for mono and stereo (a recording of more than two channels is mixed down to stereo and its stems are
+# stereo), and exactly as many frames as the input. Each result's `flags` say which of these happened.
+# Long recordings are separated in windows of chunk_s seconds that overlap by overlap_s and are cross-faded; a cancel
+# lands between two windows. The run option window_s = 0 gives the model the whole recording at once instead (the
+# studio asks for that: Add Voice gives it a whole file, the bank's `kakapo separate` one turn).
+
+[plugin]
+id = "kimberleyjensen.mel-band-roformer"
+name = "Mel-Band RoFormer"
+version = "1.0.0"
+protocol = 1
+homepage = "https://github.com/KimberleyJensen/Mel-Band-Roformer-Vocal-Model"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Removes background music from recordings before they become voices (Kimberley Jensen's vocal model)."
+zh = "在录音变成声音之前去除背景音乐（人声分离模型）。"
+good_for = ["speech over background music", "audiobooks and interviews with a score"]
+not_for = ["splitting music into instruments", "telling speakers apart"]
+
+[licence]
+weights = "MIT"
+url = "https://huggingface.co/KimberleyJSN/melbandroformer"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "music-removal"
+task = "cleaning"
+order = 90
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "separate"
+entry = "worker.py"
+memory_gb = 4
+[[variant_defaults.weights]]
+name = "main"
+source = "library"
+file = "vocals_mel_band_roformer.ckpt"
+store = "separator"
+size_mb = 913
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+
+[[op]]
+contract = "separate/1"
+stems = ["speech", "music"]     # music = the input minus speech; "other" is not made
+batch = 1
+# the network hears 44.1 kHz stereo (the worker's settings report model_sample_rate); the stems come out at the input's
+# rate: mono is doubled for the network and the stems are mono again, more than 2 channels are mixed down to 2
+
+[op.options]
+batch = {scope = "load", type = "integer", default = 4, minimum = 1, maximum = 16, label = {en = "Chunks at once", zh = "每批片段数"}}
+window_s = {type = "number", default = 60.0, minimum = 0.0, label = {en = "Window (seconds, 0 = whole file)", zh = "分段长度（秒，0 = 整个文件）"}}

@@ -1,0 +1,67 @@
+<dialog id="pksheet" aria-labelledby="pk-title" style="width:min(560px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="pk-title" data-i18n>Generate Chapters</h2>
+    <p data-i18n>The chapters you tick are split, cast, directed, generated and exported one after another, in the background. You can close the page; Pause or Stop at any time, and running it again goes on where it stopped.</p></div>
+  <div class="sh-body">
+    <div class="pk-bar"><button class="btn" id="pk-all" data-i18n>Select All</button><button class="btn" id="pk-none" data-i18n>Select None</button><button class="btn" id="pk-left" title="Tick the chapters that are not finished" data-i18n data-i18n-title>Not Finished</button><span class="small" id="pk-count" role="status"></span></div>
+    <div class="group bklist" id="pk-list" aria-label="Chapters" data-i18n-aria></div>
+    <p class="small" id="pk-est" style="margin:0 2px;line-height:1.45" role="status"></p>
+  </div>
+  <div class="sh-foot"><button class="btn" id="pk-cancel" data-i18n>Cancel</button><button class="btn primary" id="pk-go"></button></div>
+</dialog>
+<dialog id="setupsheet" aria-labelledby="setuptitle">
+  <div class="settings-layout">
+    <div class="settings-sidebar"><h2 id="setuptitle" data-i18n>Settings</h2><div id="settings-nav"></div></div>
+    <div class="sh-body" id="setupbody">
+      <div id="setuplist"></div>
+      <div id="speech-settings-panel" hidden>
+        <div class="kv">
+    <label for="m-speech" data-i18n>Speech</label><select class="field" id="m-speech" title="The speech model. Audio already generated stays in the cache per model; lines are generated again with the new one." data-i18n-title></select>
+    <label for="m-idle" id="m-idle-l" data-i18n>Unload</label><select class="field" id="m-idle" aria-describedby="m-idle-help"></select>
+  </div>
+  <p class="small" id="m-idle-help" style="margin:6px 0 0;line-height:1.45"></p>
+  <h3 style="margin-top:14px" data-i18n>Direction</h3>
+  <div class="kv" id="dirkv"><span data-i18n>Apply as</span><select class="field" id="m-direct" aria-describedby="m-direct-help">
+      <option value="words" data-i18n>Director's words</option><option value="clips" data-i18n>Delivery clips</option></select></div>
+  <p class="small" id="m-direct-help" style="margin:6px 0 0;line-height:1.45"></p>
+  <div class="kv" id="strkv"><label for="m-strength" data-i18n>Strength</label><span class="strow"><input type="range" id="m-strength" min="0" max="1" step="0.05" list="m-strength-d"
+      aria-describedby="m-strength-help" title="How strongly every line's direction is applied. Double-click for the default." data-i18n-title><output id="m-strength-v" for="m-strength"></output></span>
+    <datalist id="m-strength-d"><option value="0.8"></option></datalist></div>
+  <p class="small" id="m-strength-help" style="margin:6px 0 0;line-height:1.45"></p>
+  <div id="refbox" hidden><h3 style="margin-top:14px" id="voice-h" data-i18n>Voice</h3>
+  <div class="kv" id="refkv"><label for="m-refs" data-i18n>Clips</label><select class="field" id="m-refs" aria-describedby="m-refs-help"></select></div>
+  <p class="small" id="m-refs-help" style="margin:6px 0 0;line-height:1.45"></p>
+  <h3 style="margin-top:14px" id="chapters-h" data-i18n>Chapters</h3>
+  <div class="kv" id="batchkv"><label for="m-batch" data-i18n>Batch</label><select class="field" id="m-batch" aria-describedby="m-batch-help"></select></div>
+  <p class="small" id="m-batch-help" style="margin:6px 0 0;line-height:1.45"></p></div>
+      </div>
+    </div>
+  </div>
+  <div class="sh-foot"><span class="small sp" id="setupnote" role="status"></span><button class="btn" id="hubbtn" hidden onclick="findModel()" data-i18n><svg class="i"><use href="#i-down"/></svg>Browse audio…</button><button class="btn" id="plugaddbtn" hidden onclick="plugAddOpen()" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add Plugin…</button><button class="btn primary" id="setupdone" data-i18n>Done</button></div>
+</dialog>
+<dialog id="pluglicsheet" aria-labelledby="pltitle" style="width:min(560px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="pltitle"></h2><p id="plsub"></p></div>
+  <div class="sh-body" style="display:flex;flex-direction:column;gap:12px">
+    <div class="banner warn" id="plhf" hidden><span class="msg" id="plhfmsg"></span><a class="btn" id="plhfopen" target="_blank" rel="noopener" data-i18n>Open Hugging Face</a><button class="btn" id="plhfagain" data-i18n>Check Again</button></div>
+    <div class="pl-text" id="pltext"></div>
+  </div>
+  <div class="sh-foot"><span class="status sp" id="plstatus" role="status" aria-live="polite"></span><button class="btn" id="plcancel" data-i18n>Done</button><button class="btn primary" id="pldownload" data-i18n>Download</button></div>
+</dialog>
+<dialog id="hubsheet" aria-labelledby="hubtitle" style="width:min(640px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="hubtitle" data-i18n>Find a Model</h2><p id="hubsub"></p></div>
+  <div class="sh-body" style="display:flex;flex-direction:column;gap:12px">
+    <form id="hubform"><input type="search" class="field" id="hubq" style="flex:1" placeholder="kokoro, chatterbox, qwen3 tts…" aria-label="Search Hugging Face" autocomplete="off" data-i18n-aria><button class="btn primary" id="hubgo" data-i18n>Search</button></form>
+    <div id="hubknown"></div>
+    <div id="hublist"></div>
+    <div class="banner" id="hubbanner"><span class="msg" data-i18n>These models are other people's. The licence shown is the one the model's page states, read by a program: read the page before you rely on it.</span></div>
+  </div>
+  <div class="sh-foot"><span class="status sp" id="hubstatus" role="status" aria-live="polite"></span><button class="btn" id="hubdone" data-i18n>Done</button></div>
+</dialog>
+<dialog id="plugaddsheet" aria-labelledby="patitle" style="width:min(560px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="patitle" data-i18n>Add a Plugin</h2><p data-i18n>Choose a plugin's folder, or a .zip of one. It is checked from its plugin.toml alone: nothing in it runs.</p></div>
+  <div class="sh-body" style="display:flex;flex-direction:column;gap:12px">
+    <div id="pachoose" style="display:flex;gap:8px"><label class="btn" data-i18n>Choose Folder…<input type="file" class="vh" id="padir" webkitdirectory multiple></label><label class="btn" data-i18n>Choose .zip…<input type="file" class="vh" id="pazip" accept=".zip,application/zip"></label></div>
+    <div id="papreview"></div>
+    <div class="banner warn"><span class="msg" data-i18n>A plugin's worker is a program. Setting it up and using it runs it on this computer, with your permissions. Add only plugins you trust.</span></div>
+  </div>
+  <div class="sh-foot"><span class="status sp" id="pastatus" role="status" aria-live="polite"></span><button class="btn" id="pacancel" data-i18n>Cancel</button><button class="btn primary" id="pago" disabled data-i18n>Add Plugin</button></div>
+</dialog>

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/transcribe_1.json",
+  "title": "transcribe/1",
+  "description": "A recording in; its words with times out. lang null = detect; words true = time every word; speakers true = label who speaks. A model that gives no word times answers words as an empty list and says so in flags; times are never invented. times false: only the words are wanted; a worker whose [[op]] says untimed = true then may skip timing and answer segments as an empty list with the flag \"untimed\", and gives text; one that does not know times answers as for times true, which is also valid. text, when given, is the model's own whole text (its [[op]] says own_text = true when every answer has it). Both were added within version 1: an item or result without them means what it always meant. CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "lang": {"type": ["string", "null"], "description": "A BCP-47 primary tag such as zh or en; null: not known, or to be detected."},
+    "item": {
+      "type": "object",
+      "required": ["key", "audio"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "audio": {"$ref": "#/$defs/path"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "words": {"type": "boolean", "description": "Default true."},
+        "speakers": {"type": "boolean", "description": "Default false."},
+        "times": {"type": "boolean", "description": "Default true. false: the host needs only the words (the text), no times; a worker whose [[op]] says untimed = true may then skip timing (an aligner) and must give text."}
+      }
+    },
+    "word": {
+      "type": "object",
+      "required": ["start", "end", "text"],
+      "properties": {
+        "start": {"type": "number", "minimum": 0},
+        "end": {"type": "number", "minimum": 0},
+        "text": {"type": "string"}
+      }
+    },
+    "segment": {
+      "type": "object",
+      "required": ["id", "start", "end", "text", "speaker", "words"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "start": {"type": "number", "minimum": 0},
+        "end": {"type": "number", "minimum": 0},
+        "text": {"type": "string"},
+        "speaker": {"type": ["string", "null"]},
+        "words": {"type": "array", "items": {"$ref": "#/$defs/word"}}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "lang", "segments"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "lang": {"$ref": "#/$defs/lang"},
+        "segments": {"type": "array", "items": {"$ref": "#/$defs/segment"}, "description": "Empty when the item asked times false and the worker skipped timing (flag \"untimed\")."},
+        "text": {"type": "string", "description": "The model's own whole text of the recording: its words, spacing, punctuation and case as the model wrote them, before anything cut it into segments. A worker may undo its tokeniser's own marks (spaces between Chinese characters) but adds no punctuation and corrects nothing. Required when times was false and the worker skipped timing; always given when the [[op]] says own_text = true."},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

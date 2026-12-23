@@ -1,0 +1,54 @@
+# Posts the required commit status `kakapo/cla` on a pull request's head commit (docs/CONTRIBUTION_RIGHTS.md).
+#
+# This workflow has a token that can write statuses, and it runs for pull requests from forks. It must only ever run
+# code of the default branch: never check out, download or execute anything from the pull request here.
+name: cla
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Pull request number
+        required: true
+        type: string
+
+permissions: {}
+
+# One run at a time for each pull request. GitHub may drop a waiting run for a newer one. That is safe because every run
+# reads the whole state again. For the same reason every comment starts a run, whatever it says.
+concurrency:
+  group: cla-${{ github.event.pull_request.number || github.event.issue.number || inputs.number }}
+  cancel-in-progress: false
+
+jobs:
+  # Never name a job `kakapo/cla`: that is the status this job posts.
+  cla-gate:
+    if: >-
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request) &&
+      (github.event_name != 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Check out the gate from the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            /scripts/cla_gate.py
+            /docs/CLA.md
+          sparse-checkout-cone-mode: false
+      - name: Check contribution rights
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.number }}
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/cla_gate.py

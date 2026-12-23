@@ -1,0 +1,1350 @@
+# What each transcribe.cpp model is, for transcription (transcribe/1): written by scripts/hub_families_transcribecpp.py
+# from transcribe.cpp's model catalog (catalog/<variant>.json in its repository). Do not edit by hand. Each table is
+# one model transcribe.cpp publishes (handy-computer/<name>-gguf on Hugging Face), called by its repository (`ref`):
+# `files`, the one GGUF of it the studio downloads, and `path`, that file; `arch`, the family its loader knows it by;
+# `times`, the finest times it gives (token, word, segment or none); `most_s`, the longest recording it takes at once.
+runtime = "transcribe.cpp"
+version = "0.6.0"
+
+[transcribe."breeze-asr-25"]
+name = "breeze-asr-25"
+ref = "handy-computer/Breeze-ASR-25-gguf"
+repo = "handy-computer/Breeze-ASR-25-gguf"
+files = ["Breeze-ASR-25-Q8_0.gguf"]
+path = "Breeze-ASR-25-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["zh", "en"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/MediaTek-Research/Breeze-ASR-25"
+
+[transcribe."canary-180m-flash"]
+name = "canary-180m-flash"
+ref = "handy-computer/canary-180m-flash-gguf"
+repo = "handy-computer/canary-180m-flash-gguf"
+files = ["canary-180m-flash-Q8_0.gguf"]
+path = "canary-180m-flash-Q8_0.gguf"
+precision = "q8_0"
+arch = "canary"
+langs = ["en", "de", "es", "fr"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/canary-180m-flash"
+
+[transcribe."canary-1b"]
+name = "canary-1b"
+ref = "handy-computer/canary-1b-gguf"
+repo = "handy-computer/canary-1b-gguf"
+files = ["canary-1b-Q8_0.gguf"]
+path = "canary-1b-Q8_0.gguf"
+precision = "q8_0"
+arch = "canary"
+langs = ["en", "de", "es", "fr"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/nvidia/canary-1b"
+
+[transcribe."canary-1b-flash"]
+name = "canary-1b-flash"
+ref = "handy-computer/canary-1b-flash-gguf"
+repo = "handy-computer/canary-1b-flash-gguf"
+files = ["canary-1b-flash-Q8_0.gguf"]
+path = "canary-1b-flash-Q8_0.gguf"
+precision = "q8_0"
+arch = "canary"
+langs = ["en", "de", "es", "fr"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/canary-1b-flash"
+
+[transcribe."canary-1b-v2"]
+name = "canary-1b-v2"
+ref = "handy-computer/canary-1b-v2-gguf"
+repo = "handy-computer/canary-1b-v2-gguf"
+files = ["canary-1b-v2-Q8_0.gguf"]
+path = "canary-1b-v2-Q8_0.gguf"
+precision = "q8_0"
+arch = "canary"
+langs = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/canary-1b-v2"
+
+[transcribe."canary-qwen-2.5b"]
+name = "canary-qwen-2.5b"
+ref = "handy-computer/canary-qwen-2.5b-gguf"
+repo = "handy-computer/canary-qwen-2.5b-gguf"
+files = ["canary-qwen-2.5b-Q8_0.gguf"]
+path = "canary-qwen-2.5b-Q8_0.gguf"
+precision = "q8_0"
+arch = "canary_qwen"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 3253.76
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/canary-qwen-2.5b"
+
+[transcribe."cohere-transcribe-03-2026"]
+name = "cohere-transcribe-03-2026"
+ref = "handy-computer/cohere-transcribe-03-2026-gguf"
+repo = "handy-computer/cohere-transcribe-03-2026-gguf"
+files = ["cohere-transcribe-03-2026-Q8_0.gguf"]
+path = "cohere-transcribe-03-2026-Q8_0.gguf"
+precision = "q8_0"
+arch = "cohere_asr"
+langs = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026"
+
+[transcribe."cohere-transcribe-2.0"]
+name = "Cohere Transcribe 2"
+ref = "handy-computer/cohere-transcribe-2.0-gguf"
+repo = "handy-computer/cohere-transcribe-2.0-gguf"
+files = ["cohere-transcribe-2.0-Q8_0.gguf"]
+path = "cohere-transcribe-2.0-Q8_0.gguf"
+precision = "q8_0"
+arch = "cohere_v2"
+langs = ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"]
+options = ["language"]
+words = true
+times = "word"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+
+[transcribe."cohere-transcribe-2.0-nano"]
+name = "Cohere Transcribe 2 Nano"
+ref = "handy-computer/cohere-transcribe-2.0-nano-gguf"
+repo = "handy-computer/cohere-transcribe-2.0-nano-gguf"
+files = ["cohere-transcribe-2.0-nano-Q8_0.gguf"]
+path = "cohere-transcribe-2.0-nano-Q8_0.gguf"
+precision = "q8_0"
+arch = "cohere_v2"
+langs = ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"]
+options = ["language"]
+words = true
+times = "word"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+
+[transcribe."cohere-transcribe-arabic-07-2026"]
+name = "cohere-transcribe-arabic-07-2026"
+ref = "handy-computer/cohere-transcribe-arabic-07-2026-gguf"
+repo = "handy-computer/cohere-transcribe-arabic-07-2026-gguf"
+files = ["cohere-transcribe-arabic-07-2026-Q8_0.gguf"]
+path = "cohere-transcribe-arabic-07-2026-Q8_0.gguf"
+precision = "q8_0"
+arch = "cohere_asr"
+langs = ["en", "ar"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 400.0
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-arabic-07-2026"
+
+[transcribe."fun-asr-mlt-nano-2512"]
+name = "fun-asr-mlt-nano-2512"
+ref = "handy-computer/Fun-ASR-MLT-Nano-2512-gguf"
+repo = "handy-computer/Fun-ASR-MLT-Nano-2512-gguf"
+files = ["Fun-ASR-MLT-Nano-2512-Q8_0.gguf"]
+path = "Fun-ASR-MLT-Nano-2512-Q8_0.gguf"
+precision = "q8_0"
+arch = "funasr_nano"
+langs = ["zh", "en", "yue", "ja", "ko", "vi", "id", "th", "ms", "tl", "ar", "hi", "bg", "hr", "cs", "da", "nl", "et", "fi", "el", "hu", "ga", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "sv"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 2439.36
+status = "supported"
+licence = "FunASR Model Open Source License Agreement v1.1"
+licence_url = "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE"
+upstream = "https://huggingface.co/FunAudioLLM/Fun-ASR-MLT-Nano-2512"
+
+[transcribe."fun-asr-nano-2512"]
+name = "fun-asr-nano-2512"
+ref = "handy-computer/Fun-ASR-Nano-2512-gguf"
+repo = "handy-computer/Fun-ASR-Nano-2512-gguf"
+files = ["Fun-ASR-Nano-2512-Q8_0.gguf"]
+path = "Fun-ASR-Nano-2512-Q8_0.gguf"
+precision = "q8_0"
+arch = "funasr_nano"
+langs = ["zh", "en", "ja"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 19514.88
+status = "supported"
+licence = "FunASR Model Open Source License Agreement v1.1"
+licence_url = "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE"
+upstream = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512"
+
+[transcribe."gigaam-multilingual-v2-e2e-rnnt"]
+name = "GigaAM Multilingual v2 E2E-RNN-T"
+ref = "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf"
+repo = "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf"
+files = ["gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf"]
+path = "gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-Multilingual-v2"
+
+[transcribe."gigaam-v3-ctc"]
+name = "gigaam-v3-ctc"
+ref = "handy-computer/gigaam-v3-ctc-gguf"
+repo = "handy-computer/gigaam-v3-ctc-gguf"
+files = ["gigaam-v3-ctc-Q8_0.gguf"]
+path = "gigaam-v3-ctc-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v3"
+
+[transcribe."gigaam-v3-e2e-ctc"]
+name = "gigaam-v3-e2e-ctc"
+ref = "handy-computer/gigaam-v3-e2e-ctc-gguf"
+repo = "handy-computer/gigaam-v3-e2e-ctc-gguf"
+files = ["gigaam-v3-e2e-ctc-Q8_0.gguf"]
+path = "gigaam-v3-e2e-ctc-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v3"
+
+[transcribe."gigaam-v3-e2e-rnnt"]
+name = "gigaam-v3-e2e-rnnt"
+ref = "handy-computer/gigaam-v3-e2e-rnnt-gguf"
+repo = "handy-computer/gigaam-v3-e2e-rnnt-gguf"
+files = ["gigaam-v3-e2e-rnnt-Q8_0.gguf"]
+path = "gigaam-v3-e2e-rnnt-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v3"
+
+[transcribe."gigaam-v3-rnnt"]
+name = "gigaam-v3-rnnt"
+ref = "handy-computer/gigaam-v3-rnnt-gguf"
+repo = "handy-computer/gigaam-v3-rnnt-gguf"
+files = ["gigaam-v3-rnnt-Q8_0.gguf"]
+path = "gigaam-v3-rnnt-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v3"
+
+[transcribe."gigaam-v4-e2e-rnnt"]
+name = "GigaAM v4 E2E-RNN-T"
+ref = "handy-computer/gigaam-v4-e2e-rnnt-gguf"
+repo = "handy-computer/gigaam-v4-e2e-rnnt-gguf"
+files = ["gigaam-v4-e2e-rnnt-Q8_0.gguf"]
+path = "gigaam-v4-e2e-rnnt-Q8_0.gguf"
+precision = "q8_0"
+arch = "gigaam"
+langs = ["ru", "en"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v4"
+
+[transcribe."granite-4.0-1b-speech"]
+name = "granite-4.0-1b-speech"
+ref = "handy-computer/granite-4.0-1b-speech-gguf"
+repo = "handy-computer/granite-4.0-1b-speech-gguf"
+files = ["granite-4.0-1b-speech-Q8_0.gguf"]
+path = "granite-4.0-1b-speech-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech"
+langs = ["en", "fr", "de", "es", "pt", "ja"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 377.4
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-4.0-1b-speech"
+
+[transcribe."granite-speech-4.1-2b"]
+name = "granite-speech-4.1-2b"
+ref = "handy-computer/granite-speech-4.1-2b-gguf"
+repo = "handy-computer/granite-speech-4.1-2b-gguf"
+files = ["granite-speech-4.1-2b-Q8_0.gguf"]
+path = "granite-speech-4.1-2b-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech"
+langs = ["en", "fr", "de", "es", "pt", "ja"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 377.4
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-4.1-2b"
+
+[transcribe."granite-speech-4.1-2b-nar"]
+name = "granite-speech-4.1-2b-nar"
+ref = "handy-computer/granite-speech-4.1-2b-nar-gguf"
+repo = "handy-computer/granite-speech-4.1-2b-nar-gguf"
+files = ["granite-speech-4.1-2b-nar-Q8_0.gguf"]
+path = "granite-speech-4.1-2b-nar-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech_nar"
+langs = ["en", "fr", "de", "es", "pt"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 384.0
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-4.1-2b-nar"
+
+[transcribe."granite-speech-4.1-2b-plus"]
+name = "granite-speech-4.1-2b-plus"
+ref = "handy-computer/granite-speech-4.1-2b-plus-gguf"
+repo = "handy-computer/granite-speech-4.1-2b-plus-gguf"
+files = ["granite-speech-4.1-2b-plus-Q8_0.gguf"]
+path = "granite-speech-4.1-2b-plus-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech"
+langs = ["en", "fr", "de", "es", "pt"]
+options = ["language"]
+words = true
+times = "word"
+most_s = 377.4
+speakers = true
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-4.1-2b-plus"
+
+[transcribe."granite-speech-5.0-470m-turboctc"]
+name = "Granite Speech 5.0 470M TurboCTC"
+ref = "handy-computer/granite-speech-5.0-470m-turboctc-gguf"
+repo = "handy-computer/granite-speech-5.0-470m-turboctc-gguf"
+files = ["granite-speech-5.0-470m-turboctc-Q8_0.gguf"]
+path = "granite-speech-5.0-470m-turboctc-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech5_ctc"
+langs = ["en"]
+words = false
+times = "none"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc"
+
+[transcribe."granite-speech-5.0-470m-turboctc-nc"]
+name = "Granite Speech 5.0 470M TurboCTC NC"
+ref = "handy-computer/granite-speech-5.0-470m-turboctc-nc-gguf"
+repo = "handy-computer/granite-speech-5.0-470m-turboctc-nc-gguf"
+files = ["granite-speech-5.0-470m-turboctc-nc-Q8_0.gguf"]
+path = "granite-speech-5.0-470m-turboctc-nc-Q8_0.gguf"
+precision = "q8_0"
+arch = "granite_speech5_ctc"
+langs = ["en"]
+words = false
+times = "none"
+status = "supported"
+licence = "CC-BY-NC-SA-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc-nc"
+
+[transcribe."medasr"]
+name = "medasr"
+ref = "handy-computer/medasr-gguf"
+repo = "handy-computer/medasr-gguf"
+files = ["medasr-Q8_0.gguf"]
+path = "medasr-Q8_0.gguf"
+precision = "q8_0"
+arch = "medasr"
+langs = ["en"]
+words = true
+times = "token"
+most_s = 400.0
+status = "supported"
+licence = "Health AI Developer Foundations"
+licence_url = "https://developers.google.com/health-ai-developer-foundations/terms"
+upstream = "https://huggingface.co/google/medasr"
+
+[transcribe."moonshine-base"]
+name = "moonshine-base"
+ref = "handy-computer/moonshine-base-gguf"
+repo = "handy-computer/moonshine-base-gguf"
+files = ["moonshine-base-Q8_0.gguf"]
+path = "moonshine-base-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base"
+
+[transcribe."moonshine-base-ar"]
+name = "moonshine-base-ar"
+ref = "handy-computer/moonshine-base-ar-gguf"
+repo = "handy-computer/moonshine-base-ar-gguf"
+files = ["moonshine-base-ar-Q8_0.gguf"]
+path = "moonshine-base-ar-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ar"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-ar"
+
+[transcribe."moonshine-base-ja"]
+name = "moonshine-base-ja"
+ref = "handy-computer/moonshine-base-ja-gguf"
+repo = "handy-computer/moonshine-base-ja-gguf"
+files = ["moonshine-base-ja-Q8_0.gguf"]
+path = "moonshine-base-ja-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ja"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-ja"
+
+[transcribe."moonshine-base-ko"]
+name = "moonshine-base-ko"
+ref = "handy-computer/moonshine-base-ko-gguf"
+repo = "handy-computer/moonshine-base-ko-gguf"
+files = ["moonshine-base-ko-Q8_0.gguf"]
+path = "moonshine-base-ko-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ko"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-ko"
+
+[transcribe."moonshine-base-uk"]
+name = "moonshine-base-uk"
+ref = "handy-computer/moonshine-base-uk-gguf"
+repo = "handy-computer/moonshine-base-uk-gguf"
+files = ["moonshine-base-uk-Q8_0.gguf"]
+path = "moonshine-base-uk-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["uk"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-uk"
+
+[transcribe."moonshine-base-vi"]
+name = "moonshine-base-vi"
+ref = "handy-computer/moonshine-base-vi-gguf"
+repo = "handy-computer/moonshine-base-vi-gguf"
+files = ["moonshine-base-vi-Q8_0.gguf"]
+path = "moonshine-base-vi-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["vi"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-vi"
+
+[transcribe."moonshine-base-zh"]
+name = "moonshine-base-zh"
+ref = "handy-computer/moonshine-base-zh-gguf"
+repo = "handy-computer/moonshine-base-zh-gguf"
+files = ["moonshine-base-zh-Q8_0.gguf"]
+path = "moonshine-base-zh-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["zh"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-base-zh"
+
+[transcribe."moonshine-streaming-medium"]
+name = "moonshine-streaming-medium"
+ref = "handy-computer/moonshine-streaming-medium-gguf"
+repo = "handy-computer/moonshine-streaming-medium-gguf"
+files = ["moonshine-streaming-medium-Q8_0.gguf"]
+path = "moonshine-streaming-medium-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine_streaming"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 81.92
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-streaming-medium"
+
+[transcribe."moonshine-streaming-small"]
+name = "moonshine-streaming-small"
+ref = "handy-computer/moonshine-streaming-small-gguf"
+repo = "handy-computer/moonshine-streaming-small-gguf"
+files = ["moonshine-streaming-small-Q8_0.gguf"]
+path = "moonshine-streaming-small-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine_streaming"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 81.92
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-streaming-small"
+
+[transcribe."moonshine-streaming-tiny"]
+name = "moonshine-streaming-tiny"
+ref = "handy-computer/moonshine-streaming-tiny-gguf"
+repo = "handy-computer/moonshine-streaming-tiny-gguf"
+files = ["moonshine-streaming-tiny-Q8_0.gguf"]
+path = "moonshine-streaming-tiny-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine_streaming"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 81.92
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-streaming-tiny"
+
+[transcribe."moonshine-tiny"]
+name = "moonshine-tiny"
+ref = "handy-computer/moonshine-tiny-gguf"
+repo = "handy-computer/moonshine-tiny-gguf"
+files = ["moonshine-tiny-Q8_0.gguf"]
+path = "moonshine-tiny-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["en"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny"
+
+[transcribe."moonshine-tiny-ar"]
+name = "moonshine-tiny-ar"
+ref = "handy-computer/moonshine-tiny-ar-gguf"
+repo = "handy-computer/moonshine-tiny-ar-gguf"
+files = ["moonshine-tiny-ar-Q8_0.gguf"]
+path = "moonshine-tiny-ar-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ar"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-ar"
+
+[transcribe."moonshine-tiny-ja"]
+name = "moonshine-tiny-ja"
+ref = "handy-computer/moonshine-tiny-ja-gguf"
+repo = "handy-computer/moonshine-tiny-ja-gguf"
+files = ["moonshine-tiny-ja-Q8_0.gguf"]
+path = "moonshine-tiny-ja-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ja"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-ja"
+
+[transcribe."moonshine-tiny-ko"]
+name = "moonshine-tiny-ko"
+ref = "handy-computer/moonshine-tiny-ko-gguf"
+repo = "handy-computer/moonshine-tiny-ko-gguf"
+files = ["moonshine-tiny-ko-Q8_0.gguf"]
+path = "moonshine-tiny-ko-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["ko"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-ko"
+
+[transcribe."moonshine-tiny-uk"]
+name = "moonshine-tiny-uk"
+ref = "handy-computer/moonshine-tiny-uk-gguf"
+repo = "handy-computer/moonshine-tiny-uk-gguf"
+files = ["moonshine-tiny-uk-Q8_0.gguf"]
+path = "moonshine-tiny-uk-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["uk"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-uk"
+
+[transcribe."moonshine-tiny-vi"]
+name = "moonshine-tiny-vi"
+ref = "handy-computer/moonshine-tiny-vi-gguf"
+repo = "handy-computer/moonshine-tiny-vi-gguf"
+files = ["moonshine-tiny-vi-Q8_0.gguf"]
+path = "moonshine-tiny-vi-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["vi"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-vi"
+
+[transcribe."moonshine-tiny-zh"]
+name = "moonshine-tiny-zh"
+ref = "handy-computer/moonshine-tiny-zh-gguf"
+repo = "handy-computer/moonshine-tiny-zh-gguf"
+files = ["moonshine-tiny-zh-Q8_0.gguf"]
+path = "moonshine-tiny-zh-Q8_0.gguf"
+precision = "q8_0"
+arch = "moonshine"
+langs = ["zh"]
+words = false
+times = "none"
+most_s = 48.5
+status = "supported"
+licence = "Moonshine AI Community License"
+licence_url = "https://github.com/moonshine-ai/moonshine/blob/main/LICENSE"
+upstream = "https://huggingface.co/UsefulSensors/moonshine-tiny-zh"
+
+[transcribe."moss-transcribe-diarize"]
+name = "moss-transcribe-diarize"
+ref = "handy-computer/MOSS-Transcribe-Diarize-gguf"
+repo = "handy-computer/MOSS-Transcribe-Diarize-gguf"
+files = ["MOSS-Transcribe-Diarize-Q8_0.gguf"]
+path = "MOSS-Transcribe-Diarize-Q8_0.gguf"
+precision = "q8_0"
+arch = "moss"
+langs = ["en", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+most_s = 9845.84
+speakers = true
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize"
+
+[transcribe."multitalker-parakeet-streaming-0.6b-v1"]
+name = "multitalker-parakeet-streaming-0.6b-v1"
+ref = "handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf"
+repo = "handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf"
+files = ["multitalker-parakeet-streaming-0.6b-v1-Q8_0.gguf"]
+path = "multitalker-parakeet-streaming-0.6b-v1-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+speakers = true
+status = "supported"
+licence = "NVIDIA Open Model License"
+licence_url = "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+upstream = "https://huggingface.co/nvidia/multitalker-parakeet-streaming-0.6b-v1"
+
+[transcribe."nemotron-3.5-asr-streaming-0.6b"]
+name = "nemotron-3.5-asr-streaming-0.6b"
+ref = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf"
+repo = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf"
+files = ["nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"]
+path = "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en-US", "en-GB", "es-US", "es-ES", "fr-FR", "fr-CA", "it-IT", "pt-BR", "pt-PT", "nl-NL", "de-DE", "tr-TR", "ru-RU", "ar-AR", "hi-IN", "ja-JP", "ko-KR", "vi-VN", "uk-UA", "pl-PL", "sv-SE", "cs-CZ", "nb-NO", "da-DK", "bg-BG", "fi-FI", "hr-HR", "sk-SK", "zh-CN", "hu-HU", "ro-RO", "et-EE"]
+lang_codes = {"en" = "en-US", "es" = "es-US", "fr" = "fr-FR", "it" = "it-IT", "pt" = "pt-BR", "nl" = "nl-NL", "de" = "de-DE", "tr" = "tr-TR", "ru" = "ru-RU", "ar" = "ar-AR", "hi" = "hi-IN", "ja" = "ja-JP", "ko" = "ko-KR", "vi" = "vi-VN", "uk" = "uk-UA", "pl" = "pl-PL", "sv" = "sv-SE", "cs" = "cs-CZ", "nb" = "nb-NO", "da" = "da-DK", "bg" = "bg-BG", "fi" = "fi-FI", "hr" = "hr-HR", "sk" = "sk-SK", "zh" = "zh-CN", "hu" = "hu-HU", "ro" = "ro-RO", "et" = "et-EE"}
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "OpenMDW-1.1"
+licence_url = "https://openmdw.ai/license/1-1/"
+upstream = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+
+[transcribe."nemotron-labs-unified-asr-0.6b"]
+name = "Nemotron Labs Unified ASR"
+ref = "handy-computer/nemotron-labs-unified-asr-0.6b-gguf"
+repo = "handy-computer/nemotron-labs-unified-asr-0.6b-gguf"
+files = ["nemotron-labs-unified-asr-0.6b-Q8_0.gguf"]
+path = "nemotron-labs-unified-asr-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "OpenMDW-1.1"
+upstream = "https://huggingface.co/nvidia/nemotron-labs-unified-asr-0.6b"
+
+[transcribe."nemotron-speech-streaming-en-0.6b"]
+name = "nemotron-speech-streaming-en-0.6b"
+ref = "handy-computer/nemotron-speech-streaming-en-0.6b-gguf"
+repo = "handy-computer/nemotron-speech-streaming-en-0.6b-gguf"
+files = ["nemotron-speech-streaming-en-0.6b-Q8_0.gguf"]
+path = "nemotron-speech-streaming-en-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "NVIDIA Open Model License"
+licence_url = "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+upstream = "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b"
+
+[transcribe."orukeet"]
+name = "Orukeet"
+ref = "handy-computer/orukeet-gguf"
+repo = "handy-computer/orukeet-gguf"
+files = ["orukeet-Q8_0.gguf"]
+path = "orukeet-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-SA-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/oruk/orukeet"
+
+[transcribe."parakeet-ctc-0.6b"]
+name = "parakeet-ctc-0.6b"
+ref = "handy-computer/parakeet-ctc-0.6b-gguf"
+repo = "handy-computer/parakeet-ctc-0.6b-gguf"
+files = ["parakeet-ctc-0.6b-Q8_0.gguf"]
+path = "parakeet-ctc-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-ctc-0.6b"
+
+[transcribe."parakeet-ctc-1.1b"]
+name = "parakeet-ctc-1.1b"
+ref = "handy-computer/parakeet-ctc-1.1b-gguf"
+repo = "handy-computer/parakeet-ctc-1.1b-gguf"
+files = ["parakeet-ctc-1.1b-Q8_0.gguf"]
+path = "parakeet-ctc-1.1b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-ctc-1.1b"
+
+[transcribe."parakeet-primeline"]
+name = "parakeet-primeline"
+ref = "handy-computer/parakeet-primeline-gguf"
+repo = "handy-computer/parakeet-primeline-gguf"
+files = ["parakeet-primeline-Q8_0.gguf"]
+path = "parakeet-primeline-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/primeline/parakeet-primeline"
+
+[transcribe."parakeet-rnnt-0.6b"]
+name = "parakeet-rnnt-0.6b"
+ref = "handy-computer/parakeet-rnnt-0.6b-gguf"
+repo = "handy-computer/parakeet-rnnt-0.6b-gguf"
+files = ["parakeet-rnnt-0.6b-Q8_0.gguf"]
+path = "parakeet-rnnt-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-rnnt-0.6b"
+
+[transcribe."parakeet-rnnt-1.1b"]
+name = "parakeet-rnnt-1.1b"
+ref = "handy-computer/parakeet-rnnt-1.1b-gguf"
+repo = "handy-computer/parakeet-rnnt-1.1b-gguf"
+files = ["parakeet-rnnt-1.1b-Q8_0.gguf"]
+path = "parakeet-rnnt-1.1b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-rnnt-1.1b"
+
+[transcribe."parakeet-tdt-0.6b-v2"]
+name = "parakeet-tdt-0.6b-v2"
+ref = "handy-computer/parakeet-tdt-0.6b-v2-gguf"
+repo = "handy-computer/parakeet-tdt-0.6b-v2-gguf"
+files = ["parakeet-tdt-0.6b-v2-Q8_0.gguf"]
+path = "parakeet-tdt-0.6b-v2-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2"
+
+[transcribe."parakeet-tdt-0.6b-v3"]
+name = "parakeet-tdt-0.6b-v3"
+ref = "handy-computer/parakeet-tdt-0.6b-v3-gguf"
+repo = "handy-computer/parakeet-tdt-0.6b-v3-gguf"
+files = ["parakeet-tdt-0.6b-v3-Q8_0.gguf"]
+path = "parakeet-tdt-0.6b-v3-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "uk"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+
+[transcribe."parakeet-tdt-1.1b"]
+name = "parakeet-tdt-1.1b"
+ref = "handy-computer/parakeet-tdt-1.1b-gguf"
+repo = "handy-computer/parakeet-tdt-1.1b-gguf"
+files = ["parakeet-tdt-1.1b-Q8_0.gguf"]
+path = "parakeet-tdt-1.1b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt-1.1b"
+
+[transcribe."parakeet-tdt_ctc-1.1b"]
+name = "parakeet-tdt_ctc-1.1b"
+ref = "handy-computer/parakeet-tdt_ctc-1.1b-gguf"
+repo = "handy-computer/parakeet-tdt_ctc-1.1b-gguf"
+files = ["parakeet-tdt_ctc-1.1b-Q8_0.gguf"]
+path = "parakeet-tdt_ctc-1.1b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt_ctc-1.1b"
+
+[transcribe."parakeet-tdt_ctc-110m"]
+name = "parakeet-tdt_ctc-110m"
+ref = "handy-computer/parakeet-tdt_ctc-110m-gguf"
+repo = "handy-computer/parakeet-tdt_ctc-110m-gguf"
+files = ["parakeet-tdt_ctc-110m-Q8_0.gguf"]
+path = "parakeet-tdt_ctc-110m-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m"
+
+[transcribe."parakeet-ultra"]
+name = "Parakeet Ultra"
+ref = "handy-computer/parakeet-ultra-gguf"
+repo = "handy-computer/parakeet-ultra-gguf"
+files = ["parakeet-ultra-Q8_0.gguf"]
+path = "parakeet-ultra-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en", "de", "fr", "es", "it", "pt", "ru", "uk", "hr", "sl", "lv", "lt", "et", "fi", "sv", "da", "nl", "pl", "cs", "sk", "hu", "ro", "bg", "el", "mt"]
+options = ["language"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/moondream/parakeet-ultra"
+
+[transcribe."parakeet-unified-en-0.6b"]
+name = "Parakeet Unified EN 0.6B"
+ref = "handy-computer/parakeet-unified-en-0.6b-gguf"
+repo = "handy-computer/parakeet-unified-en-0.6b-gguf"
+files = ["parakeet-unified-en-0.6b-Q8_0.gguf"]
+path = "parakeet-unified-en-0.6b-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "NVIDIA Open Model License"
+licence_url = "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+upstream = "https://huggingface.co/nvidia/parakeet-unified-en-0.6b"
+
+[transcribe."phonon-2"]
+name = "Phonon-2"
+ref = "handy-computer/phonon-2-gguf"
+repo = "handy-computer/phonon-2-gguf"
+files = ["phonon-2-Q8_0.gguf"]
+path = "phonon-2-Q8_0.gguf"
+precision = "q8_0"
+arch = "parakeet"
+langs = ["en"]
+words = true
+times = "token"
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FermionResearch/Phonon-2"
+
+[transcribe."qwen3-asr-0.6b"]
+name = "qwen3-asr-0.6b"
+ref = "handy-computer/Qwen3-ASR-0.6B-gguf"
+repo = "handy-computer/Qwen3-ASR-0.6B-gguf"
+files = ["Qwen3-ASR-0.6B-Q8_0.gguf"]
+path = "Qwen3-ASR-0.6B-Q8_0.gguf"
+precision = "q8_0"
+arch = "qwen3_asr"
+langs = ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "ro", "hu", "mk"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 5218.56
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+
+[transcribe."qwen3-asr-1.7b"]
+name = "qwen3-asr-1.7b"
+ref = "handy-computer/Qwen3-ASR-1.7B-gguf"
+repo = "handy-computer/Qwen3-ASR-1.7B-gguf"
+files = ["Qwen3-ASR-1.7B-Q8_0.gguf"]
+path = "Qwen3-ASR-1.7B-Q8_0.gguf"
+precision = "q8_0"
+arch = "qwen3_asr"
+langs = ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "ro", "hu", "mk"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 5218.56
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+
+[transcribe."sensevoice-small"]
+name = "sensevoice-small"
+ref = "handy-computer/SenseVoiceSmall-gguf"
+repo = "handy-computer/SenseVoiceSmall-gguf"
+files = ["SenseVoiceSmall-Q8_0.gguf"]
+path = "SenseVoiceSmall-Q8_0.gguf"
+precision = "q8_0"
+arch = "sensevoice"
+langs = ["zh", "yue", "en", "ja", "ko"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 30.0
+status = "supported"
+licence = "model-license (FunASR MODEL_LICENSE)"
+licence_url = "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE"
+upstream = "https://huggingface.co/FunAudioLLM/SenseVoiceSmall"
+
+[transcribe."voxtral-mini-3b-2507"]
+name = "voxtral-mini-3b-2507"
+ref = "handy-computer/Voxtral-Mini-3B-2507-gguf"
+repo = "handy-computer/Voxtral-Mini-3B-2507-gguf"
+files = ["Voxtral-Mini-3B-2507-Q8_0.gguf"]
+path = "Voxtral-Mini-3B-2507-Q8_0.gguf"
+precision = "q8_0"
+arch = "voxtral"
+langs = ["en", "fr", "de", "es", "it", "pt", "nl", "hi"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 10448.64
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/mistralai/Voxtral-Mini-3B-2507"
+
+[transcribe."voxtral-mini-4b-realtime-2602"]
+name = "voxtral-mini-4b-realtime-2602"
+ref = "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf"
+repo = "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf"
+files = ["Voxtral-Mini-4B-Realtime-2602-Q8_0.gguf"]
+path = "Voxtral-Mini-4B-Realtime-2602-Q8_0.gguf"
+precision = "q8_0"
+arch = "voxtral_realtime"
+langs = ["en", "fr", "es", "de", "ru", "zh", "ja", "it", "pt", "nl", "ar", "hi", "ko"]
+options = ["language"]
+words = false
+times = "none"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/mistralai/Voxtral-Mini-4B-Realtime-2602"
+
+[transcribe."voxtral-small-24b-2507"]
+name = "voxtral-small-24b-2507"
+ref = "handy-computer/Voxtral-Small-24B-2507-gguf"
+repo = "handy-computer/Voxtral-Small-24B-2507-gguf"
+files = ["Voxtral-Small-24B-2507-Q4_K_M.gguf"]
+path = "Voxtral-Small-24B-2507-Q4_K_M.gguf"
+precision = "q4_k_m"
+arch = "voxtral"
+langs = ["en", "fr", "de", "es", "it", "pt", "nl", "hi"]
+options = ["language"]
+words = false
+times = "none"
+most_s = 10448.64
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/mistralai/Voxtral-Small-24B-2507"
+
+[transcribe."whisper-base"]
+name = "whisper-base"
+ref = "handy-computer/whisper-base-gguf"
+repo = "handy-computer/whisper-base-gguf"
+files = ["whisper-base-Q8_0.gguf"]
+path = "whisper-base-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-base"
+
+[transcribe."whisper-base.en"]
+name = "whisper-base.en"
+ref = "handy-computer/whisper-base.en-gguf"
+repo = "handy-computer/whisper-base.en-gguf"
+files = ["whisper-base.en-Q8_0.gguf"]
+path = "whisper-base.en-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["en"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-base.en"
+
+[transcribe."whisper-large"]
+name = "whisper-large"
+ref = "handy-computer/whisper-large-gguf"
+repo = "handy-computer/whisper-large-gguf"
+files = ["whisper-large-Q8_0.gguf"]
+path = "whisper-large-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-large"
+
+[transcribe."whisper-large-v2"]
+name = "whisper-large-v2"
+ref = "handy-computer/whisper-large-v2-gguf"
+repo = "handy-computer/whisper-large-v2-gguf"
+files = ["whisper-large-v2-Q8_0.gguf"]
+path = "whisper-large-v2-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-large-v2"
+
+[transcribe."whisper-large-v3"]
+name = "whisper-large-v3"
+ref = "handy-computer/whisper-large-v3-gguf"
+repo = "handy-computer/whisper-large-v3-gguf"
+files = ["whisper-large-v3-Q8_0.gguf"]
+path = "whisper-large-v3-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "yue", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-large-v3"
+
+[transcribe."whisper-large-v3-turbo"]
+name = "Whisper large-v3-turbo"
+ref = "handy-computer/whisper-large-v3-turbo-gguf"
+repo = "handy-computer/whisper-large-v3-turbo-gguf"
+files = ["whisper-large-v3-turbo-Q8_0.gguf"]
+path = "whisper-large-v3-turbo-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "yue", "zh"]
+lang_codes = {"fil" = "tl", "nb" = "no"}
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-large-v3-turbo"
+
+[transcribe."whisper-medium"]
+name = "whisper-medium"
+ref = "handy-computer/whisper-medium-gguf"
+repo = "handy-computer/whisper-medium-gguf"
+files = ["whisper-medium-Q8_0.gguf"]
+path = "whisper-medium-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-medium"
+
+[transcribe."whisper-medium.en"]
+name = "whisper-medium.en"
+ref = "handy-computer/whisper-medium.en-gguf"
+repo = "handy-computer/whisper-medium.en-gguf"
+files = ["whisper-medium.en-Q8_0.gguf"]
+path = "whisper-medium.en-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["en"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-medium.en"
+
+[transcribe."whisper-small"]
+name = "whisper-small"
+ref = "handy-computer/whisper-small-gguf"
+repo = "handy-computer/whisper-small-gguf"
+files = ["whisper-small-Q8_0.gguf"]
+path = "whisper-small-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-small"
+
+[transcribe."whisper-small.en"]
+name = "whisper-small.en"
+ref = "handy-computer/whisper-small.en-gguf"
+repo = "handy-computer/whisper-small.en-gguf"
+files = ["whisper-small.en-Q8_0.gguf"]
+path = "whisper-small.en-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["en"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-small.en"
+
+[transcribe."whisper-tiny"]
+name = "whisper-tiny"
+ref = "handy-computer/whisper-tiny-gguf"
+repo = "handy-computer/whisper-tiny-gguf"
+files = ["whisper-tiny-Q8_0.gguf"]
+path = "whisper-tiny-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+options = ["language"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-tiny"
+
+[transcribe."whisper-tiny.en"]
+name = "whisper-tiny.en"
+ref = "handy-computer/whisper-tiny.en-gguf"
+repo = "handy-computer/whisper-tiny.en-gguf"
+files = ["whisper-tiny.en-Q8_0.gguf"]
+path = "whisper-tiny.en-Q8_0.gguf"
+precision = "q8_0"
+arch = "whisper"
+langs = ["en"]
+words = false
+times = "segment"
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openai/whisper-tiny.en"

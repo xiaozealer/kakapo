@@ -1,0 +1,24 @@
+{
+ "id": "zh_teahouse",
+ "lang": "zh",
+ "title": "街角的茶馆",
+ "characters": {
+  "narrator": {"narrator": true, "say": "Tingting", "ref_text": "图书馆每天早上九点开门，晚上六点关门，节假日除外。"},
+  "laozhou": {"say": "Reed (Chinese (China mainland))", "ref_text": "我平时坐早班车去上班，路上看一会儿书，八点前就能到。"},
+  "xiaoyu": {"say": "Flo (Chinese (China mainland))", "ref_text": "夏天花园每周要浇两次水，西红柿差不多可以摘了。"}
+ },
+ "lines": [
+  {"id": "01", "who": "narrator", "mood": "neutral", "text": "雨下了一整夜，街角的小茶馆照常在清晨开了门。"},
+  {"id": "02", "who": "xiaoyu", "mood": "surprised", "text": "周叔，您怎么把墙上那幅老画摘下来了？"},
+  {"id": "03", "who": "laozhou", "mood": "sad", "text": "这家店下个月就要关了，我留着它也没有什么用了。"},
+  {"id": "04", "who": "xiaoyu", "mood": "angry", "text": "凭什么关？房东说话不算数，我们去找他讲理！"},
+  {"id": "05", "who": "narrator", "mood": "neutral", "text": "老周没有回答，只是慢慢地把茶杯一个一个擦干净。"},
+  {"id": "06", "who": "laozhou", "mood": "disgusted", "text": "那个人一进门就嫌这嫌那，连茶都不肯喝一口，真让人恶心。"},
+  {"id": "07", "who": "xiaoyu", "mood": "fearful", "text": "外面好像有人在撬门，周叔，我们要不要报警？"},
+  {"id": "08", "who": "narrator", "mood": "surprised", "text": "门开了，站在门口的竟然是多年没回过家的老周的儿子。"},
+  {"id": "09", "who": "laozhou", "mood": "angry", "text": "你还知道回来？你妈走的时候你在哪里！"},
+  {"id": "10", "who": "xiaoyu", "mood": "sad", "text": "他每天都给你留一杯茶，一直留到凉透了才倒掉。"},
+  {"id": "11", "who": "laozhou", "mood": "disgusted", "text": "这些钱你拿回去，我看着就觉得恶心。"},
+  {"id": "12", "who": "xiaoyu", "mood": "happy", "text": "太好了！茶馆不用关了，明天我们就把那幅画重新挂上！"}
+ ]
+}

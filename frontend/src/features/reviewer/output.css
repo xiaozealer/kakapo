@@ -1,0 +1,308 @@
+.studio-vue .output-review {
+  display: grid;
+  grid-template-columns: minmax(282px, 34%) minmax(0, 1fr);
+  height: 100%;
+  color: var(--label);
+  font-size: 13px;
+}
+.output-review :is(p, h2, h3, fieldset) {
+  margin: 0;
+}
+.output-review h2 {
+  font-weight: 630;
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.35px;
+}
+.output-review h3 {
+  font-size: 13px;
+  font-weight: 590;
+}
+.output-review .output-form,
+.output-review .evidence-column,
+.output-review .review-guide {
+  padding: 24px;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.output-review .output-form {
+  background: var(--insp);
+  border-right: 1px solid var(--sep);
+}
+.output-review
+  :is(
+    .output-title,
+    .check-actions,
+    .before-after,
+    .scope-privacy,
+    .output-finding strong,
+    .review-stamp,
+    .play-issue,
+    .scope-note h3,
+    .quiet,
+    .check-list,
+    .review-options summary
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.output-review .output-title {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.output-review :is(.overline, small, .form-help, .scope-privacy, .review-values span) {
+  color: var(--label2);
+  font-size: 12px;
+  line-height: 1.48;
+}
+.output-review .overline {
+  margin: 0 0 3px;
+}
+.output-review fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.output-review .form-help {
+  margin-top: -10px;
+}
+.output-review label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  min-width: 0;
+}
+.output-review label :is(input:not([type='checkbox']), textarea, select) {
+  font: normal 13px/1.4 var(--font);
+  background: var(--win);
+  border: 1px solid var(--sep);
+  border-radius: 8px;
+  color: var(--label);
+  padding: 7px 9px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.output-review textarea {
+  resize: vertical;
+}
+.output-review .target-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+.output-review :is(.target-pair:empty, .check-list:empty) {
+  display: none;
+}
+.output-review .review-options {
+  border-top: 1px solid var(--sep);
+  padding-top: 13px;
+}
+.output-review summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--accent-text);
+}
+.output-review summary::-webkit-details-marker {
+  display: none;
+}
+.output-review .review-options[open] summary svg {
+  transform: rotate(180deg);
+}
+.output-review .review-options label {
+  margin-top: 12px;
+}
+.output-review .whisper-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.output-review .check-actions {
+  margin-top: 18px;
+}
+.output-review .check-actions button {
+  justify-content: center;
+  width: 100%;
+  height: 34px;
+}
+.output-review .scope-privacy {
+  margin-top: 12px;
+  justify-content: center;
+}
+.output-review .scope-privacy svg {
+  flex: none;
+}
+.output-review .review-error {
+  color: var(--red);
+  margin-top: 12px;
+}
+.output-review .review-guide {
+  align-self: center;
+  justify-self: center;
+  max-width: 480px;
+  text-align: center;
+}
+.output-review .review-guide > svg {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.output-review .review-guide p {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--label2);
+}
+.output-review .check-list {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.output-review .check-list span {
+  border: 1px solid var(--sep);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.output-review .result-list,
+.output-review .brief-note {
+  max-width: 800px;
+  margin: 0 auto 20px;
+}
+.output-review .result-count {
+  border-radius: 6px;
+  background: var(--sel);
+  color: var(--accent-text);
+  font-weight: 600;
+  padding: 4px 8px;
+}
+.output-review .brief-note,
+.output-review .score-samples,
+.output-review .heard {
+  padding: 12px 14px;
+  background: var(--fill);
+  border-radius: 9px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.output-review .before-after {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.output-review .score-samples .before-after {
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.output-review .score-samples small {
+  min-width: 45px;
+}
+.output-review [aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.output-review .review-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--sep);
+  border-bottom: 1px solid var(--sep);
+}
+.output-review .review-values b {
+  display: block;
+  font-size: 14px;
+  font-weight: 570;
+  font-variant-numeric: tabular-nums;
+  margin-top: 3px;
+}
+.output-review .output-finding {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 16px 0;
+  align-items: start;
+  border-bottom: 1px solid var(--sep);
+}
+.output-review .output-finding strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.output-review .output-finding strong svg {
+  color: var(--orange);
+}
+.output-review .output-finding p,
+.output-review .score-samples p,
+.output-review .scope-note p {
+  line-height: 1.55;
+  font-size: 13px;
+  color: var(--label2);
+  margin: 4px 0;
+}
+.output-review .play-issue {
+  border: 0;
+  background: var(--fill2);
+  color: var(--label);
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  padding: 0;
+}
+.output-review .play-issue:is(:hover, [aria-pressed='true']) {
+  background: var(--accent);
+  color: white;
+}
+.output-review .review-stamp {
+  background: none;
+  color: var(--accent-text);
+  font-size: 12px;
+  padding: 2px;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+}
+.output-review .scope-note {
+  padding: 16px 0 0;
+}
+.output-review .scope-note summary {
+  margin-top: 10px;
+}
+.output-review .scope-note h3 svg,
+.output-review .quiet svg {
+  color: var(--accent);
+}
+.output-review .quiet {
+  margin: 16px 0 8px;
+  line-height: 1.5;
+}
+.studio-vue #project-review {
+  container: project-review / inline-size;
+}
+@container project-review (max-width:705px) {
+  .studio-vue .output-review {
+    display: block;
+    height: auto;
+  }
+  .output-review :is(.output-form, .evidence-column, .review-guide) {
+    padding: 16px;
+    overflow: visible;
+  }
+  .output-review .output-form {
+    border-bottom: 1px solid var(--sep);
+    border-right: 0;
+  }
+  .output-review .output-finding {
+    grid-template-columns: 30px minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .output-review .review-stamp {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

@@ -1,0 +1,11 @@
+# The packages worker.py needs. cpu-py313.txt is written by
+#   kakapo plugins lock rikorose.deepfilternet3 --no-baseline
+# (a darwin lock is resolved for macOS 14, which torch 2.15's Mac wheels need: the command sets MACOSX_DEPLOYMENT_TARGET).
+# --no-baseline: deepfilternet 0.5.6 declares numpy<2 (and deepfilterlib is built against numpy 1), while the studio's
+# baseline holds numpy 2.x. torch is pinned to the baseline's own version by hand, so its files are shared on disk.
+deepfilternet==0.5.6
+deepfilterlib==0.5.6
+torch==2.15.0
+numpy<2
+scipy
+soundfile

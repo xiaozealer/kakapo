@@ -1,0 +1,132 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push replaces the run of its pull request. Every commit on main keeps its own run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The ruleset of main requires these four job names. Runner images and test tools are pinned, so that a new release of
+# one does not block every merge. Raise them in a pull request of their own.
+jobs:
+  test:
+    timeout-minutes: 55
+    runs-on: ubuntu-24.04  # its image has the Chrome that the browser tests use
+    defaults:
+      run:
+        shell: bash  # with pipefail, which the default shell leaves out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install the app and CPU audio test dependencies
+        run: |
+          # xvfb: a display for the app window test (Chrome is on the runner)
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get -o Acquire::Retries=3 install -y -qq ffmpeg poppler-utils xvfb
+          pip install -e ".[studio,books,dev]" pytest==9.2.0 ruff==0.17.6
+          # Stand-in recognition workers use real filter banks and tensor operations.
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
+      - name: Lint
+        run: ruff check src tests sdk .github/scripts scripts/framework_demo.py scripts/make_baseline.py scripts/test_external.py scripts/audit_editor_actions.py scripts/cla_gate.py scripts/director/registry_examples
+      - name: Verify editor action registrations
+        run: python scripts/audit_editor_actions.py --check
+      - name: Unit tests, one file per core at once
+        run: python scripts/test.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build and test the Studio frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm test
+          npm run e2e -- --project=chrome
+          git diff --exit-code -- ../src/kakapo/studio/web
+          test -z "$(git ls-files --others --exclude-standard -- ../src/kakapo/studio/web)"
+      - name: Replay bilingual Studio Actions against this commit
+        run: |
+          python -m pytest -q scripts/director/registry_examples/test_examples.py
+          python scripts/director/registry_examples/run.py --revision HEAD --browser chrome
+  plugins:
+    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Verify the source and wheel exclude the optional worker
+        run: |
+          python -m pip install build
+          python -m build
+          python scripts/test_external.py
+  # the Windows launcher (scripts/windows): the studio itself runs in WSL, so only the launcher is tested here, with
+  # stand-ins for wsl.exe and the browser
+  windows-launcher:
+    timeout-minutes: 15
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install
+        run: python -m pip install pytest==9.2.0
+      - name: The launcher and the desktop program's own logic
+        run: python -m pytest -q tests/test_desktop.py
+
+  mac-install:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      KAKAPO_MODELS: none
+      KAKAPO_APP: none
+      KAKAPO_NO_BROWSER: '1'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Install Kakapo without models or desktop shortcuts
+        run: |
+          python -m pip install uv==0.13.10
+          /bin/bash scripts/install.sh  # the Mac's own Bash 3.2, whatever else the runner has
+          uv pip check --python .venv/bin/python
+      - name: Start the editor and check the packaged UI
+        run: |
+          unset KAKAPO_MODELS
+          trap '/bin/bash scripts/launch.sh stop' EXIT
+          /bin/bash scripts/launch.sh start
+          curl -fsS --max-time 30 http://127.0.0.1:8770/api/info -o /dev/null
+          curl -fsS --max-time 30 http://127.0.0.1:8770/ -o "$RUNNER_TEMP/editor.html"
+          grep -q 'AI Kakapo' "$RUNNER_TEMP/editor.html"
+          test -f docs/media/last-train.vsproj
+          test -f docs/media/last-train-zh.vsproj
+      - name: Run listening tests on Apple silicon
+        run: |
+          uv pip install --python .venv/bin/python pytest==9.2.0
+          .venv/bin/python -m pytest -q tests/test_runtime_listening.py

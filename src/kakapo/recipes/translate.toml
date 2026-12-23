@@ -1,0 +1,53 @@
+# Intents about the words of a recording. The template language is described in recipes/__init__.py.
+group = "translate"
+
+[[intent]]
+id = "transcribe"
+needs = "clip"
+kinds = ["audio", "speech"]
+title = {en = "Transcribe", zh = "转写文字"}
+about = {en = "Writes down what is said, with the time of every word, and keeps it with the clip. The language is found out.", zh = "把说的话写下来，带上每个词的时间，和片段放在一起。语言会自动识别。"}
+
+# No language to choose: the recognisers set up find it out themselves and take no hint (Qwen3-ASR detects it;
+# Paraformer-zh hears Chinese only); both report a hint as lang_hint_ignored.
+
+[[intent.step]]
+op = "transcribe/1"
+clip = "$clip"
+what = {en = "Write down what is said", zh = "把说的话写下来"}
+
+[[intent]]
+id = "dub"
+needs = "clip"
+kinds = ["audio"]
+title = {en = "Dub into Another Language…", zh = "配成另一种语言…"}
+about = {en = "Keeps the music and sounds, and says every sentence again in another language, in the voice of the one who said it, at the same time.", zh = "保留音乐和声音，把每句话用另一种语言、用原来说话人的声音、在原来的时间重新说一遍。"}
+
+[[intent.param]]
+name = "to"
+label = {en = "Language", zh = "语言"}
+type = "lang"
+default = "zh"
+required = true
+
+[[intent.step]]
+op = "separate/1"
+clip = "$clip"
+args = {stems = ["speech", "music"]}
+what = {en = "Split the speech from the music", zh = "把人声和音乐分开"}
+
+[[intent.step]]
+op = "transcribe/1"
+clip = {step = 0, pick = "speech"}
+what = {en = "Write down what is said", zh = "把说的话写下来"}
+
+[[intent.step]]
+op = "translate/1"
+clip = {step = 1}
+args = {to = "$to"}
+what = {en = "Translate every sentence into {to}", zh = "把每句话翻译成{to}"}
+
+[[intent.step]]
+op = "speak/1"
+args = {clips = {step = 2}, lang = "$to"}
+what = {en = "Say every translated sentence in its speaker's voice", zh = "用原说话人的声音说出每句译文"}

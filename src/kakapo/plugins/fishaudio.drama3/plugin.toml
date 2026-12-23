@@ -1,0 +1,115 @@
+# Fish Audio Drama 3, converted here from fishaudio/drama-3 with mlx-audio (4-bit experts, 8-bit dense layers and
+# audio tower). Mac only: the makers' NVIDIA build runs as a server of its own (SGLang-Omni). Run by the mlx-audio
+# runtime (runtime, family: its worker, environment and take loop) with this folder's adapter.py: Drama 3's loader, its
+# lowering of the direction (lowering.py, drama3_text.py), its batches (drama3_batch.py) and its guard against a take
+# that goes on talking (docs/design/ADAPTERS.md). Facts from models.CATALOGUE and models.LICENCES; sounds as
+# director.sounds_for gives them.
+
+[plugin]
+id = "fishaudio.drama3"
+name = "Fish Audio Drama 3"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/fishaudio/drama-3"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's description of each delivery and sounds such as sighs. The largest: the chat model is unloaded to make room."
+zh = "用克隆的声音朗读句子，支持中文、英文和许多其他语言，按导演对每句演绎的描述来说，也能发出叹气等声音。它最大：会卸载聊天模型来腾出内存。"
+good_for = ["expressive narration", "many languages", "sounds such as sighs and laughs"]
+not_for = ["machines under 48 GB"]
+
+[licence]
+weights = "Fish Audio Community License"
+url = "https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE"
+commercial_use = "conditional"
+outputs = "conditional"
+hosted_service = "no"
+verified = false
+
+[catalogue]
+id = "drama3"
+accepted_as = "fishaudio"
+install_note = "Built with Fish Audio. Free below US$500,000 annual revenue. Never clone a real person’s voice without their consent."
+task = "speech"
+speech = "drama3"
+order = 10
+
+[[variant]]
+name = "mlx-4bit"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+runtime = "kakapo.mlx-audio"
+family = "fish_drama3"
+adapter = "adapter.py"
+memory_gb = 27
+measured = true
+measured_on = "M3 Max 48 GB"
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "zealerx/drama-3-mlx-4bit"
+upstream = "fishaudio/drama-3"
+size_mb = 22730
+store = "dir"
+folder = "drama3_weights_dir"
+
+[[op]]
+contract = "speak/1"
+languages = ["zh", "en"]
+sample_rate = 44100        # the codec's own rate
+batch = {max = 8, coupled = true}   # the plain lines of a run, [op.options] batch at a time sharing the model's steps
+                           # (drama3_batch.py, through adapter.speak_together): a line's take depends on the lines made with it
+
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 5, needs_text = true}
+ref_policy = {mood_matched = true}
+
+[op.direction]
+style_text = "native"      # the director's words as the style prefix (drama3_text.compose)
+mood = "emulated"          # a mood in words (mood_words), a second one mixed in
+exemplar = "none"
+strength = "emulated"      # a degree in the words (degree.soften)
+takes = "native"           # another seed per take (seed + 7919 k); the first that does not go on talking is kept
+conflicts = [["mood", "style_text"]]   # the style text says how, so a mood beside it is not used
+
+[op.direction.events]      # one marker per point tag (director.sounds_for)
+support = "native"
+vocab = ["laughing", "sigh", "Uhm", "Shh", "Surprise-wa", "Dissatisfaction-hnn"]
+# how the page shows each marker: the point tag it becomes (drama3_text.POINT_TAGS; a test keeps the two equal).
+# Surprise-yo is not offered, but a line that has it shows as the same sound
+labels = {laughing = "laughs", sigh = "sighs", Uhm = "hesitates", Shh = "shushes", Surprise-wa = "gasps", Surprise-yo = "gasps", Dissatisfaction-hnn = "scoffs"}
+
+[op.direction.prompting]
+form = "two to four short phrases separated by commas, in the line's language, the feeling first"
+avoid = ["the voice itself", "pauses", "timings", "numbers", "quotation marks", "a word to stress"]
+examples = ["remorseful, soft voice", "excited, loud, slightly faster", "带着歉意，声音低沉", "紧张，压低声音，语速稍快"]
+
+# The words this model understands for a degree (tts/degree.py soften: the Strength setting turns them down a step).
+[op.direction.vocabulary.degree.zh]
+slight = ["稍", "略", "微微", "轻微", "有点", "有些", "一点", "一些", "淡淡", "隐隐"]
+very = ["非常", "极其", "极度", "极为", "十分", "特别", "格外", "相当", "异常"]
+very_short = ["很", "极", "太"]     # only right after a head (or at the start): not the 极 of 积极, the 太 of 太极
+heads = ["语速", "语气", "语调", "声音", "音调", "音量", "节奏"]
+calm = ["平静", "平稳", "平淡", "平缓", "平和", "冷静", "沉稳", "客观", "中性", "自然", "正常", "如常", "叙述", "陈述", "独白"]
+slight_prefix = "稍微"
+slight_after_head = "稍"            # "语速缓慢" -> "语速稍缓慢"
+with = ["带着", "带有", "带点", "带"]
+slight_with = "略带"                # "带着歉意" -> "略带歉意"
+
+[op.direction.vocabulary.degree.en]
+slight = ["slightly", "a little", "a bit", "a touch", "a hint", "somewhat", "mildly", "faintly", "subtly"]
+very = ["very", "extremely", "really", "highly", "intensely", "utterly"]
+calm = ["calm", "calmly", "neutral", "even", "steady", "plain", "matter-of-fact", "normal", "narration", "narrating"]
+slight_prefix = "slightly "
+
+[op.options]
+refs = {type = "integer", default = 3, minimum = 1, maximum = 5, label = {en = "Clips per line", zh = "每句片段数"}}
+batch = {type = "integer", default = 8, enum = [1, 2, 4, 8], label = {en = "Batch", zh = "批量"}}
+
+# what the studio says beside its Clips and Batch settings under Models (measured: docs/VERIFIED.md)
+[op.notes]
+style_text = {en = "For a short whispered line, enter <b>whisper throughout</b> by itself. Any positive Strength enables the whole-line cue. Long passages use normal direction. Listen to the ends of phrases, especially in Mandarin.", zh = "短句需要一直轻声耳语时，请在描述中单独填写<b>全句耳语</b>。演绎强度大于零时生效。长段落仍按普通描述处理。请试听句尾，尤其是中文的句尾。"}
+refs = {en = "How many of the voice's clips Drama 3 hears per line. More sounds closer to the voice but also copies the recordings' noise. Start at 3; try 1–2 if lines sound noisy, 4–5 if a voice doesn't sound like itself.", zh = "每句话 Drama 3 听这个声音的几个片段。片段越多越像本人，但也会带上录音的噪音。从 3 开始；句子有噪音时试 1–2，声音不像本人时试 4–5。"}
+batch = {en = "Lines of a chapter Drama 3 makes at once. 8 is about twice as fast as 1 and needs no more memory.", zh = "Drama 3 一次生成章节中的几句。8 比 1 快约一倍，且不多占内存。"}

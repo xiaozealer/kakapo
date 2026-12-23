@@ -1,0 +1,36 @@
+# A task this plugin adds to the studio's menus (optional: delete this folder when your plugin brings none).
+# The format is the studio's own (src/kakapo/recipes/, docs/PLUGINS.md "Tasks a plugin adds"): one file per group
+# (improve | add | translate), one [[intent]] per task. A task is data: parameters to ask for and steps to run, each
+# step one operation. The studio shows the plan before anything runs, and runs the steps this plugin can do with
+# this plugin. The task is offered once the plugin is set up.
+group = "add"
+
+[[intent]]
+id = "timing-tone"                     # shown to the studio as "example.tone:timing-tone"
+needs = "none"                         # none: makes something new; clip: works on the selected clip (then list kinds)
+kinds = []
+title = {en = "Add a Timing Tone…", zh = "添加计时音…"}
+about = {en = "A test tone as long as the words would take to say, to check timing before a voice is chosen.", zh = "按文字朗读时长生成一段测试音，在选好声音之前先检查时间。"}
+
+[[intent.param]]
+name = "text"
+label = {en = "Words", zh = "文字"}
+type = "longtext"                      # text | longtext | lang | number | voice | choice
+required = true
+
+[[intent.param]]
+name = "lang"
+label = {en = "Language", zh = "语言"}
+type = "lang"
+default = "en"
+
+[[intent.param]]
+name = "start_s"
+label = {en = "Starts at (seconds)", zh = "开始时间（秒）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "speak/1"                         # an operation this plugin does, so this plugin runs the step
+args = {text = "$text", lang = "$lang", start_s = "$start_s"}
+what = {en = "Make a tone as long as the words", zh = "生成与文字等长的测试音"}

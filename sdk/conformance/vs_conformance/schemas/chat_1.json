@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/chat_1.json",
+  "title": "chat/1",
+  "description": "One message in; the model's answer out, as text. With a schema (a JSON Schema object) the answer is JSON that fits it: a plugin whose [[op]] says json_schema = \"constrained\" cannot write anything else; one that says \"prompted\" was asked to and the host checks. An answer that ran into max_tokens is flagged \"cut_off\" (its JSON may not be whole). No sampling: the same message gives the same answer. usage counts tokens. No audio. CONTRACTS.md section 8.",
+  "$defs": {
+    "item": {
+      "type": "object",
+      "required": [
+        "key",
+        "prompt"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The whole message, as the user's turn."
+        },
+        "schema": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "A JSON Schema the answer must fit; null or absent: free text."
+        },
+        "max_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Default 800."
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "required": [
+        "prompt_tokens",
+        "completion_tokens"
+      ],
+      "properties": {
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": [
+        "ok",
+        "key",
+        "text",
+        "usage"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "key": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/usage"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "cancelled",
+            "out_of_memory",
+            "invalid",
+            "unsupported",
+            "failed"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/result_ok"
+        },
+        {
+          "$ref": "#/$defs/result_failed"
+        }
+      ]
+    }
+  }
+}

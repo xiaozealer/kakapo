@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/protocol_1.json",
+  "title": "worker protocol v1",
+  "description": "The envelope of every line between the host and a worker: newline-delimited JSON, one object per line, UTF-8. Requests carry an integer id and the reply repeats it; notifications have none. Unknown fields are ignored by both sides. CONTRACTS.md section 1.",
+  "anyOf": [{"$ref": "#/$defs/request"}, {"$ref": "#/$defs/notification"}, {"$ref": "#/$defs/reply"}],
+  "$defs": {
+    "v": {"const": 1},
+    "id": {"type": "integer"},
+    "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+    "request": {
+      "type": "object",
+      "required": ["v", "id", "method"],
+      "properties": {
+        "v": {"$ref": "#/$defs/v"},
+        "id": {"$ref": "#/$defs/id"},
+        "method": {"enum": ["describe", "load", "run", "shutdown"]},
+        "params": {"type": "object"}
+      },
+      "oneOf": [
+        {"properties": {"method": {"const": "describe"}}},
+        {"properties": {"method": {"const": "shutdown"}}},
+        {"properties": {"method": {"const": "load"}, "params": {"$ref": "#/$defs/load_params"}}},
+        {"properties": {"method": {"const": "run"}, "params": {"$ref": "#/$defs/run_params"}}, "required": ["params"]}
+      ]
+    },
+    "notification": {
+      "type": "object",
+      "required": ["v", "method", "params"],
+      "properties": {
+        "v": {"$ref": "#/$defs/v"},
+        "method": {"enum": ["cancel", "progress"]}
+      },
+      "not": {"required": ["id"]},
+      "oneOf": [
+        {"properties": {"method": {"const": "cancel"}, "params": {"$ref": "#/$defs/cancel_params"}}},
+        {"properties": {"method": {"const": "progress"}, "params": {"$ref": "#/$defs/progress_params"}}}
+      ]
+    },
+    "reply": {
+      "type": "object",
+      "required": ["v", "id"],
+      "properties": {
+        "v": {"$ref": "#/$defs/v"},
+        "id": {"type": ["integer", "null"], "description": "null only for a line that could not be read as a request."}
+      },
+      "oneOf": [
+        {"required": ["result"], "properties": {"result": {"type": "object"}}},
+        {"required": ["error"], "properties": {"error": {"$ref": "#/$defs/error"}}}
+      ]
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"$ref": "#/$defs/code"},
+        "message": {"type": "string", "minLength": 1, "description": "One plain sentence a user can read."},
+        "data": {"type": "object", "description": "For cancelled and out_of_memory on a run: items, the results of the items finished before it stopped."},
+        "retryable": {"type": "boolean"}
+      }
+    },
+    "load_params": {
+      "type": "object",
+      "properties": {
+        "weights": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Weight name (from the manifest) -> resolved folder or file."},
+        "cache": {"type": "string", "description": "A persistent folder of the plugin's own."},
+        "tmp": {"type": "string"},
+        "options": {"type": "object"}
+      }
+    },
+    "run_params": {
+      "type": "object",
+      "required": ["op", "items"],
+      "properties": {
+        "op": {"type": "string", "pattern": "^[a-z_]+/[0-9]+$"},
+        "options": {"type": "object"},
+        "items": {"type": "array", "items": {"type": "object"}, "description": "Validated against the operation's own schema, for example speak_1.json#/$defs/item."}
+      }
+    },
+    "cancel_params": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {"id": {"$ref": "#/$defs/id"}}
+    },
+    "progress_params": {
+      "type": "object",
+      "required": ["id", "frac"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "frac": {"type": "number", "minimum": 0, "maximum": 1, "description": "Of the whole request; it only increases."},
+        "work": {
+          "type": "object", "required": ["completed", "total", "unit"],
+          "properties": {
+            "completed": {"type": "number", "minimum": 0},
+            "total": {"type": "number", "exclusiveMinimum": 0},
+            "unit": {"type": "string", "minLength": 1}
+          }
+        },
+        "stage": {"type": "string"},
+        "item": {"type": "integer", "minimum": 0},
+        "result": {"type": "object", "description": "Optional: the result of an item that has just finished, so the host can use it before the run answers."}
+      }
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "live_mb": {"type": "number", "minimum": 0},
+        "peak_mb": {"type": "number", "minimum": 0}
+      },
+      "anyOf": [{"required": ["live_mb"]}, {"required": ["peak_mb"]}]
+    },
+    "describe_result": {
+      "type": "object",
+      "required": ["protocols", "plugin", "variant", "ops", "loaded"],
+      "properties": {
+        "protocols": {"type": "array", "minItems": 1, "items": {"type": "integer"}, "contains": {"const": 1}},
+        "plugin": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*@[0-9A-Za-z.+-]+$", "description": "<id>@<version>"},
+        "variant": {"type": "string", "minLength": 1},
+        "ops": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[a-z_]+/[0-9]+$"}},
+        "loaded": {"type": "boolean"}
+      }
+    },
+    "load_result": {
+      "type": "object",
+      "required": ["load_s", "memory"],
+      "properties": {
+        "load_s": {"type": "number", "minimum": 0},
+        "memory": {"$ref": "#/$defs/memory"},
+        "settings": {"type": "object"}
+      }
+    },
+    "run_result": {
+      "type": "object",
+      "required": ["secs", "memory", "items"],
+      "properties": {
+        "secs": {"type": "number", "minimum": 0},
+        "memory": {"$ref": "#/$defs/memory"},
+        "items": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "shutdown_result": {"type": "object"}
+  }
+}

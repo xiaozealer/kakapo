@@ -1,0 +1,122 @@
+<main id="main">
+  <header class="toolbar" id="toolbar">
+    <button class="tb" id="sidebtn" title="Show or hide the sidebar (⌃⌘S)" aria-label="Sidebar" aria-pressed="true" aria-keyshortcuts="Control+Meta+S" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <div class="ttl"><b id="crumb">Sample chapter</b><input class="pj-name" id="ownname" hidden aria-label="Name of the chapter" spellcheck="false" autocomplete="off" maxlength="120" data-i18n-aria><span id="subtitle"></span></div>
+    <div class="activity" id="activity">
+      <button class="what" id="activitybtn" data-studio-command="show_model_activity" title="Models: choose the speech model and the LLM" aria-haspopup="dialog" data-i18n-title>
+        <span id="model" data-i18n>Loading…</span><span id="progtxt" role="status"></span><span class="bar" id="prog"><i></i></span></button>
+      <button class="ib" id="unload" data-studio-command="unload_models" title="Free memory now: unload the speech model (it loads again on the next line) and the LLM" aria-label="Unload models" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-eject"/></svg></button>
+    </div>
+    <div class="tgroup">
+      <button class="tb opt-pad" id="speakersbtn" data-studio-command="open_speaker_casting" title="Choose one voice for all the lines of a speaker (S)" aria-haspopup="dialog" aria-keyshortcuts="S" data-i18n-title><svg class="i"><use href="#i-people"/></svg><span class="lbl opt" data-i18n>Speakers</span></button>
+      <button class="tb opt-pad" id="direct" title="An LLM reads the story around each line and picks the narrator's real clip to copy the delivery from" data-i18n-title><svg class="i"><use href="#i-sparkles"/></svg><span class="lbl opt" data-i18n>Direct</span></button>
+      <button class="tb opt-pad" id="playall" data-studio-command="play_chapter_from_cursor" title="Play from the selected line to the end (from the top when the first or the last line is selected); press again to pause and to go on (Esc stops)" data-i18n-title><svg class="i"><use href="#i-play"/></svg><span class="lbl opt" data-i18n>Play All</span></button>
+      <button class="tb opt-pad" id="export" title="Export the chapter as one MP3 (generates missing lines first)" data-i18n-title><svg class="i"><use href="#i-export"/></svg><span class="lbl opt" data-i18n>Export MP3</span></button>
+      <button class="tb prominent" id="genall" title="Generate every line that has no audio yet (⌘↩)" aria-keyshortcuts="Meta+Enter" data-i18n-title><svg class="i"><use href="#i-wave"/></svg><span class="lbl" data-i18n>Generate All</span></button>
+      <button class="tb" id="chmore" data-studio-command="open_chapter_actions" aria-haspopup="menu" title="Chapter actions" aria-label="Chapter actions" hidden data-i18n-title data-i18n-aria><svg class="i"><use href="#i-more"/></svg></button>
+      <button class="tb" id="inspbtn" title="Show or hide the inspector (⌃⌘I)" aria-label="Inspector" aria-pressed="false" aria-keyshortcuts="Control+Meta+I" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-inspector"/></svg></button>
+    </div>
+  </header>
+  <div id="chapter-tools"></div>
+  <div id="chapter-workbench"></div>
+  <div class="content">
+    <section class="bookhead" id="bookhead" hidden aria-label="Book chapter" data-i18n-aria>
+      <div class="bh-top">
+        <div class="bh-t"><span class="small" id="bh-sub"></span><h2 id="bh-title"></h2></div>
+        <div class="bh-nav">
+          <button class="ib prev" id="bh-prev" data-studio-command="previous_chapter" title="Previous chapter" aria-label="Previous chapter" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-chev"/></svg></button>
+          <button class="ib" id="bh-next" data-studio-command="next_chapter" title="Next chapter" aria-label="Next chapter" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-chev"/></svg></button>
+          <button class="ib" id="bh-book" data-studio-command="manage_book_chapters" title="The book's chapters: which are read, their titles (B)" aria-label="Chapters of the book" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-book"/></svg></button>
+        </div>
+        <div class="banner" id="bh-banner" role="status" aria-live="polite"></div>
+      </div>
+      <details id="bh-details">
+        <summary><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg><span data-i18n>Steps and text</span><span id="bh-meta"></span></summary>
+        <div class="bh-options">
+          <div class="steps" id="bh-steps"></div>
+          <div id="bh-more"></div>
+          <details class="bh-text"><summary id="bh-textsum" data-i18n>Chapter Text</summary><div id="bh-text"></div></details>
+        </div>
+      </details>
+    </section>
+    <div id="studio-start"></div>
+    <section class="compose" id="compose" hidden aria-label="Chapter text" data-i18n-aria>
+      <div class="dhead"><button class="disc" id="composebtn" data-studio-command="show_source_text" aria-expanded="true" aria-controls="composebody" data-i18n><svg class="i"><use href="#i-chev"/></svg>Chapter Text</button>
+        <span class="small" id="composehint"></span></div>
+      <div id="composebody">
+        <textarea class="field" id="src" placeholder="Paste a passage of a novel (dialogue in quotes is given to the characters automatically)…" aria-label="Chapter text" data-i18n-placeholder data-i18n-aria></textarea>
+        <div class="row"><button class="btn primary" id="split" data-i18n>Split into Lines</button><span id="splitinfo" role="status"></span></div>
+      </div>
+    </section>
+    <ol class="lines" id="lines" aria-label="Lines" data-i18n-aria><li class="empty" data-i18n><span class="spin"></span>Loading…</li></ol>
+  </div>
+</main>
+<section id="abstrip" aria-label="Timeline" data-i18n-aria>
+  <div id="strip-divider"></div>
+  <div class="ab-head">
+    <button class="disc" id="abbtn" data-studio-command="toggle_chapter_timeline" aria-expanded="false" aria-controls="abbody" title="Show or hide the chapter in time: its lines, its music and its sounds" data-i18n-title data-i18n><svg class="i"><use href="#i-chev"/></svg>Timeline</button>
+    <span class="ev-time" id="abtime" role="status" title="Where the chapter is playing, and how long it is" data-i18n-title>0:00.0 / 0:00.0</span>
+    <div id="strip-transport"></div>
+    <div class="ab-target" id="abtarget" role="group" aria-label="Length target" hidden data-i18n-aria>
+      <label for="abtargets" title="The length the reading should be, in seconds (empty: no target)" data-i18n-title><span data-i18n>Target (s)</span></label>
+      <input type="number" id="abtargets" min="1" max="3600" step="1">
+      <span class="tst" id="abtargetst" role="status"></span>
+      <button class="btn" id="abtargetfit" data-i18n>Fit</button>
+    </div>
+    <div class="ab-todo" id="abtodo" role="group" aria-label="Set up by the template" hidden data-i18n-aria></div><span class="sp"></span>
+    <div class="tools" id="abtools" hidden>
+      <button class="btn" id="abadd" data-studio-command="open_add_audio_menu" aria-haspopup="menu" title="Put music or a sound under the narration" data-i18n-title data-i18n>Add Audio…</button>
+      <button class="ib sm" id="abzout" data-studio-command="zoom_out_chapter" title="Zoom out" aria-label="Zoom out" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-zout"/></svg></button>
+      <button class="ib sm" id="abzin" data-studio-command="zoom_in_chapter" title="Zoom in" aria-label="Zoom in" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-zin"/></svg></button>
+      <button class="ib sm" id="abfit" data-studio-command="fit_chapter_view" title="Fit the whole chapter" aria-label="Fit the whole chapter" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-fit"/></svg></button>
+    </div>
+    <div id="strip-actions"></div>
+  </div>
+  <div id="chapter-sequence">
+    <div class="pj-tl" id="abbody" aria-label="The chapter in time" hidden data-i18n-aria></div>
+    <div id="chapter-mixer"></div>
+  </div>
+  <div id="abclipbar" class="clip-actions" role="group" aria-label="Selected clip" data-i18n-aria hidden></div>
+</section>
+
+
+<section id="exportsview" aria-label="Exports" data-i18n-aria>
+  <header class="ev-head">
+    <button class="tb" id="sidebtn3" title="Show or hide the sidebar (⌃⌘S)" aria-label="Sidebar" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <div class="ttl"><h1 data-i18n>Exports</h1><span class="small" id="excount"></span></div><span class="sp"></span>
+    <input type="search" class="field" id="exsearch" placeholder="Search" aria-label="Search exports" data-i18n-placeholder data-i18n-aria>
+  </header>
+  <div class="ex-body" id="exbody"></div>
+  <audio id="explayer" preload="metadata"></audio>
+</section>
+
+<section id="projview" aria-label="Project" data-i18n-aria>
+  <header class="toolbar">
+    <button class="tb" id="sidebtn4" title="Show or hide the sidebar (⌃⌘S)" aria-label="Sidebar" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <div class="ttl pj-ttl"><input class="pj-name" id="pjname" aria-label="Name of the project" spellcheck="false" autocomplete="off" maxlength="80" data-i18n-aria><span id="pjsub"></span></div>
+    <div class="tgroup">
+      <label class="tb opt-pad" title="Import audio or video (or drop files on the timeline)" data-i18n-title><svg class="i"><use href="#i-plus"/></svg><span class="lbl opt" data-i18n>Import</span><input type="file" class="vh" id="pjfiles" multiple></label>
+      <button class="tb opt-pad" id="pjplay" data-studio-command="play_pause_timeline" title="Play or pause from the playhead (Space)" data-i18n-title><svg class="i"><use href="#i-play"/></svg><span class="lbl opt" data-i18n>Play</span></button>
+      <span class="ev-time" id="pjtime">0:00.0 / 0:00.0</span>
+      <button class="tb" id="pjzout" data-studio-command="zoom_out" title="Zoom out" aria-label="Zoom out" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-zout"/></svg></button>
+      <button class="tb" id="pjzin" data-studio-command="zoom_in" title="Zoom in" aria-label="Zoom in" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-zin"/></svg></button>
+      <button class="tb opt-pad" id="pjaddbtn" data-studio-command="open_add_clip_menu" aria-haspopup="menu" hidden title="Make something new on the timeline: speech, music or an effect; you see each step before it runs" data-i18n-title><svg class="i"><use href="#i-new"/></svg><span class="lbl opt" data-i18n>Add</span></button>
+      <button class="tb opt-pad" id="pjexport" data-studio-command="open_export_options" aria-haspopup="menu" title="Mix every track down to one file" data-i18n-title><svg class="i"><use href="#i-export"/></svg><span class="lbl opt" data-i18n>Export</span></button>
+      <button class="tb" id="pjmore" data-studio-command="open_project_actions" aria-haspopup="menu" title="Project actions" aria-label="Project actions" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-more"/></svg></button>
+      <button class="tb" id="pjinspbtn" title="Show or hide the inspector (⌃⌘I)" aria-label="Inspector" aria-pressed="false" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-inspector"/></svg></button>
+    </div>
+  </header>
+  <div id="project-workspace"></div>
+  <div class="pj-ref" id="pjref" hidden><video id="pjvideo" muted playsinline preload="auto" aria-label="Reference video" data-i18n-aria></video><span class="small" id="pjrefname"></span></div>
+  <div class="pj-tl" id="pjtl" aria-label="Timeline" data-i18n-aria></div>
+  <div id="pjclipbar" class="clip-actions" role="group" aria-label="Selected clip" data-i18n-aria hidden></div>
+  <div id="project-review"></div>
+</section>
+<aside id="inspector" aria-label="Inspector" data-i18n-aria>
+  <div class="insp-top"><div id="line-tabs"></div><b id="insptitle" data-i18n>Inspector</b><span id="inspsub"></span><span class="sp"></span>
+    <button class="ib sm" id="inspclose" title="Hide the inspector (⌃⌘I)" aria-label="Hide the inspector" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div id="line-identity"></div>
+  <div id="assistant-context"></div>
+  <div id="line-review"></div>
+  <div id="insp"></div>
+</aside>

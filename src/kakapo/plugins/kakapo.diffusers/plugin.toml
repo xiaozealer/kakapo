@@ -1,0 +1,69 @@
+# Hugging Face's diffusers as a runtime (docs/design/RUNTIMES.md): the music and sound-effect models on Hugging Face in
+# diffusers' layout (a model_index.json and a folder per part) whose pipeline diffusers has: ACE-Step 1.5 (music that
+# sings its lyrics), Stable Audio Open, Stable Audio 3, AudioLDM2, MusicLDM, AudioLDM and LongCat-AudioDiT. A model added
+# from there is a folder of data ([model] runtime = this id), run by this folder's worker. Its environment is the
+# transformers runtime's (the same pins, so one environment serves both): PyTorch on a Mac's GPU (MPS) or an NVIDIA GPU.
+# families.toml says what each pipeline takes.
+
+[plugin]
+id = "kakapo.diffusers"
+name = "diffusers"
+version = "0.43.0"
+protocol = 1
+homepage = "https://github.com/huggingface/diffusers"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Runs the music and sound-effect models in diffusers' layout added from Hugging Face (ACE-Step, Stable Audio, AudioLDM2), on a Mac's GPU or an NVIDIA GPU."
+zh = "运行从 Hugging Face 添加的 diffusers 格式的音乐和音效模型（ACE-Step、Stable Audio、AudioLDM2），可用 Mac 的 GPU 或 NVIDIA GPU。"
+
+[licence]
+weights = "none: each model it runs has its own licence"
+url = "https://github.com/huggingface/diffusers/blob/main/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+python = "3.13"
+lock = "locks/cuda.txt"
+entry = "worker.py"
+memory_gb = 0                  # the library alone; each model gives its own
+
+[[variant]]
+name = "cpu"                   # on a Mac PyTorch uses its GPU (MPS), falling back to the CPU for what MPS lacks
+backend = "cpu"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/cpu.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[runtime]
+families = "families.toml"
+
+[[runtime.search]]
+task = "music"
+pipeline_tag = "text-to-audio"
+library = "diffusers"
+contract = "music/1"
+# most of these repositories name no task on Hugging Face, only their pipeline: each tag is asked for as well
+tags = ["diffusers:AceStepPipeline", "diffusers:StableAudioPipeline", "diffusers:StableAudio3Pipeline",
+        "diffusers:AudioLDM2Pipeline", "diffusers:MusicLDMPipeline"]
+
+[[runtime.search]]
+task = "sfx"
+pipeline_tag = "text-to-audio"
+library = "diffusers"
+contract = "sfx/1"
+tags = ["diffusers:StableAudioPipeline", "diffusers:StableAudio3Pipeline", "diffusers:AudioLDM2Pipeline",
+        "diffusers:AudioLDMPipeline", "diffusers:LongCatAudioDiTPipeline"]
+
+[runtime.match]
+config = ["_class_name"]       # model_index.json's pipeline class (Hugging Face: config.diffusers, or the diffusers:<class> tag)
+name = false
+weights = ["*/*.safetensors"]  # a folder per part, as diffusers lays a pipeline out
+skip = ["*.bin", "*.pth", "*.ckpt", "*.h5", "*.msgpack", "*.onnx", "*.onnx_data", "onnx/*", "*.gguf", "model.safetensors", "*.mlmodelc/*", "*.mlpackage/*", "coreml/*"]

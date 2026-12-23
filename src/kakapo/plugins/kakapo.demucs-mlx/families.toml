@@ -1,0 +1,10 @@
+# The two individual models ship as data-only manifests. The ensemble can be added by reference.
+[separate.htdemucs_ft]
+name = "Demucs 4 tracks (fine-tuned ensemble)"
+ref = "ssmall256/demucs-mlx/htdemucs_ft.safetensors"
+repo = "ssmall256/demucs-mlx"
+files = ["htdemucs_ft.safetensors", "htdemucs_ft_config.json"]
+config_file = "htdemucs_ft_config.json"
+stems_path = "kwargs.sources"
+status = "supported"
+own_licence = true

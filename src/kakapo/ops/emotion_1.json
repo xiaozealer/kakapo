@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/emotion_1.json",
+  "title": "emotion/1",
+  "description": "A clip of speech in; how strongly each mood is heard in it out. scores has one number from 0 to 1 for each label the plugin's [[op]] lists under `labels`, and they add up to about 1. The numbers are the model's own: a model hears a voice's usual delivery as a mood, so the host compares the clips of one voice with each other and never takes the largest number as the mood. A clip longer than the [[op]]'s max_s is scored on its first max_s seconds and flagged \"truncated\". CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A file:// URI or an absolute path; the worker accepts both."
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "key",
+        "audio"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audio": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": [
+        "ok",
+        "key",
+        "scores"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "key": {
+          "type": "string"
+        },
+        "scores": {
+          "type": "object",
+          "minProperties": 2,
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "Label -> how strongly it is heard. Exactly the labels of the manifest."
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "cancelled",
+            "out_of_memory",
+            "invalid",
+            "unsupported",
+            "failed"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/result_ok"
+        },
+        {
+          "$ref": "#/$defs/result_failed"
+        }
+      ]
+    }
+  }
+}

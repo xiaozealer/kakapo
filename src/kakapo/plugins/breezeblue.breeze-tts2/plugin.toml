@@ -1,0 +1,122 @@
+# Breeze TTS 2 (BreezeBlue), mlx-audio's port at full precision (bf16). Mac only. Designs a voice from a description
+# (design_voice/1), then makes clips of it in its calm voice and in each mood from that first take and its words
+# (speak/1, clone mode), for casting/design.py, which hears, scores and chooses the takes itself. Run by the mlx-audio
+# runtime (runtime, family: its worker and environment) with this folder's adapter.py, which serves both and imports
+# nothing of the studio's (breeze_text.py holds its length rules) (docs/design/ADAPTERS.md). Facts from
+# models.CATALOGUE and models.LICENCES.
+
+[plugin]
+id = "breezeblue.breeze-tts2"
+name = "Breeze TTS 2"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/BreezeBlue/Breeze-TTS-2"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Makes a voice for a character from a description of it, when none of your voices fits. The voice is kept as clips like a recorded one, and its lines are spoken from them by the speech model. Research and non-commercial use only."
+zh = "当没有合适的声音时，按描述为人物生成一个声音。声音像录制的声音一样保存为参考片段，台词由语音模型根据这些片段来朗读。仅限研究和非商业用途。"
+good_for = ["a voice for a character no recording fits"]
+not_for = ["commercial use"]
+
+[licence]
+weights = "BreezeBlue Research and Non-Commercial License (weights and what they make)"
+url = "https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE"
+commercial_use = "no"
+outputs = "non-commercial"
+hosted_service = "no"
+verified = false
+
+[catalogue]
+id = "breeze-tts-2"
+accepted_as = "breezeblue"
+task = "designing"
+order = 50
+
+[[variant]]
+name = "mlx-bf16"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+runtime = "kakapo.mlx-audio"
+family = "breeze_tts"
+adapter = "adapter.py"
+memory_gb = 11
+measured = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "mlx-community/Breeze-TTS-2-mlx"
+upstream = "BreezeBlue/Breeze-TTS-2"
+size_mb = 7625
+store = "dir"
+folder = "breeze_weights_dir"
+
+[[op]]
+contract = "design_voice/1"
+languages = ["zh", "en"]
+sample_rate = 24000
+batch = 1
+
+[op.direction]
+style_text = "emulated"    # how the take is said: joined to the description, Breeze's one instruction
+
+# Words in a description that pull Breeze's voice up or down (casting/design.py revise, after a take's pitch check
+# failed): a man's anchor from "洪亮…语速快" was 263 Hz and heard as angry. raising/lowering go; fast becomes slower.
+[op.direction.vocabulary.pitch.zh]
+raising = ["洪亮", "清亮", "尖细", "稚嫩"]
+lowering = ["低沉", "浑厚", "苍老"]
+fast = "语速快"
+slower = "语速中等"
+
+[op.direction.vocabulary.pitch.en]
+raising = ["booming", "bright and clear", "thin and sharp", "childlike"]
+lowering = ["deep", "rich and resonant", "aged"]
+fast = "quick pace"
+slower = "unhurried pace"
+
+# Breeze's own controls, per item, in direction.x["breezeblue.breeze-tts2"] (adapter.py). None is needed: left out, a take
+# is made as the makers' own inference code makes it. The same three for speak/1 below.
+[op.options]
+cfg = {type = "number", minimum = 1.0, maximum = 8.0, label = {en = "Guidance", zh = "引导强度"}, about = "classifier-free guidance; 4 with an instruction (a description or style_text) when left out, 1 without"}
+temperature = {type = "number", default = 0.9, minimum = 0.1, maximum = 1.5, label = {en = "Temperature", zh = "温度"}, about = "sampling temperature"}
+top_k = {type = "integer", default = 50, minimum = 1, maximum = 200, label = {en = "Top-k", zh = "Top-k"}, about = "how many of the likeliest tokens are sampled from"}
+
+[op.x]
+cfg = {type = "number", minimum = 1.0, maximum = 8.0, label = {en = "Guidance", zh = "引导强度"}, about = "classifier-free guidance; 4 with an instruction (a description or style_text) when left out, 1 without"}
+temperature = {type = "number", default = 0.9, minimum = 0.1, maximum = 1.5, label = {en = "Temperature", zh = "温度"}, about = "sampling temperature"}
+top_k = {type = "integer", default = 50, minimum = 1, maximum = 200, label = {en = "Top-k", zh = "Top-k"}, about = "how many of the likeliest tokens are sampled from"}
+
+# Clips of a voice it is given: the designer's calm and mood clips, cloned from a designed voice's first take and its
+# words. Breeze is kept for designing voices (bf16, 11 GB), not for narrating: auto = false keeps it from being chosen
+# automatically (a plan's speech step that names it still gets it) and from the chapter's speech models under Models.
+[[op]]
+contract = "speak/1"
+languages = ["zh", "en"]
+sample_rate = 24000
+batch = 1
+self_guards = ["runaway", "trim_silence"]
+auto = false
+
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 1, needs_text = true}   # the clip's own words go with it (ref_text)
+
+[op.direction]
+style_text = "native"      # how to say it, in words, beside the clip: a mood is asked this way
+mood = "none"
+exemplar = "none"
+strength = "none"
+takes = "none"             # one take per item; the same item and seed make the same take
+events = "none"
+pace = "none"
+pitch = "none"
+
+[op.options]
+cfg = {type = "number", minimum = 1.0, maximum = 8.0, label = {en = "Guidance", zh = "引导强度"}, about = "classifier-free guidance; 4 with style_text when left out, 1 without"}
+temperature = {type = "number", default = 0.9, minimum = 0.1, maximum = 1.5, label = {en = "Temperature", zh = "温度"}, about = "sampling temperature"}
+top_k = {type = "integer", default = 50, minimum = 1, maximum = 200, label = {en = "Top-k", zh = "Top-k"}, about = "how many of the likeliest tokens are sampled from"}
+
+[op.x]
+cfg = {type = "number", minimum = 1.0, maximum = 8.0, label = {en = "Guidance", zh = "引导强度"}, about = "classifier-free guidance; 4 with style_text when left out, 1 without"}
+temperature = {type = "number", default = 0.9, minimum = 0.1, maximum = 1.5, label = {en = "Temperature", zh = "温度"}, about = "sampling temperature"}
+top_k = {type = "integer", default = 50, minimum = 1, maximum = 200, label = {en = "Top-k", zh = "Top-k"}, about = "how many of the likeliest tokens are sampled from"}

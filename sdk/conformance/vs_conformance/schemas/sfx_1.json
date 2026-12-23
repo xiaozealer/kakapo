@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/sfx_1.json",
+  "title": "sfx/1",
+  "description": "A sound effect from a description. CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "item": {
+      "type": "object",
+      "required": ["key", "prompt", "dur_s", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "The request key; echoed back."},
+        "prompt": {"type": "string", "minLength": 1, "description": "What should be heard."},
+        "dur_s": {"type": "number", "exclusiveMinimum": 0},
+        "seed": {"type": "integer"},
+        "out": {"$ref": "#/$defs/path"}
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "audio"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "audio": {"$ref": "#/$defs/audio"},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

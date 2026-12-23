@@ -1,0 +1,43 @@
+[plugin]
+id = "demucs.htdemucs-6s"
+name = "Demucs · 6 tracks"
+version = "1.0.0"
+protocol = 1
+homepage = "https://github.com/facebookresearch/demucs"
+code_licence = "MIT"
+
+[about]
+en = "Separate a song or concert recording into editable tracks."
+zh = "将歌曲或演唱会录音分离为可编辑的音轨。"
+good_for = ["songs", "concert recordings"]
+not_for = ["individual singers", "isolating the audience"]
+
+[licence]
+weights = "MIT"
+url = "https://huggingface.co/ssmall256/demucs-mlx"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[model]
+runtime = "kakapo.demucs-mlx"
+family = "htdemucs_6s"
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+memory_gb = 3.0
+measured = false
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "ssmall256/demucs-mlx"
+revision = "35ecb1a906ec420b1a28069db575ad070d35860e"
+only = ["htdemucs_6s.safetensors", "htdemucs_6s_config.json"]
+size_mb = 109.73
+
+[[op]]
+contract = "separate/1"
+batch = 1
+stems = ["drums", "bass", "other", "vocals", "guitar", "piano"]

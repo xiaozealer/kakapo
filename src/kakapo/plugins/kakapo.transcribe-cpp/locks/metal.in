@@ -1,0 +1,9 @@
+# What the transcribe.cpp runtime's environment is compiled from (kakapo plugins lock kakapo.transcribe-cpp):
+# its Python bindings (pure Python, ctypes) and the native library they load, transcribe-cpp-native, a platform wheel
+# (Apple silicon: the CPU and Metal; Linux x86-64: the CPU and Vulkan), with what the worker reads recordings with.
+# One file for both variants: locks/metal.txt for a Mac, locks/vulkan.txt (from vulkan.in) for Linux.
+transcribe-cpp==0.6.0
+transcribe-cpp-native==0.6.0
+numpy
+scipy
+soundfile

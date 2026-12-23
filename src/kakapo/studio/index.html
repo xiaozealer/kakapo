@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" class="studio-vue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<title>Kakapo</title>
+<style>
+<!-- include: studio.css -->
+</style>
+<!-- studio-assets -->
+</head>
+<body>
+<!-- include: symbols.html -->
+<!-- include: sidebar.html -->
+<!-- include: workspace.html -->
+<!-- menus and the models popover -->
+<div class="menu" id="bankmenu" popover role="menu" aria-label="Voice bank" data-i18n-aria>
+  <button role="menuitem" id="bank-new" title="Start fresh: a new bank with no voices" data-i18n-title data-i18n><svg class="i"><use href="#i-new"/></svg>New Empty Bank…</button>
+  <button role="menuitem" id="bank-load" title="Load a bank that was saved to a file" data-i18n-title data-i18n><svg class="i"><use href="#i-folder"/></svg>Load from File…</button>
+  <button role="menuitem" id="bank-save" title="Save this bank (voices, clips, cards) to one file" data-i18n-title data-i18n><svg class="i"><use href="#i-save"/></svg>Save to File</button>
+  <hr>
+  <button role="menuitem" id="bank-build" title="Build a new bank from an audiobook's recordings (one narrator performing the characters)" data-i18n-title data-i18n><svg class="i"><use href="#i-book"/></svg>Build from Audiobook…</button>
+  <hr id="bank-del-sep">
+  <button role="menuitem" id="bank-del" class="destructive" title="Delete this bank with its voices and clips" data-i18n-title data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Bank…</button>
+</div>
+<div class="menu" id="pjfixmenu" popover role="menu" aria-label="Actions" data-i18n-aria>
+  <button role="menuitem" id="pj-music" title="Separate the voice from the music, each on a track of its own" data-i18n-title data-i18n><svg class="i"><use href="#i-wave"/></svg>Remove the Music…</button>
+  <button role="menuitem" id="pj-split" title="Split the selected recording into a track per part: vocals, drums, bass and more, as the model can" data-i18n-title data-i18n><svg class="i"><use href="#i-tracks"/></svg>Separate into Tracks…</button>
+  <button role="menuitem" id="pj-clean" title="Take out noise and room echo, keep the voice" data-i18n-title data-i18n><svg class="i"><use href="#i-sparkles"/></svg>Clean Up a Recording…</button>
+  <div id="pjfixintents" hidden></div>
+</div>
+<div class="menu" id="pjaddimenu" popover role="menu" aria-label="Add" data-i18n-aria></div>
+<div class="menu" id="pjctx" popover role="menu" aria-label="Actions" data-i18n-aria></div>
+<input type="file" class="vh" id="pjfileat" multiple hidden>
+<div class="menu" id="abaddmenu" popover role="menu" aria-label="Add Audio" data-i18n-aria>
+  <button role="menuitem" id="ab-music" title="A music file, placed at the selected line" data-i18n-title data-i18n><svg class="i"><use href="#i-plus"/></svg>Music from a File…</button>
+  <button role="menuitem" id="ab-sound" title="A sound file, placed at the selected line" data-i18n-title data-i18n><svg class="i"><use href="#i-plus"/></svg>Sound from a File…</button>
+  <div id="abaddintents"></div>
+</div>
+<div class="menu" id="chmoremenu" popover role="menu" aria-label="Chapter actions" data-i18n-aria>
+  <button role="menuitem" id="ch-timeline" title="A copy of this chapter's lines that have audio, as a project on the timeline, to lay music and effects under it" data-i18n-title data-i18n><svg class="i"><use href="#i-tracks"/></svg>Open a Copy in Timeline</button>
+  <div class="mhint" id="ch-timeline-hint" hidden></div>
+</div>
+<div class="menu" id="pjexmenu" popover role="menu" aria-label="Export" data-i18n-aria>
+  <button role="menuitem" id="pj-wav" data-i18n><svg class="i"><use href="#i-save"/></svg>WAV (lossless)</button>
+  <button role="menuitem" id="pj-mp3" data-i18n><svg class="i"><use href="#i-save"/></svg>MP3 (smaller)</button>
+</div>
+<div class="menu" id="newmenu" popover role="menu" aria-label="New" data-i18n-aria>
+  <button role="menuitem" id="new-tpl" title="Ready starts: a podcast, an audio drama, a voiceover, dubbing a video and more, filled in to change" data-i18n-title data-i18n><svg class="i"><use href="#i-sparkles"/></svg>Start from a Template…</button><hr>
+  <button role="menuitem" id="new-proj" title="A new project: speech, music and effects on one timeline" data-i18n-title data-i18n><svg class="i"><use href="#i-tracks"/></svg>New Project…</button>
+  <button role="menuitem" id="new-book" title="Open a book: EPUB, TXT, Markdown, HTML, DOCX, FB2, RTF, DOC, ODT, PDF, MOBI, AZW3" data-i18n-title data-i18n><svg class="i"><use href="#i-book"/></svg>Open a Book…</button>
+  <button role="menuitem" id="new-own" title="A new chapter of your own: paste its text" data-i18n-title data-i18n><svg class="i"><use href="#i-doc"/></svg>New Chapter</button>
+</div>
+<div class="menu" id="ownmenu" popover role="menu" aria-label="Chapter of your own" data-i18n-aria>
+  <button role="menuitem" id="own-rename" data-i18n><svg class="i"><use href="#i-pencil"/></svg>Rename</button>
+  <button role="menuitem" id="own-del" class="destructive" data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Chapter…</button>
+</div>
+<div class="menu" id="pjsidemenu" popover role="menu" aria-label="Project" data-i18n-aria>
+  <button role="menuitem" id="pjs-rename" data-i18n><svg class="i"><use href="#i-pencil"/></svg>Rename</button>
+  <button role="menuitem" id="pjs-dup" title="A copy of this project, with its tracks, clips and takes" data-i18n-title data-i18n><svg class="i"><use href="#i-new"/></svg>Duplicate</button>
+  <hr>
+  <button role="menuitem" id="pjs-del" class="destructive" data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Project…</button>
+</div>
+<div class="menu" id="bksidemenu" popover role="menu" aria-label="Book" data-i18n-aria>
+  <button role="menuitem" id="bks-open" data-i18n><svg class="i"><use href="#i-book"/></svg>Chapters…</button>
+  <hr>
+  <button role="menuitem" id="bks-del" class="destructive" data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Book…</button>
+</div>
+<div class="menu" id="pjmoremenu" popover role="menu" aria-label="Project actions" data-i18n-aria>
+  <button role="menuitem" data-kind="dialogue" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add a Speech Track</button>
+  <button role="menuitem" data-kind="music" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add a Music Track</button>
+  <button role="menuitem" data-kind="effects" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add an Effects Track</button>
+  <hr>
+  <button role="menuitem" id="pj-actions" data-i18n><svg class="i"><use href="#i-wave"/></svg>Clip Actions…</button>
+  <button role="menuitem" id="pj-licence" title="What the project's audio may be used for, which models made it, and whose recordings it uses" data-i18n-title data-i18n><svg class="i"><use href="#i-doc"/></svg>Licence and Rights…</button>
+  <button role="menuitem" id="pj-save" title="The whole project in one file, to keep or to open on another computer" data-i18n-title data-i18n><svg class="i"><use href="#i-save"/></svg>Save Project File…</button>
+  <button role="menuitem" id="pj-dup" title="A copy of this project, with its tracks, clips and takes" data-i18n-title data-i18n><svg class="i"><use href="#i-new"/></svg>Duplicate</button>
+  <hr>
+  <button role="menuitem" id="pj-del" class="destructive" data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Project…</button>
+</div>
+<div class="menu" id="pjaddmenu" popover role="menu" aria-label="Add a track" data-i18n-aria>
+  <button role="menuitem" data-kind="dialogue" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add a Speech Track</button>
+  <button role="menuitem" data-kind="music" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add a Music Track</button>
+  <button role="menuitem" data-kind="effects" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add an Effects Track</button>
+</div>
+<div class="menu" id="exmenu" popover role="menu" aria-label="Export" data-i18n-aria></div>
+<div id="modelpop" popover role="dialog" aria-label="Models" data-i18n-aria>
+  <h3 data-i18n>Models</h3>
+  <div class="kv" id="models">
+    <label for="m-assistant" data-i18n>AI agent</label><select class="field" id="m-assistant" title="Conversation, planning and tool use" data-i18n-title></select>
+    <label for="m-llm" data-i18n>Director</label><select class="field" id="m-llm" title="The chat model that splits text, casts and directs. The studio runs it itself, from a model's folder." data-i18n-title></select>
+    <label for="m-reviewer" data-i18n>Reviewer</label><select class="field" id="m-reviewer" aria-describedby="m-review-help"></select>
+    <span></span><span class="small" id="m-review-help"></span>
+  </div>
+  <div class="foot"><span class="small sp" id="mstatus"></span><button class="btn" id="speech-settings" data-i18n>Speech</button><button class="btn" id="setupbtn" title="Download models and choose the chat model" data-i18n-title data-i18n>Manage Models…</button><button class="btn" id="unload2" data-i18n>Unload</button></div>
+</div>
+
+<!-- sheets -->
+<!-- include: voice-dialogs.html -->
+<!-- include: project-dialogs.html -->
+<!-- include: model-dialogs.html -->
+<dialog id="alert" role="alertdialog" aria-labelledby="alerttitle" aria-describedby="alertmsg">
+  <div class="sh-head"><svg class="i icon"><use href="#i-warn"/></svg><h2 id="alerttitle"></h2><p id="alertmsg"></p></div>
+  <div class="sh-foot"><button class="btn" id="alertno" data-i18n>Cancel</button><button class="btn" id="alertyes"></button></div>
+</dialog>
+
+<dialog id="keys" aria-labelledby="keystitle" style="width:min(420px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="keystitle" data-i18n>Keyboard Shortcuts</h2><p data-i18n>Single keys work when no text field has the focus.</p></div>
+  <div class="sh-body"><table>
+    <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td data-i18n>Select the previous or next line</td></tr>
+    <tr><td><kbd data-i18n>Space</kbd></td><td data-i18n>Play or pause the selected line</td></tr>
+    <tr><td><kbd>Return</kbd></td><td data-i18n-html>Edit the text of the selected line (<kbd>Esc</kbd> ends)</td></tr>
+    <tr><td><kbd>G</kbd></td><td data-i18n>Generate the selected line again</td></tr>
+    <tr><td><kbd>E</kbd></td><td data-i18n>Edit the selected line's recording</td></tr>
+    <tr><td><kbd>D</kbd></td><td data-i18n>Direct the selected line</td></tr>
+    <tr><td><kbd>O</kbd></td><td data-i18n>Play the original recording (sample chapter)</td></tr>
+    <tr><td><kbd>C</kbd></td><td data-i18n>Choose the reference clip of the selected line</td></tr>
+    <tr><td><kbd>S</kbd></td><td data-i18n>Speakers: one voice for all the lines of a speaker</td></tr>
+    <tr><td><kbd>B</kbd></td><td data-i18n>The book's chapters (in a book chapter)</td></tr>
+    <tr><td><kbd>R</kbd></td><td data-i18n>Record a voice (Space in the sheet stops it)</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td data-i18n>Stop playback</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>↩</kbd></td><td data-i18n>Generate all (again: stop)</td></tr>
+    <tr><td><kbd>⌘</kbd> <kbd>.</kbd></td><td data-i18n>Stop what is running</td></tr>
+    <tr><td><kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>S</kbd></td><td data-i18n>Show or hide the sidebar</td></tr>
+    <tr><td><kbd>⌃</kbd> <kbd>⌘</kbd> <kbd>I</kbd></td><td data-i18n>Show or hide the inspector</td></tr>
+    <tr><td><kbd>⌘</kbd> / <kbd>Ctrl</kbd> <kbd>J</kbd></td><td data-i18n>Show or hide AI Kakapo</td></tr>
+    <tr><td><kbd>?</kbd></td><td data-i18n>This list</td></tr>
+  </table></div>
+  <div class="sh-foot"><button class="btn primary" id="keysclose" data-i18n>Done</button></div>
+</dialog>
+
+<div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<!-- include: translations.html -->
+<div id="studio-app" style="display:contents"></div>
+<!-- include: messages.html -->
+<script>
+<!-- include: state.js -->
+<!-- include: locale.js -->
+<!-- include: chapter-save.js -->
+<!-- include: chapters.js -->
+<!-- include: banks.js -->
+<!-- include: lines.js -->
+<!-- include: casting.js -->
+<!-- include: generation.js -->
+<!-- include: model-status.js -->
+<!-- include: models.js -->
+<!-- include: player.js -->
+<!-- include: playback.js -->
+<!-- include: settings.js -->
+<!-- include: references.js -->
+<!-- include: compose.js -->
+<!-- include: books.js -->
+<!-- include: panels.js -->
+<!-- include: mac.js -->
+<!-- include: actions.js -->
+<!-- include: recording.js -->
+<!-- include: takes.js -->
+<!-- include: exports.js -->
+<!-- include: projects.js -->
+<!-- include: tracks.js -->
+<!-- include: timeline-player.js -->
+<!-- include: audio-edits.js -->
+<!-- include: timeline-controls.js -->
+<!-- include: plans.js -->
+<!-- include: voice-reference.js -->
+<!-- include: intents.js -->
+<!-- include: project-files.js -->
+<!-- include: chapter-timeline.js -->
+<!-- include: shortcuts.js -->
+<!-- include: interface.js -->
+</script>
+</body>
+</html>

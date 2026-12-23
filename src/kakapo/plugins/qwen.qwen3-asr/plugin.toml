@@ -1,0 +1,89 @@
+# Qwen3-ASR 1.7B with Qwen3-ForcedAligner 0.6B, as the studio's own recogniser ran them for uploaded recordings, the
+# audiobook transcripts and the voice bank's clip texts: mlx-audio on a Mac, Hugging Face Transformers on the cuda
+# backend, in the VoxCPM2 environment of each backend (config.voxcpm_python). The worker imports nothing of the studio's:
+# qwen_asr.py holds the recogniser's code (Recogniser, load_audio, pieces, clauses, lang_code). (It is not the
+# judge of generated lines: Paraformer-zh is.) Licence facts from models.CATALOGUE ("apache"); not verified against the
+# models' own pages.
+#
+# What it gives: segments are the clauses qwen_asr.clauses cuts after each punctuation mark Qwen writes, timed by the
+# aligner; words are the aligner's own timed units (a word, or one character of Chinese, Japanese or Cantonese, flagged
+# "words_are_characters"). The recogniser takes no language: a lang in the request is not used ("lang_hint_ignored")
+# and the result's lang is the one it detects. It does not tell speakers apart ("speakers_not_labelled"). With
+# times = false the aligner is skipped: segments [], the flag "untimed". Every answer has text, Qwen's own (its pieces
+# joined: nothing between them in Chinese, Japanese and Cantonese, else a space).
+
+[plugin]
+id = "qwen.qwen3-asr"
+name = "Qwen3-ASR 1.7B"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/Qwen/Qwen3-ASR-1.7B"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Hears recordings in Chinese, English and 28 other languages, with punctuation and the time of every word: the sentences of uploaded voices and audiobooks, and the words of a project's clips."
+zh = "识别中文、英文等 30 种语言的录音，带标点和每个词的时间：用于上传的声音和有声书的句子，以及项目里片段说的话。"
+good_for = ["transcripts with word times", "many languages"]
+not_for = ["telling speakers apart", "checking whether generated speech says its text exactly (Paraformer is stricter)"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "asr"
+task = "listening"
+order = 60
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "voxcpm"
+entry = "worker.py"
+memory_gb = 7
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+[[variant.weights]]
+name = "asr"
+source = "huggingface"
+repo = "mlx-community/Qwen3-ASR-1.7B-bf16"
+store = "cache"
+size_mb = 4081
+[[variant.weights]]
+name = "aligner"
+source = "huggingface"
+repo = "mlx-community/Qwen3-ForcedAligner-0.6B-bf16"
+store = "cache"
+size_mb = 1840
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+[[variant.weights]]
+name = "asr"
+source = "huggingface"
+repo = "Qwen/Qwen3-ASR-1.7B-hf"
+store = "cache"
+size_mb = 4088
+[[variant.weights]]
+name = "aligner"
+source = "huggingface"
+repo = "Qwen/Qwen3-ForcedAligner-0.6B-hf"
+store = "cache"
+size_mb = 1847
+
+[[op]]
+contract = "transcribe/1"
+languages = ["zh", "en", "yue", "ja", "ko", "fr", "de", "es", "ru", "it", "pt", "ar"]
+batch = 1
+# every word is timed by Qwen3-ForcedAligner (characters for zh, yue and ja); who speaks is not labelled (the flag
+# "speakers_not_labelled" says it): facts no host reads, so comments
+untimed = true              # times = false: transcribed, not aligned
+own_text = true             # text in every answer: Qwen's own, with its punctuation and spacing

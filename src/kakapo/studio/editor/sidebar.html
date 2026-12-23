@@ -1,0 +1,38 @@
+<nav id="sidebar" aria-label="Sidebar" data-i18n-aria>
+  <div class="side-top"><b>Kakapo</b></div>
+  <div id="studio-tools"></div>
+  <div class="side-scroll">
+    <button class="sitem" id="tab-exports" style="margin-top:0" title="Every exported MP3, in one place" data-i18n-title data-i18n><svg class="i"><use href="#i-export"/></svg>Exports<span class="count" id="cnt-exports"></span></button>
+    <div id="projsec">
+      <div class="sec"><h2 data-i18n>Projects</h2><span class="count" id="projn"></span><span class="sp"></span>
+        <button class="ib sm" id="projaddbtn" title="New: a project, a book or a chapter" aria-label="New" aria-haspopup="menu" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-plus"/></svg></button></div>
+      <div id="projlist"></div>
+      <button class="sitem" id="tab-sample" data-i18n><svg class="i"><use href="#i-book"/></svg>Sample chapter<span class="count" id="cnt-sample"></span></button>
+      <button class="sitem" id="tab-own" data-i18n><svg class="i"><use href="#i-doc"/></svg>Your own chapter<span class="count" id="cnt-own"></span></button>
+    </div>
+    <input type="file" id="book-file" hidden>
+
+    <div class="sec"><h2 data-i18n>Voice Bank</h2><span class="sp"></span>
+      <button class="ib sm" id="bankmenubtn" data-studio-command="open_voice_library_menu" title="Voice bank actions" aria-label="Voice bank actions" aria-haspopup="menu" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-more"/></svg></button></div>
+    <div class="bankbox">
+      <span class="pop" style="width:100%"><select id="bank" style="width:100%" aria-label="Voice bank" title="The set of voices in use. A new bank starts empty; the audiobook bank holds the voices built from the audiobook." data-i18n-title data-i18n-aria></select></span>
+      <div id="buildstatus" role="status"></div>
+      <div id="bank-hidden"></div>
+      <div class="narr" id="narr-row"><span class="small" data-i18n>Narration by</span><span class="pop"><select id="narr" aria-label="Narration by" title="The voice that reads narration in this bank" data-i18n-title data-i18n-aria></select></span></div>
+      <input type="file" id="bank-file" accept=".zip,application/zip" hidden>
+    </div>
+
+    <div class="sec"><h2 data-i18n>Cast</h2><span class="count" id="castn"></span><span class="sp"></span>
+      <button class="ib sm" id="designbtn" data-studio-command="design_voice_dialog" title="Design a voice from a description (Breeze TTS 2)" aria-label="Design a voice" hidden data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sparkles"/></svg></button>
+      <button class="ib sm" id="recvoicebtn" title="Record a voice from the microphone (R)" aria-label="Record a voice" aria-keyshortcuts="R" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-mic"/></svg></button>
+      <button class="ib sm" id="addbtn" title="Add a voice from recordings you have" aria-label="Add a voice from files" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-plus"/></svg></button></div>
+    <ul id="cast"></ul>
+  </div>
+  <div class="castfoot">
+    <div id="studio-shortcuts"></div>
+    <button class="sitem" id="recvoice2" title="Record a voice from the microphone (R)" data-i18n-title data-i18n><span class="recdot"></span>Record a Voice…</button>
+    <button class="sitem" id="addvoice2" title="Add a voice from recordings you have" data-i18n-title data-i18n><svg class="i"><use href="#i-plus"/></svg>Add from Files…</button>
+    <button class="sitem" id="designvoice2" title="Design a voice from a description (Breeze TTS 2)" hidden data-i18n-title data-i18n><svg class="i"><use href="#i-sparkles"/></svg>Design a Voice…</button>
+    <div class="langrow"><span class="segctl" id="langsw" role="group"></span></div>
+  </div>
+</nav>

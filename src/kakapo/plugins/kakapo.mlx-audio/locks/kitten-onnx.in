@@ -1,0 +1,4 @@
+mlx-audio==0.6.10
+onnx
+phonemizer-fork
+espeakng-loader

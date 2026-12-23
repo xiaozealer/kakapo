@@ -1,0 +1,14 @@
+# Rebuild the packaged web client and test the SDK from the source distribution.
+include frontend/README.md frontend/index.html frontend/package.json frontend/package-lock.json
+include frontend/tsconfig.json frontend/vite.config.ts
+recursive-include frontend/src *.vue *.ts *.css LICENSE-*
+include .github/CONTRIBUTING.md README_zh-CN.md
+include sdk/README.md docs/PLUGINS.md docs/design/CONTRACTS.md docs/CLA.md docs/LICENSING.md docs/OPTIONAL-WORKERS.md
+recursive-include sdk/template *.py *.toml *.json *.txt *.md LICENSE MODEL_LICENSE
+recursive-include sdk/examples *.py *.toml *.txt
+include scripts/sync_shim.py scripts/sync_rules.py
+include .python-version
+recursive-include requirements *.txt
+# Keep the contribution guide and offline workflow tests usable from the source archive.
+include docs/CONTRIBUTION_RIGHTS.md scripts/cla_gate.py .github/repository.json
+include .github/scripts/release_guard.py .github/workflows/*.yml .github/rulesets/*.json

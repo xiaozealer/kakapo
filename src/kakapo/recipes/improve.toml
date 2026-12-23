@@ -1,0 +1,82 @@
+# Intents that make a recording better. The template language is described in recipes/__init__.py.
+group = "improve"
+
+[[intent]]
+id = "remove-music"
+needs = "clip"
+kinds = ["audio"]
+title = {en = "Remove the Music", zh = "去掉音乐"}
+about = {en = "Splits the speech from the music behind it, each onto its own track, so the music can be muted or replaced.", zh = "把人声和背后的音乐分开，各放一条轨道，音乐就可以静音或换掉。"}
+
+[[intent.step]]
+op = "separate/1"
+clip = "$clip"
+args = {stems = ["speech", "music"]}
+what = {en = "Split the speech from the music", zh = "把人声和音乐分开"}
+
+[[intent]]
+id = "clean-up"
+needs = "clip"
+kinds = ["audio", "speech"]
+title = {en = "Clean Up a Recording", zh = "清理录音"}
+about = {en = "Takes out noise and the sound of the room; the cleaned recording becomes a new take of the clip.", zh = "去掉噪音和房间的回声；清理后的录音成为这个片段的新版本。"}
+
+[[intent.step]]
+op = "enhance/1"
+clip = "$clip"
+what = {en = "Clean up the recording", zh = "清理录音"}
+
+[[intent]]
+id = "edit-words"
+needs = "clip"
+kinds = ["audio", "speech"]
+title = {en = "Change the Words…", zh = "修改说的话…"}
+about = {en = "Changes what is said, or how it is said, in the same voice; the rest stays as it was. The new recording becomes a new take of the clip.", zh = "用同一个声音修改说的内容或说法，其余保持不变。修改后的录音成为这个片段的新版本。"}
+
+[[intent.param]]
+name = "words"
+label = {en = "What it should say", zh = "应该说的话"}
+type = "longtext"
+prefill = "words"
+
+[[intent.param]]
+name = "how"
+label = {en = "How to say it (optional), e.g. warmer and slower", zh = "怎么说（可不填），例如更温柔、更慢"}
+type = "text"
+
+[[intent.step]]
+op = "edit_speech/1"
+clip = "$clip"
+args = {words = "$words", how = "$how"}
+what = {en = "Change what is said, or how", zh = "修改说的内容或说法"}
+
+[[intent]]
+id = "change-voice"
+needs = "clip"
+kinds = ["audio", "speech", "music"]
+title = {en = "Change the Voice…", zh = "换一个声音…"}
+about = {en = "Change the voice in speech or singing while keeping the timing. For a song, separate the vocals first.", zh = "更换说话或演唱的声音，保留原来的节奏。处理歌曲时请先分离人声。"}
+
+[[intent.param]]
+name = "voice"
+label = {en = "Voice", zh = "声音"}
+type = "voice"
+required = true
+
+[[intent.param]]
+name = "pitch_mode"
+label = {en = "Pitch", zh = "音高"}
+type = "choice"
+choices = ["preserve", "match", "manual"]
+
+[[intent.param]]
+name = "pitch_shift"
+label = {en = "Shift (semitones)", zh = "移调（半音）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "convert_voice/1"
+clip = "$clip"
+args = {voice = {refs = ["$voice"]}, pitch_mode = "$pitch_mode", pitch_shift = "$pitch_shift"}
+what = {en = "Convert the vocal to the chosen voice", zh = "转换为选中的声音"}

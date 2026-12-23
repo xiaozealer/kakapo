@@ -1,0 +1,62 @@
+1. Delete project
+2. Save project archive
+3. Open project archive from disk
+4. Delete personal chapter
+5. Import manuscript
+6. Merge chapters
+7. Delete book
+8. View comparison history
+9. Edit chapter source text
+10. Re-split saved chapter
+11. Queue remaining or selected chapters
+12. Chapter actions menu
+13. Copy lines to a separate scene
+14. Score standalone scene
+15. Import backing audio
+16. Fit personal chapter to target time
+17. Generate pending template layers
+18. Import media
+19. Add clip menu
+20. Project menu
+21. View project licenses
+22. Regenerate existing speech clip
+23. Show or cancel active project job
+24. Configure starter tasks
+25. Edit recorded words and delivery
+26. Open word-by-word editor on a project clip
+27. Toggle inline chapter review
+28. Compare performance candidates
+29. Compare selected repairs
+30. Estimate and audition replacement performance
+31. Restore manual note edit
+32. Change review pacing targets
+33. Remove review reports
+34. Change output comparison references
+35. Configure casting and available voices
+36. Recast speakers
+37. Record a voice
+38. Add voice from files
+39. Bank actions
+40. Import voice bank
+41. Save voice bank
+42. Delete voice bank
+43. Build bank from recordings
+44. Cancel or resume voice extraction
+45. Install starter voices
+46. Remove voice
+47. Show activity
+48. Open model settings
+49. Search online and install models
+50. Preview model narration
+51. Add plugin
+52. Stop setup or remove model
+53. Set global direction mode
+54. Project export options
+55. Open or reveal an export
+56. Re-export stale output
+57. Rename exported file
+58. Delete exported file
+59. Keyboard shortcuts
+60. Show review output
+61. Show review issues
+62. Switch workspace with tab bar

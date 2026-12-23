@@ -1,0 +1,844 @@
+{
+ "cuda": {
+  "entries": [
+   {
+    "about": "Speaks the lines in a cloned voice, in Chinese or English. It is given the director's description of each delivery in words, but when measured it rarely followed a mood. The default where Drama 3 does not fit (Macs under 48 GB, NVIDIA GPUs).",
+    "backend": "cuda",
+    "default": true,
+    "env": "voxcpm",
+    "id": "voxcpm2",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 4960,
+    "measured": true,
+    "memory_gb": 7,
+    "name": "VoxCPM2",
+    "speech": "voxcpm2",
+    "task": "speech",
+    "weights": [
+     "cache",
+     [
+      "openbmb/VoxCPM2"
+     ]
+    ]
+   },
+   {
+    "about": "Speaks the lines in a cloned voice, copying each delivery from a real clip of the voice (the director's \"clips\" mode). Chinese and English.",
+    "accept": true,
+    "backend": "cuda",
+    "env": "speech",
+    "id": "indextts-2.0",
+    "licence": "bilibili",
+    "licence_name": "bilibili Model Use License",
+    "licence_url": "https://github.com/index-tts/index-tts/blob/main/LICENSE_ZH.txt",
+    "mb": 9045,
+    "measured": true,
+    "memory_gb": 8,
+    "name": "IndexTTS 2.0",
+    "package": "kakapo-indextts",
+    "speech": "2.0",
+    "task": "speech",
+    "weights": [
+     "indextts",
+     "IndexTeam/IndexTTS-2",
+     "<ws>/work/models/speech_cuda/2.0"
+    ]
+   },
+   {
+    "about": "Edits a recording from a note: emotion, pitch, speed, pauses or words, in the same voice.",
+    "backend": "cuda",
+    "env": "edit",
+    "id": "dots-edit",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5164,
+    "measured": true,
+    "memory_gb": 7,
+    "name": "dots.tts.edit",
+    "task": "editing",
+    "weights": [
+     "cache",
+     [
+      "dots-studio/dots.tts.edit"
+     ]
+    ]
+   },
+   {
+    "about": "Hears recordings in Chinese, English and 28 other languages, with punctuation and the time of every word: the sentences of uploaded voices and audiobooks, and the words of recordings uploaded to Edit Audio.",
+    "backend": "cuda",
+    "env": "voxcpm",
+    "id": "asr",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5935,
+    "memory_gb": 7,
+    "name": "Qwen3-ASR 1.7B",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "Qwen/Qwen3-ASR-1.7B-hf",
+      "Qwen/Qwen3-ForcedAligner-0.6B-hf"
+     ]
+    ]
+   },
+   {
+    "about": "Checks speech: hears each generated line exactly as said (a book's line check), picks a voice bank's clean clips, and gives every sentence and clip its voice print.",
+    "env": "main",
+    "id": "recognition",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 918,
+    "memory_gb": 3,
+    "name": "Paraformer-zh, CAM++",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "funasr/paraformer-zh",
+      "funasr/campplus"
+     ]
+    ]
+   },
+   {
+    "about": "Labels the mood of every sentence of an audiobook voice bank and of added voices.",
+    "env": "main",
+    "id": "emotion",
+    "licence": "meralion",
+    "licence_name": "MERaLiON Public Licence (MIT terms, with attribution)",
+    "licence_url": "https://huggingface.co/MERaLiON/MERaLiON-SER-v1/blob/main/MERaLiON-Public-Licence-SER-V1.pdf",
+    "mb": 2937,
+    "measured": true,
+    "memory_gb": 5,
+    "name": "MERaLiON-SER",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "MERaLiON/MERaLiON-SER-v1"
+     ]
+    ]
+   },
+   {
+    "about": "Removes background music from recordings before they become voices (Kimberley Jensen's vocal model).",
+    "env": "separate",
+    "id": "music-removal",
+    "licence": "mit",
+    "licence_name": "MIT",
+    "licence_url": "https://huggingface.co/KimberleyJSN/melbandroformer",
+    "mb": 913,
+    "memory_gb": 4,
+    "name": "Mel-Band RoFormer",
+    "task": "cleaning",
+    "weights": [
+     "separator",
+     "vocals_mel_band_roformer.ckpt"
+    ]
+   },
+   {
+    "about": "Tells the speakers of a conversation apart (up to 8 per recording), so each becomes a voice.",
+    "backend": "cuda",
+    "env": "voxcpm",
+    "id": "diarize",
+    "licence": "openmdw",
+    "licence_name": "OpenMDW-1.1 (commercial use allowed)",
+    "licence_url": "https://openmdw.ai/license/1-1/",
+    "mb": 710,
+    "memory_gb": 2,
+    "name": "Nemotron 3 Diarization",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "nvidia/Nemotron-3-Diarization"
+     ]
+    ]
+   },
+   {
+    "about": "Reads the text: who says each line and how, casting, the director's words and edit plans. The small, fast one: it stays loaded beside any speech model.",
+    "default": true,
+    "env": "main",
+    "id": "director-0.8b",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 2235,
+    "measured": true,
+    "memory_gb": 2.6,
+    "name": "Kakapo Director 0.8B",
+    "task": "llm",
+    "weights": [
+     "dir",
+     "zealerx/kakapo-director-0.8b",
+     "<ws>/work/models/chat/kakapo-director-0.8b"
+    ]
+   },
+   {
+    "about": "The same steps with a larger model: it names the speaker of a quoted line more often (80% against 70% on held-out books), and takes twice as long.",
+    "env": "main",
+    "id": "director-2b",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5465,
+    "measured": true,
+    "memory_gb": 4.7,
+    "name": "Kakapo Director 2B",
+    "task": "llm",
+    "weights": [
+     "dir",
+     "zealerx/kakapo-director-2b",
+     "<ws>/work/models/chat/kakapo-director-2b"
+    ]
+   }
+  ],
+  "envs": {
+   "edit": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.10",
+      "<ws>/work/venv-dots"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-edit.txt",
+      {
+       "pins": 74,
+       "sha256": "8d9fb3c69d1dc0f63546b50cd9b4763fdb8d682d6297f43cf8f0f8c5715b326e"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/work/venv-dots/bin/python",
+      "-r",
+      "<ws>/work/pins-edit.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/work/venv-dots/bin/python",
+      "--no-deps",
+      "dots.tts @ https://github.com/studio-dots-ai/dots.tts/archive/4cf7d6b13f42066f97784e7d7cf2a9ed5f956997.zip"
+     ]
+    ],
+    "extra": [
+     "dots.tts @ https://github.com/studio-dots-ai/dots.tts/archive/4cf7d6b13f42066f97784e7d7cf2a9ed5f956997.zip"
+    ],
+    "pinned": "dots-edit-cuda-py310.txt",
+    "python": "<ws>/work/venv-dots/bin/python",
+    "python_version": "3.10"
+   },
+   "main": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.13",
+      "<python-env>"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-main.txt",
+      {
+       "pins": 124,
+       "sha256": "bf9c4d01223e99fdbbb0a9d0460990dd7551b547877bdde681fa3df1a0c0a904"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<python-env>/bin/python",
+      "-r",
+      "<ws>/work/pins-main.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<python-env>/bin/python",
+      "-e",
+      "<repo>[pipeline,studio,books,llm]"
+     ]
+    ],
+    "extra": [],
+    "pinned": "pipeline-linux-py313.txt",
+    "python": "<python-env>/bin/python",
+    "python_version": "3.13"
+   },
+   "separate": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.11",
+      "<ws>/.venv-sep"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-separate.txt",
+      {
+       "pins": 78,
+       "sha256": "450e7fbff924f248460a27c7305478f01ccf14c0800c2d7fc4c18e709656b6c6"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-sep/bin/python",
+      "-r",
+      "<ws>/work/pins-separate.txt"
+     ]
+    ],
+    "extra": [],
+    "pinned": "separate-linux-py311.txt",
+    "python": "<ws>/.venv-sep/bin/python",
+    "python_version": "3.11"
+   },
+   "speech": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.10",
+      "<ws>/.venv-indextts"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-speech.txt",
+      {
+       "pins": 151,
+       "sha256": "842782464d23b691de14d255c6bcf84df24b86ed75a4ea95d600f5f4cb1d9714"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-indextts/bin/python",
+      "-r",
+      "<ws>/work/pins-speech.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-indextts/bin/python",
+      "--no-deps",
+      "indextts @ https://github.com/index-tts/index-tts/archive/d9e41aac89fd00b3d71497fddb287b7f24613712.zip"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-indextts/bin/python",
+      "--no-deps",
+      "-e",
+      "<repo>/external/kakapo-indextts"
+     ]
+    ],
+    "extra": [
+     "indextts @ https://github.com/index-tts/index-tts/archive/d9e41aac89fd00b3d71497fddb287b7f24613712.zip"
+    ],
+    "pinned": "indextts-cuda-py310.txt",
+    "python": "<ws>/.venv-indextts/bin/python",
+    "python_version": "3.10"
+   },
+   "voxcpm": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.11",
+      "<ws>/.venv-voxcpm"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-voxcpm.txt",
+      {
+       "pins": 164,
+       "sha256": "76b46640095cdbc65b820dd1773bb902b19a1139bf51394225dd20ad73c2b003"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-voxcpm/bin/python",
+      "-r",
+      "<ws>/work/pins-voxcpm.txt"
+     ]
+    ],
+    "extra": [],
+    "pinned": "voxcpm-cuda-py311.txt",
+    "python": "<ws>/.venv-voxcpm/bin/python",
+    "python_version": "3.11"
+   }
+  }
+ },
+ "mlx": {
+  "entries": [
+   {
+    "about": "Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's description of each delivery and sounds such as sighs. The largest: the chat model is unloaded to make room.",
+    "accept": true,
+    "backend": "mlx",
+    "env": "voxcpm",
+    "id": "drama3",
+    "licence": "fishaudio",
+    "licence_name": "Fish Audio Community License",
+    "licence_url": "https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE",
+    "mb": 22730,
+    "measured": true,
+    "memory_gb": 27,
+    "name": "Fish Audio Drama 3",
+    "only": "mlx",
+    "speech": "drama3",
+    "task": "speech",
+    "weights": [
+     "dir",
+     "zealerx/drama-3-mlx-4bit",
+     "<ws>/work/models/speech_mlx/drama3"
+    ]
+   },
+   {
+    "about": "Speaks the lines in a cloned voice, in Chinese or English. It is given the director's description of each delivery in words, but when measured it rarely followed a mood. The default where Drama 3 does not fit (Macs under 48 GB, NVIDIA GPUs).",
+    "backend": "mlx",
+    "default": true,
+    "env": "voxcpm",
+    "id": "voxcpm2",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 4960,
+    "memory_gb": 8,
+    "name": "VoxCPM2",
+    "speech": "voxcpm2",
+    "task": "speech",
+    "weights": [
+     "cache",
+     [
+      "mlx-community/VoxCPM2-bf16"
+     ]
+    ]
+   },
+   {
+    "about": "Speaks the lines in a cloned voice, copying each delivery from a real clip of the voice (the director's \"clips\" mode). Chinese and English.",
+    "accept": true,
+    "backend": "mlx",
+    "env": "speech",
+    "id": "indextts-2.0",
+    "licence": "bilibili",
+    "licence_name": "bilibili Model Use License",
+    "licence_url": "https://github.com/index-tts/index-tts/blob/main/LICENSE_ZH.txt",
+    "mb": 6040,
+    "measured": true,
+    "memory_gb": 8,
+    "name": "IndexTTS 2.0",
+    "package": "kakapo-indextts",
+    "speech": "2.0",
+    "task": "speech",
+    "weights": [
+     "dir",
+     "zealerx/IndexTTS-2-mlx",
+     "<ws>/work/models/speech_mlx/2.0"
+    ]
+   },
+   {
+    "about": "Edits a recording from a note: emotion, pitch, speed, pauses or words, in the same voice.",
+    "backend": "mlx",
+    "env": "edit",
+    "id": "dots-edit",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5160,
+    "measured": true,
+    "memory_gb": 10,
+    "name": "dots.tts.edit",
+    "task": "editing",
+    "weights": [
+     "dir",
+     "zealerx/dots.tts.edit-mlx",
+     "<ws>/work/models/speech_mlx/dots_edit"
+    ]
+   },
+   {
+    "about": "Makes a voice for a character from a description of it, when none of your voices fits. The voice is kept as clips like a recorded one, and its lines are spoken from them by the speech model. Research and non-commercial use only.",
+    "accept": true,
+    "backend": "mlx",
+    "env": "voxcpm",
+    "id": "breeze-tts-2",
+    "licence": "breezeblue",
+    "licence_name": "BreezeBlue Research and Non-Commercial License (weights and what they make)",
+    "licence_url": "https://huggingface.co/BreezeBlue/Breeze-TTS-2/blob/main/LICENSE",
+    "mb": 7625,
+    "measured": true,
+    "memory_gb": 11,
+    "name": "Breeze TTS 2",
+    "only": "mlx",
+    "task": "designing",
+    "weights": [
+     "dir",
+     "mlx-community/Breeze-TTS-2-mlx",
+     "<ws>/work/models/speech_mlx/breeze-tts-2"
+    ]
+   },
+   {
+    "about": "Hears recordings in Chinese, English and 28 other languages, with punctuation and the time of every word: the sentences of uploaded voices and audiobooks, and the words of recordings uploaded to Edit Audio.",
+    "backend": "mlx",
+    "env": "voxcpm",
+    "id": "asr",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5921,
+    "memory_gb": 7,
+    "name": "Qwen3-ASR 1.7B",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "mlx-community/Qwen3-ASR-1.7B-bf16",
+      "mlx-community/Qwen3-ForcedAligner-0.6B-bf16"
+     ]
+    ]
+   },
+   {
+    "about": "Checks speech: hears each generated line exactly as said (a book's line check), picks a voice bank's clean clips, and gives every sentence and clip its voice print.",
+    "env": "main",
+    "id": "recognition",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 918,
+    "memory_gb": 3,
+    "name": "Paraformer-zh, CAM++",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "funasr/paraformer-zh",
+      "funasr/campplus"
+     ]
+    ]
+   },
+   {
+    "about": "Labels the mood of every sentence of an audiobook voice bank and of added voices.",
+    "env": "main",
+    "id": "emotion",
+    "licence": "meralion",
+    "licence_name": "MERaLiON Public Licence (MIT terms, with attribution)",
+    "licence_url": "https://huggingface.co/MERaLiON/MERaLiON-SER-v1/blob/main/MERaLiON-Public-Licence-SER-V1.pdf",
+    "mb": 2937,
+    "measured": true,
+    "memory_gb": 5,
+    "name": "MERaLiON-SER",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "MERaLiON/MERaLiON-SER-v1"
+     ]
+    ]
+   },
+   {
+    "about": "Removes background music from recordings before they become voices (Kimberley Jensen's vocal model).",
+    "env": "separate",
+    "id": "music-removal",
+    "licence": "mit",
+    "licence_name": "MIT",
+    "licence_url": "https://huggingface.co/KimberleyJSN/melbandroformer",
+    "mb": 913,
+    "memory_gb": 4,
+    "name": "Mel-Band RoFormer",
+    "task": "cleaning",
+    "weights": [
+     "separator",
+     "vocals_mel_band_roformer.ckpt"
+    ]
+   },
+   {
+    "about": "Tells the speakers of a conversation apart (up to 8 per recording), so each becomes a voice.",
+    "backend": "mlx",
+    "env": "voxcpm",
+    "id": "diarize",
+    "licence": "openmdw",
+    "licence_name": "OpenMDW-1.1 (commercial use allowed)",
+    "licence_url": "https://openmdw.ai/license/1-1/",
+    "mb": 199,
+    "memory_gb": 1,
+    "name": "Nemotron 3 Diarization",
+    "task": "listening",
+    "weights": [
+     "cache",
+     [
+      "mlx-community/Nemotron-3-Diarization"
+     ]
+    ]
+   },
+   {
+    "about": "Reads the text: who says each line and how, casting, the director's words and edit plans. The small, fast one: it stays loaded beside any speech model.",
+    "default": true,
+    "env": "main",
+    "id": "director-0.8b",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 2235,
+    "measured": true,
+    "memory_gb": 2.6,
+    "name": "Kakapo Director 0.8B",
+    "task": "llm",
+    "weights": [
+     "dir",
+     "zealerx/kakapo-director-0.8b",
+     "<ws>/work/models/chat/kakapo-director-0.8b"
+    ]
+   },
+   {
+    "about": "The same steps with a larger model: it names the speaker of a quoted line more often (80% against 70% on held-out books), and takes twice as long.",
+    "env": "main",
+    "id": "director-2b",
+    "licence": "apache",
+    "licence_name": "Apache-2.0",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "mb": 5465,
+    "measured": true,
+    "memory_gb": 4.7,
+    "name": "Kakapo Director 2B",
+    "task": "llm",
+    "weights": [
+     "dir",
+     "zealerx/kakapo-director-2b",
+     "<ws>/work/models/chat/kakapo-director-2b"
+    ]
+   }
+  ],
+  "envs": {
+   "edit": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.11",
+      "<ws>/work/venv-dots-mlx"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-edit.txt",
+      {
+       "pins": 41,
+       "sha256": "686e915400d39b195bd5531a700998e107f8b165a9b86b1804469008a27f3d9c"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/work/venv-dots-mlx/bin/python",
+      "-r",
+      "<ws>/work/pins-edit.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/work/venv-dots-mlx/bin/python",
+      "--no-deps",
+      "dots_tts_mlx @ https://github.com/sb1992/dots-tts-mlx/archive/f64479f51a2a9d7093533732cae86e765d8fb96e.zip"
+     ]
+    ],
+    "extra": [
+     "dots_tts_mlx @ https://github.com/sb1992/dots-tts-mlx/archive/f64479f51a2a9d7093533732cae86e765d8fb96e.zip"
+    ],
+    "pinned": "dots-edit-mlx-py311.txt",
+    "python": "<ws>/work/venv-dots-mlx/bin/python",
+    "python_version": "3.11"
+   },
+   "main": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.13",
+      "<python-env>"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-main.txt",
+      {
+       "pins": 109,
+       "sha256": "91773d21a4e2d722c89bba6be128a18528843347c9f59d33fa3bface40e341c4"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<python-env>/bin/python",
+      "-r",
+      "<ws>/work/pins-main.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<python-env>/bin/python",
+      "-e",
+      "<repo>[pipeline,studio,books,llm]"
+     ]
+    ],
+    "extra": [],
+    "pinned": "pipeline-py313.txt",
+    "python": "<python-env>/bin/python",
+    "python_version": "3.13"
+   },
+   "separate": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.11",
+      "<ws>/.venv-sep"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-separate.txt",
+      {
+       "pins": 61,
+       "sha256": "53492418ba6bc605d179d12a0fbe20f25ca654f09de93f203429f182e366aa0b"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-sep/bin/python",
+      "-r",
+      "<ws>/work/pins-separate.txt"
+     ]
+    ],
+    "extra": [],
+    "pinned": "separate-py311.txt",
+    "python": "<ws>/.venv-sep/bin/python",
+    "python_version": "3.11"
+   },
+   "speech": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.10",
+      "<ws>/.venv-indextts"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-speech.txt",
+      {
+       "pins": 11,
+       "sha256": "02ef8a968175435e09e0b5967db33432034194a7465ea05700deb3d4f9addc0c"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-indextts/bin/python",
+      "-r",
+      "<ws>/work/pins-speech.txt"
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-indextts/bin/python",
+      "--no-deps",
+      "-e",
+      "<repo>/external/kakapo-indextts"
+     ]
+    ],
+    "extra": [],
+    "pinned": "speech-mlx.txt",
+    "python": "<ws>/.venv-indextts/bin/python",
+    "python_version": "3.10"
+   },
+   "voxcpm": {
+    "commands": [
+     [
+      "<uv>",
+      "venv",
+      "--allow-existing",
+      "--python",
+      "3.11",
+      "<ws>/.venv-voxmlx"
+     ],
+     [
+      "write",
+      "<ws>/work/pins-voxcpm.txt",
+      {
+       "pins": 44,
+       "sha256": "09b4d888b23497ff5df52f132f4c1ace38404e8cd2be4aaf9e1130d3b6a97a75"
+      }
+     ],
+     [
+      "<uv>",
+      "pip",
+      "install",
+      "--python",
+      "<ws>/.venv-voxmlx/bin/python",
+      "-r",
+      "<ws>/work/pins-voxcpm.txt"
+     ]
+    ],
+    "extra": [],
+    "pinned": "voxcpm-mlx-py311.txt",
+    "python": "<ws>/.venv-voxmlx/bin/python",
+    "python_version": "3.11"
+   }
+  }
+ }
+}

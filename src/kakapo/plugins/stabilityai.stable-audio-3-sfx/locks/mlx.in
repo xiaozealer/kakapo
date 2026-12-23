@@ -1,0 +1,5 @@
+# What the worker needs: Stability's stable-audio-3 library at one commit (a GitHub archive: it is not on PyPI) and
+# soundfile. Locked without the studio's baseline (`kakapo plugins lock <folder> --no-baseline`): the library pins
+# torch 2.7.1, an older PyTorch than the studio's own models use.
+stable-audio-3 @ https://github.com/Stability-AI/stable-audio-3/archive/4007b6f2987bcb760626c2b4ae3e3541753984e9.zip
+soundfile

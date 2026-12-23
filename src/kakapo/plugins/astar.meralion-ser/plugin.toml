@@ -1,0 +1,69 @@
+# MERaLiON-SER-v1 (A*STAR's speech emotion model: a Whisper-medium encoder with an ECAPA-TDNN head), the mood scores of
+# the audiobook voice bank and added voices (kakapo/emotion.py, for pipeline/bank.py, pipeline/moods.py and
+# speech_models.Scorer.emotion): PyTorch on the studio's PyTorch device, in the pipeline's "main" environment of each
+# backend. The model code is this folder's (meralion_model.py). Licence facts from models.CATALOGUE (the "emotion"
+# entry, "meralion") and models.LICENCES; not verified against the model's own page.
+#
+# What it gives: one probability per mood of `labels` below, in the model's order, adding up to about 1. The model
+# hears 30 s at most (Whisper's window): a longer clip is cut to its first 30 s by the worker and flagged "truncated".
+# Its top label is not the clip's mood: it hears a voice's usual delivery as a mood, so the studio compares the clips
+# of one voice with each other (pipeline/moods.py relative_moods).
+
+[plugin]
+id = "astar.meralion-ser"
+name = "MERaLiON-SER"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/MERaLiON/MERaLiON-SER-v1"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Labels the mood of every sentence of an audiobook voice bank and of added voices."
+zh = "标注有声书声音库和新增声音每句的情绪。"
+good_for = ["sorting the clips of one voice by mood", "speech in Chinese, English, Malay or Tamil"]
+not_for = ["naming the mood of a single clip: its top label is a voice's usual delivery as often as the clip's mood",
+           "clips longer than 30 s (only the first 30 s are heard)"]
+
+[licence]
+weights = "MERaLiON Public Licence (MIT terms, with attribution)"
+url = "https://huggingface.co/MERaLiON/MERaLiON-SER-v1/blob/main/MERaLiON-Public-Licence-SER-V1.pdf"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "emotion"
+task = "listening"
+order = 80
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "main"
+python = "3.13"
+entry = "worker.py"
+memory_gb = 5
+measured = true
+[[variant_defaults.weights]]
+name = "main"
+source = "huggingface"
+repo = "MERaLiON/MERaLiON-SER-v1"
+store = "cache"
+size_mb = 2937
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+
+[[op]]
+contract = "emotion/1"
+languages = ["zh", "en", "ms", "ta"]
+batch = 1
+labels = ["neutral", "happy", "sad", "angry", "fearful", "disgusted", "surprised"]  # meralion_model.LABELS, the model's order
+max_s = 30                  # Whisper's window; a longer clip is scored on its first 30 s and flagged "truncated"

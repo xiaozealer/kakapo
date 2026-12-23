@@ -1,0 +1,21 @@
+# Extra code installed without dependency resolution after the runtime lock.
+[speech]
+package = "kakapo-indextts"
+worker = "vs_indextts/speak_worker.py"
+
+[edit.mlx]
+no_deps = ["dots_tts_mlx @ https://github.com/sb1992/dots-tts-mlx/archive/f64479f51a2a9d7093533732cae86e765d8fb96e.zip"]
+
+[edit.cuda]
+no_deps = ["dots.tts @ https://github.com/studio-dots-ai/dots.tts/archive/4cf7d6b13f42066f97784e7d7cf2a9ed5f956997.zip"]
+
+[speech.cuda]
+no_deps = ["indextts @ https://github.com/index-tts/index-tts/archive/d9e41aac89fd00b3d71497fddb287b7f24613712.zip"]
+
+# Mel-Band uses MDXC only. Install the pinned wrapper after the lock to avoid
+# pulling in diffq (CC BY-NC) for its unrelated Demucs implementation.
+[separate.mlx]
+no_deps = ["audio-separator==0.48.0"]
+
+[separate.cuda]
+no_deps = ["audio-separator==0.48.0"]

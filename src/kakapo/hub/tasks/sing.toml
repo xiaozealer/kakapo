@@ -1,0 +1,37 @@
+# The plugin recipe loader pins the operation to the model that supplies this task.
+group = "add"
+
+[[intent]]
+id = "sing-lyrics"
+needs = "none"
+title = {en = "Sing Lyrics…", zh = "演唱歌词…"}
+about = {en = "Generate a vocal from lyrics. The model supplies the melody and timing.", zh = "根据歌词生成人声，旋律和节奏由模型生成。"}
+
+[[intent.param]]
+name = "lyrics"
+label = {en = "Lyrics", zh = "歌词"}
+type = "longtext"
+required = true
+
+[[intent.param]]
+name = "lang"
+label = {en = "Language", zh = "语言"}
+type = "lang"
+required = true
+
+[[intent.param]]
+name = "voice"
+label = {en = "Singing voice", zh = "演唱声音"}
+type = "voice"
+required = true
+
+[[intent.param]]
+name = "start_s"
+label = {en = "Starts at (seconds)", zh = "开始时间（秒）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "speak/1"
+args = {text = "$lyrics", lang = "$lang", voice = {refs = ["$voice"]}, start_s = "$start_s"}
+what = {en = "Sing the lyrics in the chosen voice", zh = "用选中的声音演唱歌词"}

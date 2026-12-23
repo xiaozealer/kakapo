@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/design_voice_1.json",
+  "title": "design_voice/1",
+  "description": "A description of a voice and the words to say in; one take of a new voice saying them out, written to out. description is the voice only (who speaks: gender, age, pitch, timbre, pace); direction.style_text is how this take is said, which a worker whose model has one input for both joins to the description, and says so under lowering. One item is one take: for several, the host sends several items with other seeds. The same item with the same seed gives the same voice where the model allows, so a host can revise a description without re-rolling the voice. The worker makes the take and nothing more: it does not hear, score or choose takes (the host checks a take with transcribe/1, score_quality/1 and embed_speaker/1). Clips of the new voice in other words or moods are speak/1 in clone mode, from this take. A take that runs on far past its words is not written: the item fails with code failed and error.data.reason \"runaway\". CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "direction": {
+      "type": "object",
+      "description": "Every field optional.",
+      "properties": {
+        "style_text": {"type": "string", "description": "How this take is said, in words (\"calm, neutral delivery\"); never who the voice is."},
+        "x": {"type": "object", "additionalProperties": {"type": "object"}, "description": "A plugin's own controls, under its plugin id."}
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["key", "description", "text", "lang", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "The request key; echoed back."},
+        "description": {"type": "string", "minLength": 1, "description": "The voice, in words."},
+        "text": {"type": "string", "minLength": 1, "description": "What the take says."},
+        "lang": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$", "description": "BCP-47, of the text and the description."},
+        "seed": {"type": "integer", "minimum": 0},
+        "direction": {"$ref": "#/$defs/direction"},
+        "out": {"$ref": "#/$defs/path"}
+      }
+    },
+    "lowering": {
+      "type": "object",
+      "description": "What happened to each direction control, as in speak/1.",
+      "properties": {
+        "applied": {"type": "array", "items": {"type": "string"}},
+        "approximated": {"type": "object", "additionalProperties": {"type": "string"}},
+        "dropped": {"type": "array", "items": {"type": "string"}},
+        "native": {"type": "object"}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object", "description": "For a take that ran on past its words: {\"reason\": \"runaway\"}."}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "audio"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "audio": {"$ref": "#/$defs/audio"},
+        "lowering": {"$ref": "#/$defs/lowering"},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

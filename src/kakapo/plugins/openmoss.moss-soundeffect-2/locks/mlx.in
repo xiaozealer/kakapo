@@ -1,0 +1,11 @@
+# What the worker needs: MOSS-SoundEffect's MLX port at one commit (a GitHub archive: it is not on PyPI) and
+# soundfile. The port declares mlx, huggingface-hub, safetensors, numpy and transformers; it also imports mlx-lm (the
+# Qwen3 text encoder), ftfy and regex (the prompt cleaner) and tqdm without declaring them, so they are named here. No
+# PyTorch: the tokenizer is transformers' fast tokenizer alone.
+moss-sfx-mlx @ https://github.com/xocialize/moss-soundeffect-mlx/archive/4e8e3e36d4d9c991d16a3e65a4b7099d406b9ed8.zip
+mlx>=0.30
+mlx-lm>=0.20
+ftfy
+regex
+tqdm
+soundfile

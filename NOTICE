@@ -1,0 +1,113 @@
+Kakapo Studio
+Copyright 2026 Zile Xiao
+
+Kakapo Studio is licensed under the GNU Affero General Public License, version 3 only
+(AGPL-3.0-only, LICENSE). The plugin SDK, including its worker shim copies and shared
+manifest rules, is licensed under Apache-2.0 (sdk/LICENSE). The SDK starter code
+emitted by plugins new is also Apache-2.0. See docs/LICENSING-SCOPE.md for boundaries.
+The shared operation schemas, degree helper, generated Hub manifest templates and SDK
+examples identified in the license map also use Apache-2.0. Individual plugin manifests
+identify worker code licenses. The Director workers use AGPL-3.0-only. Third-party code retains
+its own terms. The web bundle carries dependency notices in studio/web/licenses.txt.
+IndexTTS is optional. Studio contains the host descriptor and setup instructions only.
+No IndexTTS worker implementation or model weights are included in this source tree or wheel.
+The optional speech CUDA pins derive from index-tts's uv.lock. Worker and model terms apply
+separately. See docs/OPTIONAL-WORKERS.md and https://github.com/index-tts/index-tts/blob/main/LICENSE.
+
+src/kakapo/plugins/dots.tts-edit/
+  MLX setup installs edit_instruction.py from studio-dots-ai/dots.tts (commit 4cf7d6b), Apache License 2.0.
+  src/kakapo/plugins/dots.tts-edit/dots_mlx/model.py follows the dots.tts.edit runtime (Apache License 2.0) and uses
+  sb1992/dots-tts-mlx (Apache License 2.0), installed separately.
+
+src/kakapo/plugins/funasr.paraformer-zh/paraformer_mlx.py
+  MLX versions of networks rewritten from their original code: Paraformer-zh and CT-Punc from FunASR (Alibaba DAMO
+  Academy, MIT License).
+
+src/kakapo/plugins/kimberleyjensen.mel-band-roformer/roformer_mlx.py
+  MLX versions of BS-RoFormer and Mel-Band RoFormer, rewritten from audio-separator (MIT License), after lucidrains'
+  BS-RoFormer and Mel-Band RoFormer (MIT License).
+
+MIT License
+
+Copyright (c) 2025 FunASR (https://github.com/modelscope/FunASR)
+Copyright (c) 2023 karaokenerds (https://github.com/nomadkaraoke/python-audio-separator)
+Copyright (c) 2023 Phil Wang (https://github.com/lucidrains/BS-RoFormer)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+src/kakapo/moss_audio.py
+  The local MLX implementation follows the architecture and processor of OpenMOSS-Team/MOSS-Audio
+  (reference revision 66326e6e0db34f036c86a76ba005efa4830c69dd). The model card for
+  OpenMOSS-Team/MOSS-Audio-4B-Instruct identifies the original model as Apache-2.0.
+  https://huggingface.co/OpenMOSS-Team/MOSS-Audio-4B-Instruct
+  The MLX adapter runs single-clip inference. No model weights or fine-tuned exports are bundled.
+
+src/kakapo/ebook.py
+  The lists of footnote markup, the note-marker heuristic and the Calibre conversion options are adapted from
+  ebook2audiobook (https://github.com/DrewThomasson/ebook2audiobook), Apache License 2.0.
+
+Model weights are separate downloads with their own terms. See docs/LICENCE_FACTS.md for
+the recorded terms and limitations of the models listed below.
+  IndexTTS 2.0 (optional external worker, bilibili Model Use License Agreement).
+  Fish Audio Drama 3 (Fish Audio Community License Agreement). Built with Fish Audio.
+  Breeze TTS 2 is licensed under the BreezeBlue Research and Non-Commercial License Agreement.
+  VoxCPM2 (OpenBMB), Qwen3-ASR and Qwen3-ForcedAligner (Alibaba Cloud), CAM++ (FunASR), and the Qwen3.5 models the
+  studio's own directors are tuned from: Apache License 2.0. CosyVoice3 (FunAudioLLM): Apache License 2.0 by its
+  model card.
+  Paraformer-zh (FunASR: Apache License 2.0 on Hugging Face; FunASR's own Model License in its repository).
+  dots.tts.edit (studio-dots-ai), Mel-Band RoFormer (Kimberley Jensen, MIT), UTMOS22.
+  MERaLiON-SER-v1 (A*STAR Institute for Infocomm Research, MERaLiON Public Licence).
+  Nemotron 3 Diarization (NVIDIA, OpenMDW-1.1).
+  ACE-Step 1.5 (MIT), music. MOSS-SoundEffect 2.0 (OpenMOSS, Apache License 2.0), sound effects.
+  Stable Audio 3 Small-SFX (Stability AI Community License; its text encoder under the Gemma Terms of Use). Powered by
+  Stability AI.
+  DeepFilterNet 3 (Hendrik Schröter, MIT License or Apache License 2.0, at your option).
+  The LLM you choose, and any model you add from Hugging Face (Models, Find a Model…): each under the licence its own
+  page states.
+
+Python packages that are installed into the studio's environments and are not under a permissive licence (none is
+copied into this repository): mobi (GPL-3.0, optional, Kindle books); praat-parselmouth (GPL-3.0-or-later); distance
+(GPL); pyphen (GPL-2.0+, LGPL-2.1+ or MPL-1.1); frozendict (LGPL-3.0); soxr (LGPL-2.1-or-later);
+NVIDIA's CUDA libraries (NVIDIA's own licence, with PyTorch on Linux).
+
+frontend/src/features/assistant/markdown/ and the compiled studio web bundle
+  AI Kakapo's Markdown renderer includes code copied and adapted from DeepSeek Harness
+  (https://github.com/deepseek-ai/deepseek-harness). The original notice follows.
+
+MIT License
+
+Copyright (c) 2026 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

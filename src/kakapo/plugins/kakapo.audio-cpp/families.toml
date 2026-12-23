@@ -1,0 +1,4961 @@
+# What each audio.cpp family does for the studio, by operation: written by scripts/hub_families_audiocpp.py from
+# audio.cpp's model specs (model_specs/*.json in its release) and its docs/model_licenses.md. Do not edit by hand.
+# A family's package is the build of it the studio downloads: `repo`, its `files` in it, `folder`, `path` (what the
+# program is given, inside the download), `session` (the session options that name its parts) and `ref`, what a
+# model of it is called (<repo>/<folder>, as on its page). [[<kind>.<family>.packages]] are its other packages, each
+# a model of the family too; one with `own_licence` is in another repository, which says its licence.
+# `specs` is where the runtime's own model specs are, in its weights entry `specs_in`: the studio reads each family's
+# safe tuning settings from them when asked (runtime/runtime_settings.py), so they are not copied here.
+runtime = "audio.cpp"
+version = "0.9.8"
+specs = "audio.cpp/model_specs"
+specs_in = "program"
+
+[speak.audio8_tts]
+name = "Audio8 TTS"
+ref = "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF"
+package = "audio8_tts_realistic_0_6b_q8_0"
+repo = "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF"
+files = ["audio8-tts-realistic-0.6b-q8_0.gguf"]
+path = "audio8-tts-realistic-0.6b-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["yue", "zh", "nl", "en", "fr", "de", "it", "ja", "ko", "pl", "es"]
+clone = true
+ref_text = true
+options = ["language", "seed", "reference_text"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Edge0/Audio8-TTS-Preview-0.6b"
+
+[[speak.audio8_tts.packages]]
+name = "Audio8 TTS Realistic 0.6B BF16"
+ref = "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF/audio8-tts-realistic-0.6b-bf16.gguf"
+package = "audio8_tts_realistic_0_6b_bf16"
+repo = "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF"
+files = ["audio8-tts-realistic-0.6b-bf16.gguf"]
+path = "audio8-tts-realistic-0.6b-bf16.gguf"
+precision = "bf16"
+
+[[speak.audio8_tts.packages]]
+name = "Audio8 TTS Preview 0.6B Q8_0"
+ref = "js-byte/Audio8-TTS-Preview-0.6b-GGUF"
+package = "audio8_tts_preview_0_6b_q8_0"
+repo = "js-byte/Audio8-TTS-Preview-0.6b-GGUF"
+files = ["audio8-tts-preview-0.6b-q8_0.gguf"]
+path = "audio8-tts-preview-0.6b-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.audio8_tts.packages]]
+name = "Audio8 TTS Realistic Air Q8_0 (Hansda)"
+ref = "Hansda/Audio8-TTS-Realistic-Air-GGUF/Audio8-TTS-Realistic-Air-Q8_0.gguf"
+package = "audio8_tts_realistic_air_q8_0"
+repo = "Hansda/Audio8-TTS-Realistic-Air-GGUF"
+files = ["Audio8-TTS-Realistic-Air-Q8_0.gguf"]
+path = "Audio8-TTS-Realistic-Air-Q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.audio8_tts.packages]]
+name = "Audio8 TTS Realistic Air Q6_K (Hansda)"
+ref = "Hansda/Audio8-TTS-Realistic-Air-GGUF/Audio8-TTS-Realistic-Air-Q6_K.gguf"
+package = "audio8_tts_realistic_air_q6_k"
+repo = "Hansda/Audio8-TTS-Realistic-Air-GGUF"
+files = ["Audio8-TTS-Realistic-Air-Q6_K.gguf"]
+path = "Audio8-TTS-Realistic-Air-Q6_K.gguf"
+precision = "q6_k"
+own_licence = true
+
+[[speak.audio8_tts.packages]]
+name = "Audio8 TTS Realistic Air Q4_K (Hansda)"
+ref = "Hansda/Audio8-TTS-Realistic-Air-GGUF/Audio8-TTS-Realistic-Air-Q4_K.gguf"
+package = "audio8_tts_realistic_air_q4_k"
+repo = "Hansda/Audio8-TTS-Realistic-Air-GGUF"
+files = ["Audio8-TTS-Realistic-Air-Q4_K.gguf"]
+path = "Audio8-TTS-Realistic-Air-Q4_K.gguf"
+precision = "q4_k"
+own_licence = true
+
+[speak.auk]
+name = "AuK"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF"
+package = "auk_base_f32"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-base-f32.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-base-f32.gguf", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "f32"
+task = "clon"
+clone = true
+instruct = true
+options = ["duration_sec", "seed", "instruct"]
+status = "experimental"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/tencent/AuK"
+
+[[speak.auk.packages]]
+name = "AuK Base F16"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF/auk-base-f16.gguf"
+package = "auk_base_f16"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-base-f16.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-base-f16.gguf", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "f16"
+
+[[speak.auk.packages]]
+name = "AuK Base Q8_0"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF/auk-base-q8_0.gguf"
+package = "auk_base_q8_0"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-base-q8_0.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-base-q8_0.gguf", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "q8_0"
+
+[[speak.auk.packages]]
+name = "AuK-Flash F32"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF/auk-flash-f32.gguf"
+package = "auk_flash_f32"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-flash-f32.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-flash-f32.gguf", "auk.variant" = "flash", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "f32"
+
+[[speak.auk.packages]]
+name = "AuK-Flash F16"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF/auk-flash-f16.gguf"
+package = "auk_flash_f16"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-flash-f16.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-flash-f16.gguf", "auk.variant" = "flash", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "f16"
+
+[[speak.auk.packages]]
+name = "AuK-Flash Q8_0"
+ref = "audio-cpp/AuK-Base-and-Flash-GGUF/auk-flash-q8_0.gguf"
+package = "auk_flash_q8_0"
+repo = "audio-cpp/AuK-Base-and-Flash-GGUF"
+files = ["config/auk-base.yaml", "config/auk-flash.yaml", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "auk-flash-q8_0.gguf", "qwen2.5-omni-3b-bf16.gguf", "auk-vae-f32.gguf"]
+session = {"auk.model_gguf" = "auk-flash-q8_0.gguf", "auk.variant" = "flash", "auk.qwen_gguf" = "qwen2.5-omni-3b-bf16.gguf", "auk.vae_gguf" = "auk-vae-f32.gguf"}
+precision = "q8_0"
+
+[speak.breeze_tts]
+name = "BreezeTTS 2"
+ref = "audio-cpp/audio.cpp-gguf/Breeze-TTS-2-GGUF"
+package = "breeze_tts_2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Breeze-TTS-2-GGUF/breeze-tts-2-q8_0.gguf"]
+folder = "Breeze-TTS-2-GGUF"
+path = "Breeze-TTS-2-GGUF/breeze-tts-2-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en"]
+clone = true
+ref_text = true
+instruct = true
+options = ["seed", "instruct", "reference_text"]
+status = "supported"
+licence = "BreezeBlue Research and Non-Commercial License"
+commercial = "no"
+upstream = "https://huggingface.co/BreezeBlue/Breeze-TTS-2"
+
+[[speak.breeze_tts.packages]]
+name = "BreezeTTS 2 Q4_0"
+ref = "audio-cpp/audio.cpp-gguf/Breeze-TTS-2-GGUF/breeze-tts-2-q4_0.gguf"
+package = "breeze_tts_2_q4_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Breeze-TTS-2-GGUF/breeze-tts-2-q4_0.gguf"]
+folder = "Breeze-TTS-2-GGUF"
+path = "Breeze-TTS-2-GGUF/breeze-tts-2-q4_0.gguf"
+precision = "q4_0"
+
+[[speak.breeze_tts.packages]]
+name = "BreezeTTS 2 BF16"
+ref = "audio-cpp/audio.cpp-gguf/Breeze-TTS-2-GGUF/breeze-tts-2-bf16.gguf"
+package = "breeze_tts_2_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Breeze-TTS-2-GGUF/breeze-tts-2-bf16.gguf"]
+folder = "Breeze-TTS-2-GGUF"
+path = "Breeze-TTS-2-GGUF/breeze-tts-2-bf16.gguf"
+precision = "bf16"
+
+[speak.chatterbox]
+name = "Chatterbox"
+ref = "audio-cpp/audio.cpp-gguf/Chatterbox-GGUF"
+package = "chatterbox_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Chatterbox-GGUF/chatterbox-q8_0.gguf"]
+folder = "Chatterbox-GGUF"
+path = "Chatterbox-GGUF/chatterbox-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ar", "da", "de", "el", "en", "es", "fi", "fr", "hi", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "sv", "sw", "tr", "zh"]
+clone = true
+options = ["seed"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ResembleAI/chatterbox"
+
+[[speak.chatterbox.packages]]
+name = "Chatterbox F16"
+ref = "audio-cpp/audio.cpp-gguf/Chatterbox-GGUF/chatterbox-f16.gguf"
+package = "chatterbox_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Chatterbox-GGUF/chatterbox-f16.gguf"]
+folder = "Chatterbox-GGUF"
+path = "Chatterbox-GGUF/chatterbox-f16.gguf"
+precision = "f16"
+
+[speak.chatterbox_turbo]
+name = "Chatterbox Turbo"
+ref = "audio-cpp/audio.cpp-gguf/Chatterbox-Turbo-GGUF"
+package = "chatterbox_turbo_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Chatterbox-Turbo-GGUF/chatterbox-turbo-q8_0.gguf"]
+folder = "Chatterbox-Turbo-GGUF"
+path = "Chatterbox-Turbo-GGUF/chatterbox-turbo-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en"]
+clone = false
+options = ["seed"]
+status = "testing"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ResembleAI/chatterbox-turbo"
+
+[[speak.chatterbox_turbo.packages]]
+name = "Chatterbox Turbo F16"
+ref = "audio-cpp/audio.cpp-gguf/Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf"
+package = "chatterbox_turbo_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf"]
+folder = "Chatterbox-Turbo-GGUF"
+path = "Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf"
+precision = "f16"
+
+[speak.confucius4_tts]
+name = "Confucius4-TTS"
+ref = "audio-cpp/audio.cpp-gguf/Confucius4-TTS-GGUF"
+package = "confucius4_tts_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Confucius4-TTS-GGUF/confucius4-tts-orig.gguf"]
+folder = "Confucius4-TTS-GGUF"
+path = "Confucius4-TTS-GGUF/confucius4-tts-orig.gguf"
+precision = "orig"
+task = "clon"
+langs = ["zh", "en", "ja", "ko", "de", "fr", "es", "id", "it", "th", "pt", "ru", "ms", "vi"]
+clone = true
+options = ["language", "seed"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/netease-youdao/Confucius4-TTS"
+
+[speak.cosyvoice3]
+name = "CosyVoice3"
+ref = "audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF"
+package = "cosyvoice3_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"]
+folder = "CosyVoice3-GGUF"
+path = "CosyVoice3-GGUF/cosyvoice3-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en", "ja", "ko", "de", "es", "fr", "it", "ru", "yue"]
+clone = true
+ref_text = true
+instruct = true
+speed = true
+options = ["seed", "speed", "instruct", "reference_text"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
+
+[[speak.cosyvoice3.packages]]
+name = "CosyVoice3 F32"
+ref = "audio-cpp/audio.cpp-gguf/CosyVoice3-GGUF/cosyvoice3-f32.gguf"
+package = "cosyvoice3_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["CosyVoice3-GGUF/cosyvoice3-f32.gguf"]
+folder = "CosyVoice3-GGUF"
+path = "CosyVoice3-GGUF/cosyvoice3-f32.gguf"
+precision = "f32"
+
+[speak.dots_tts]
+name = "DotTTS"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-SOAR-GGUF"
+package = "dots_tts_soar_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf"]
+folder = "DotTTS-SOAR-GGUF"
+path = "DotTTS-SOAR-GGUF/dots-tts-soar-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/dots-studio/dots.tts-soar"
+
+[[speak.dots_tts.packages]]
+name = "DotTTS SOAR BF16"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf"
+package = "dots_tts_soar_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf"]
+folder = "DotTTS-SOAR-GGUF"
+path = "DotTTS-SOAR-GGUF/dots-tts-soar-bf16.gguf"
+precision = "bf16"
+
+[[speak.dots_tts.packages]]
+name = "DotTTS MeanFlow Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-MF-GGUF/dots-tts-mf-q8_0.gguf"
+package = "dots_tts_mf_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-MF-GGUF/dots-tts-mf-q8_0.gguf"]
+folder = "DotTTS-MF-GGUF"
+path = "DotTTS-MF-GGUF/dots-tts-mf-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.dots_tts.packages]]
+name = "DotTTS MeanFlow BF16"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-MF-GGUF/dots-tts-mf-bf16.gguf"
+package = "dots_tts_mf_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-MF-GGUF/dots-tts-mf-bf16.gguf"]
+folder = "DotTTS-MF-GGUF"
+path = "DotTTS-MF-GGUF/dots-tts-mf-bf16.gguf"
+precision = "bf16"
+
+[[speak.dots_tts.packages]]
+name = "DotTTS Edit Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-Edit-GGUF/dots-tts-edit-q8_0.gguf"
+package = "dots_tts_edit_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-Edit-GGUF/dots-tts-edit-q8_0.gguf"]
+folder = "DotTTS-Edit-GGUF"
+path = "DotTTS-Edit-GGUF/dots-tts-edit-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.dots_tts.packages]]
+name = "DotTTS Edit BF16"
+ref = "audio-cpp/audio.cpp-gguf/DotTTS-Edit-GGUF/dots-tts-edit-bf16.gguf"
+package = "dots_tts_edit_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DotTTS-Edit-GGUF/dots-tts-edit-bf16.gguf"]
+folder = "DotTTS-Edit-GGUF"
+path = "DotTTS-Edit-GGUF/dots-tts-edit-bf16.gguf"
+precision = "bf16"
+
+[speak.dramabox]
+name = "DramaBox"
+ref = "audio-cpp/audio.cpp-gguf/DramaBox-GGUF"
+package = "dramabox_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["DramaBox-GGUF/dramabox-q8_0.gguf"]
+folder = "DramaBox-GGUF"
+path = "DramaBox-GGUF/dramabox-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en"]
+clone = true
+instruct = true
+options = ["duration_sec", "seed", "negative_prompt"]
+status = "experimental"
+licence = "LTX-2 Community License"
+commercial = "conditional"
+upstream = "https://huggingface.co/ResembleAI/Dramabox"
+
+[speak.echo_tts]
+name = "Echo-TTS"
+ref = "dignome/Echo-TTS"
+package = "echo_tts_q8_0"
+repo = "dignome/Echo-TTS"
+files = ["echo-tts-q8_0.gguf"]
+path = "echo-tts-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en"]
+clone = true
+options = ["seed"]
+status = "experimental"
+licence = "CC-BY-NC-SA-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/jordand/echo-tts-base"
+
+[[speak.echo_tts.packages]]
+name = "Echo-TTS F16"
+ref = "dignome/Echo-TTS/echo-tts-f16.gguf"
+package = "echo_tts_f16"
+repo = "dignome/Echo-TTS"
+files = ["echo-tts-f16.gguf"]
+path = "echo-tts-f16.gguf"
+precision = "f16"
+
+[speak.f5_tts]
+name = "F5-TTS"
+ref = "trklou/audio.cpp/habibi-unified"
+package = "habibi_unified"
+repo = "trklou/audio.cpp"
+files = ["habibi-unified/habibi-unified-orig.gguf", "habibi-unified/vocab.txt"]
+folder = "habibi-unified"
+path = "habibi-unified/habibi-unified-orig.gguf"
+precision = "orig"
+task = "clon"
+langs = ["en", "ar"]
+clone = true
+ref_text = true
+speed = true
+options = ["seed", "speed", "reference_text"]
+status = "community"
+licence = "CC-BY-NC-4.0 (F5-TTS); CC-BY-NC-SA-4.0 (Habibi-TTS)"
+commercial = "no"
+upstream = "https://huggingface.co/SWivid/F5-TTS"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS ALG specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-alg"
+package = "habibi_alg"
+repo = "trklou/audio.cpp"
+files = ["habibi-alg/habibi-alg-orig.gguf", "habibi-alg/vocab.txt"]
+folder = "habibi-alg"
+path = "habibi-alg/habibi-alg-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS EGY specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-egy"
+package = "habibi_egy"
+repo = "trklou/audio.cpp"
+files = ["habibi-egy/habibi-egy-orig.gguf", "habibi-egy/vocab.txt"]
+folder = "habibi-egy"
+path = "habibi-egy/habibi-egy-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS IRQ specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-irq"
+package = "habibi_irq"
+repo = "trklou/audio.cpp"
+files = ["habibi-irq/habibi-irq-orig.gguf", "habibi-irq/vocab.txt"]
+folder = "habibi-irq"
+path = "habibi-irq/habibi-irq-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS MAR specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-mar"
+package = "habibi_mar"
+repo = "trklou/audio.cpp"
+files = ["habibi-mar/habibi-mar-orig.gguf", "habibi-mar/vocab.txt"]
+folder = "habibi-mar"
+path = "habibi-mar/habibi-mar-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS MSA specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-msa"
+package = "habibi_msa"
+repo = "trklou/audio.cpp"
+files = ["habibi-msa/habibi-msa-orig.gguf", "habibi-msa/vocab.txt"]
+folder = "habibi-msa"
+path = "habibi-msa/habibi-msa-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS SAU specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-sau"
+package = "habibi_sau"
+repo = "trklou/audio.cpp"
+files = ["habibi-sau/habibi-sau-orig.gguf", "habibi-sau/vocab.txt"]
+folder = "habibi-sau"
+path = "habibi-sau/habibi-sau-orig.gguf"
+precision = "orig"
+
+[[speak.f5_tts.packages]]
+name = "Habibi-TTS UAE specialized checkpoint (GGUF)"
+ref = "trklou/audio.cpp/habibi-uae"
+package = "habibi_uae"
+repo = "trklou/audio.cpp"
+files = ["habibi-uae/habibi-uae-orig.gguf", "habibi-uae/vocab.txt"]
+folder = "habibi-uae"
+path = "habibi-uae/habibi-uae-orig.gguf"
+precision = "orig"
+
+[speak.firered_audio]
+name = "FireRedAudio"
+ref = "audio-cpp/audio.cpp-gguf/FireRedAudio-GGUF"
+package = "firered_audio_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedAudio-GGUF/firered-audio-q8_0.gguf"]
+folder = "FireRedAudio-GGUF"
+path = "FireRedAudio-GGUF/firered-audio-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en"]
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FireRedTeam/FireRedAudio"
+
+[[speak.firered_audio.packages]]
+name = "FireRedAudio Orig"
+ref = "audio-cpp/audio.cpp-gguf/FireRedAudio-GGUF/firered-audio-orig.gguf"
+package = "firered_audio_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedAudio-GGUF/firered-audio-orig.gguf"]
+folder = "FireRedAudio-GGUF"
+path = "FireRedAudio-GGUF/firered-audio-orig.gguf"
+precision = "orig"
+
+[speak.fireredtts3]
+name = "FireRedTTS3"
+ref = "audio-cpp/audio.cpp-gguf/FireRedTTS3-Instruct-GGUF"
+package = "fireredtts3_instruct_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedTTS3-Instruct-GGUF/fireredtts3-instruct-q8_0.gguf"]
+folder = "FireRedTTS3-Instruct-GGUF"
+path = "FireRedTTS3-Instruct-GGUF/fireredtts3-instruct-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh"]
+lang_codes = {zh = "ZH_Anhui"}
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FireRedTeam/FireRedTTS3"
+
+[[speak.fireredtts3.packages]]
+name = "FireRedTTS3 Instruct Orig"
+ref = "audio-cpp/audio.cpp-gguf/FireRedTTS3-Instruct-GGUF/fireredtts3-instruct-orig.gguf"
+package = "fireredtts3_instruct_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedTTS3-Instruct-GGUF/fireredtts3-instruct-orig.gguf"]
+folder = "FireRedTTS3-Instruct-GGUF"
+path = "FireRedTTS3-Instruct-GGUF/fireredtts3-instruct-orig.gguf"
+precision = "orig"
+
+[[speak.fireredtts3.packages]]
+name = "FireRedTTS3 Base Orig"
+ref = "audio-cpp/audio.cpp-gguf/FireRedTTS3-Base-GGUF/fireredtts3-base-orig.gguf"
+package = "fireredtts3_base_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedTTS3-Base-GGUF/fireredtts3-base-orig.gguf"]
+folder = "FireRedTTS3-Base-GGUF"
+path = "FireRedTTS3-Base-GGUF/fireredtts3-base-orig.gguf"
+precision = "orig"
+
+[[speak.fireredtts3.packages]]
+name = "FireRedTTS3 Base Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/FireRedTTS3-Base-GGUF/fireredtts3-base-q8_0.gguf"
+package = "fireredtts3_base_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedTTS3-Base-GGUF/fireredtts3-base-q8_0.gguf"]
+folder = "FireRedTTS3-Base-GGUF"
+path = "FireRedTTS3-Base-GGUF/fireredtts3-base-q8_0.gguf"
+precision = "q8_0"
+
+[speak.fish_audio]
+name = "Fish Audio S2 Pro"
+ref = "audio-cpp/audio.cpp-gguf/Fish-Audio-S2-Pro-GGUF"
+package = "fish_audio_s2_pro_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Fish-Audio-S2-Pro-GGUF/fish-audio-s2-pro-q8_0.gguf"]
+folder = "Fish-Audio-S2-Pro-GGUF"
+path = "Fish-Audio-S2-Pro-GGUF/fish-audio-s2-pro-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "supported"
+licence = "Fish Audio Research License"
+commercial = "no"
+upstream = "https://huggingface.co/fishaudio/s2-pro"
+
+[[speak.fish_audio.packages]]
+name = "Fish Audio S2 Pro BF16"
+ref = "audio-cpp/audio.cpp-gguf/Fish-Audio-S2-Pro-GGUF/fish-audio-s2-pro-bf16.gguf"
+package = "fish_audio_s2_pro_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Fish-Audio-S2-Pro-GGUF/fish-audio-s2-pro-bf16.gguf"]
+folder = "Fish-Audio-S2-Pro-GGUF"
+path = "Fish-Audio-S2-Pro-GGUF/fish-audio-s2-pro-bf16.gguf"
+precision = "bf16"
+
+[speak.fish_drama3]
+name = "Fish Audio Drama 3"
+ref = "Jmica/Drama-3-GGUF"
+package = "fish_drama3_q4_experts_q8_backbone"
+repo = "Jmica/Drama-3-GGUF"
+files = ["drama-3-backbone-8bit-experts-Q4_K_S.gguf"]
+path = "drama-3-backbone-8bit-experts-Q4_K_S.gguf"
+precision = "q4_k"
+task = "clon"
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "experimental"
+licence = "Fish Audio Community License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/fishaudio/drama-3"
+
+[[speak.fish_drama3.packages]]
+name = "Drama 3 Q3_K experts / Q8_0 backbone"
+ref = "Jmica/Drama-3-GGUF/drama-3-backbone-8bit-experts-Q3_K_S.gguf"
+package = "fish_drama3_q3_experts_q8_backbone"
+repo = "Jmica/Drama-3-GGUF"
+files = ["drama-3-backbone-8bit-experts-Q3_K_S.gguf"]
+path = "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
+precision = "q3_k_s"
+
+[[speak.fish_drama3.packages]]
+name = "Drama 3 Q2_K experts / Q8_0 backbone"
+ref = "Jmica/Drama-3-GGUF/drama-3-backbone-8bit-experts-Q2_K.gguf"
+package = "fish_drama3_q2_experts_q8_backbone"
+repo = "Jmica/Drama-3-GGUF"
+files = ["drama-3-backbone-8bit-experts-Q2_K.gguf"]
+path = "drama-3-backbone-8bit-experts-Q2_K.gguf"
+precision = "q2_k"
+
+[[speak.fish_drama3.packages]]
+name = "Drama 3 Q4_K experts / Q4_K backbone"
+ref = "Jmica/Drama-3-GGUF/drama-3-backbone-4bit-experts-Q4_K_S.gguf"
+package = "fish_drama3_q4_backbone"
+repo = "Jmica/Drama-3-GGUF"
+files = ["drama-3-backbone-4bit-experts-Q4_K_S.gguf"]
+path = "drama-3-backbone-4bit-experts-Q4_K_S.gguf"
+precision = "q4_k"
+
+[[speak.fish_drama3.packages]]
+name = "Drama3-small IQ3_XXS"
+ref = "pentacoxian-dev/drama3-small-GGUF"
+package = "fish_drama3_small_iq3_xxs"
+repo = "pentacoxian-dev/drama3-small-GGUF"
+files = ["drama3-small-IQ3_XXS.gguf"]
+path = "drama3-small-IQ3_XXS.gguf"
+precision = "iq3_xxs"
+own_licence = true
+
+[speak.gigaedge_tts]
+name = "GigaEdge TTS"
+ref = "amx-community/GigaEdge-TTS-GGUF"
+package = "gigaedge_tts_f32"
+repo = "amx-community/GigaEdge-TTS-GGUF"
+files = ["gigaedge-tts-f32.gguf"]
+path = "gigaedge-tts-f32.gguf"
+precision = "f32"
+task = "tts"
+langs = ["ru"]
+clone = false
+speed = true
+voices = ["voice_1", "voice_2"]
+default_voice = "voice_1"
+options = ["seed", "speed", "voice_id"]
+status = "community"
+licence = "MIT (voice models, text data, code); first BERT layer from ai-forever/ruBert-base: Apache-2.0; stress and homograph models from RUAccent and Silero Stress: MIT; english.dict from CMUdict: BSD-style"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaEdge-Models/tree/main/tts"
+
+[[speak.gigaedge_tts.packages]]
+name = "GigaEdge TTS F16"
+ref = "amx-community/GigaEdge-TTS-GGUF/gigaedge-tts-f16.gguf"
+package = "gigaedge_tts_f16"
+repo = "amx-community/GigaEdge-TTS-GGUF"
+files = ["gigaedge-tts-f16.gguf"]
+path = "gigaedge-tts-f16.gguf"
+precision = "f16"
+
+[speak.glm_tts]
+name = "GLM-TTS"
+ref = "mirek190/audio.cpp/Text to audio (TTS)/GLM-TTS_Q8.gguf"
+package = "glm_tts_q8_0"
+repo = "mirek190/audio.cpp"
+files = ["Text to audio (TTS)/GLM-TTS_Q8.gguf"]
+folder = "Text to audio (TTS)"
+path = "Text to audio (TTS)/GLM-TTS_Q8.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "community"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/zai-org/GLM-TTS"
+
+[speak.gradium_phonon]
+name = "Gradium Phonon"
+ref = "gradium/phonon-31m-en-audiocpp"
+package = "gradium_phonon_31m_en_q8_0"
+repo = "gradium/phonon-31m-en-audiocpp"
+files = ["phonon-31m-en-q8_0.gguf", "default-voice.safetensors"]
+path = "phonon-31m-en-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "fr", "de", "es", "pt"]
+clone = false
+voices = ["default"]
+default_voice = "default"
+options = ["seed"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/gradium/phonon-31m-en"
+
+[[speak.gradium_phonon.packages]]
+name = "Phonon 40m French Q8_0 (Noncommercial)"
+ref = "audio-cpp/audio.cpp-gguf/Gradium-Phonon-GGUF/40m-fr"
+package = "gradium_phonon_40m_fr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Gradium-Phonon-GGUF/40m-fr/phonon-40m-fr-q8_0.gguf", "Gradium-Phonon-GGUF/40m-fr/default-voice.safetensors", "Gradium-Phonon-GGUF/40m-fr/README.md", "Gradium-Phonon-GGUF/40m-fr/LICENSE", "Gradium-Phonon-GGUF/40m-fr/UPSTREAM.md"]
+folder = "Gradium-Phonon-GGUF/40m-fr"
+path = "Gradium-Phonon-GGUF/40m-fr/phonon-40m-fr-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.gradium_phonon.packages]]
+name = "Phonon 40m Multilingual Q8_0 (Noncommercial)"
+ref = "audio-cpp/audio.cpp-gguf/Gradium-Phonon-GGUF/40m-multilingual"
+package = "gradium_phonon_40m_multilingual_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Gradium-Phonon-GGUF/40m-multilingual/phonon-40m-multilingual-q8_0.gguf", "Gradium-Phonon-GGUF/40m-multilingual/default-voice.safetensors", "Gradium-Phonon-GGUF/40m-multilingual/README.md", "Gradium-Phonon-GGUF/40m-multilingual/LICENSE", "Gradium-Phonon-GGUF/40m-multilingual/UPSTREAM.md"]
+folder = "Gradium-Phonon-GGUF/40m-multilingual"
+path = "Gradium-Phonon-GGUF/40m-multilingual/phonon-40m-multilingual-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[speak.higgs_audio_tts]
+name = "Higgs Audio v3 TTS"
+ref = "audio-cpp/audio.cpp-gguf/Higgs-Audio-v3-TTS-4B-GGUF"
+package = "higgs_audio_tts_4b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-q8_0.gguf"]
+folder = "Higgs-Audio-v3-TTS-4B-GGUF"
+path = "Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "supported"
+licence = "Boson Higgs TTS 3 Research and Non-Commercial License"
+commercial = "no"
+upstream = "https://huggingface.co/bosonai/higgs-tts-3-4b"
+
+[[speak.higgs_audio_tts.packages]]
+name = "Higgs Audio v3 TTS 4B BF16"
+ref = "audio-cpp/audio.cpp-gguf/Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-bf16.gguf"
+package = "higgs_audio_tts_4b_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-bf16.gguf"]
+folder = "Higgs-Audio-v3-TTS-4B-GGUF"
+path = "Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-bf16.gguf"
+precision = "bf16"
+
+[speak.inflect_v2]
+name = "Inflect Micro v2"
+ref = "audio-cpp/audio.cpp-gguf/Inflect-Micro-v2-GGUF"
+package = "inflect_micro_v2_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Inflect-Micro-v2-GGUF/inflect-micro-v2-orig.gguf"]
+folder = "Inflect-Micro-v2-GGUF"
+path = "Inflect-Micro-v2-GGUF/inflect-micro-v2-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en"]
+clone = false
+speed = true
+options = ["seed", "speed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/owensong/Inflect-Micro-v2"
+
+[speak.irodori_tts]
+name = "Irodori-TTS"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF"
+package = "irodori_tts_v4_small_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf"]
+folder = "Irodori-TTS-v4-Small-GGUF"
+path = "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ja"]
+clone = true
+instruct = true
+options = ["duration_sec", "language", "seed", "instruct"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/Aratako/Irodori-TTS-500M-v3"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS v4.1 Anime Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-anime-q8_0.gguf"
+package = "irodori_tts_v4_1_anime_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-anime-q8_0.gguf"]
+folder = "Irodori-TTS-v4-Small-GGUF"
+path = "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-anime-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS v4.1 Small F16"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-f16.gguf"
+package = "irodori_tts_v4_small_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-f16.gguf"]
+folder = "Irodori-TTS-v4-Small-GGUF"
+path = "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4-small-f16.gguf"
+precision = "f16"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS 600M v3 VoiceDesign Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-q8_0.gguf"
+package = "irodori_tts_600m_v3_voicedesign_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-q8_0.gguf"]
+folder = "Irodori-TTS-600M-v3-VoiceDesign-GGUF"
+path = "Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS 600M v3 VoiceDesign F16"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-f16.gguf"
+package = "irodori_tts_600m_v3_voicedesign_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-f16.gguf"]
+folder = "Irodori-TTS-600M-v3-VoiceDesign-GGUF"
+path = "Irodori-TTS-600M-v3-VoiceDesign-GGUF/irodori-tts-600m-v3-voicedesign-f16.gguf"
+precision = "f16"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS 500M v3 Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-q8_0.gguf"
+package = "irodori_tts_500m_v3_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-q8_0.gguf"]
+folder = "Irodori-TTS-500M-v3-GGUF"
+path = "Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS v4.1 Small MeanFlow Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-q8_0.gguf"
+package = "irodori_tts_v4_1_small_mf_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-q8_0.gguf"]
+folder = "Irodori-TTS-v4-Small-GGUF"
+path = "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS v4.1 Small MeanFlow F16"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-f16.gguf"
+package = "irodori_tts_v4_1_small_mf_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-f16.gguf"]
+folder = "Irodori-TTS-v4-Small-GGUF"
+path = "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-f16.gguf"
+precision = "f16"
+
+[[speak.irodori_tts.packages]]
+name = "Irodori-TTS 500M v3 F16"
+ref = "audio-cpp/audio.cpp-gguf/Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-f16.gguf"
+package = "irodori_tts_500m_v3_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-f16.gguf"]
+folder = "Irodori-TTS-500M-v3-GGUF"
+path = "Irodori-TTS-500M-v3-GGUF/irodori-tts-500m-v3-f16.gguf"
+precision = "f16"
+
+[speak.kale_tts]
+name = "kale-tts-1"
+ref = "audio-cpp/audio.cpp-gguf/kale-tts-1-GGUF"
+package = "kale_tts_1_nano_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["kale-tts-1-GGUF/kale-tts-1-nano-f32.gguf"]
+folder = "kale-tts-1-GGUF"
+path = "kale-tts-1-GGUF/kale-tts-1-nano-f32.gguf"
+precision = "f32"
+task = "tts"
+langs = ["en"]
+lang_codes = {en = "en-us"}
+clone = false
+speed = true
+voices = ["kenzie", "simone", "amy", "frankie", "darlene", "owen", "toby", "jack", "earl", "magnus"]
+default_voice = "kenzie"
+options = ["seed", "speed", "voice_id"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/KaleComputer/kale-tts-1-nano"
+
+[[speak.kale_tts.packages]]
+name = "kale-tts-1-tiny F32"
+ref = "audio-cpp/audio.cpp-gguf/kale-tts-1-GGUF/kale-tts-1-tiny-f32.gguf"
+package = "kale_tts_1_tiny_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["kale-tts-1-GGUF/kale-tts-1-tiny-f32.gguf"]
+folder = "kale-tts-1-GGUF"
+path = "kale-tts-1-GGUF/kale-tts-1-tiny-f32.gguf"
+precision = "f32"
+
+[speak.kitten_tts]
+name = "KittenTTS"
+ref = "audio-cpp/audio.cpp-gguf/KittenTTS-GGUF"
+package = "kitten_tts_mini_0_8_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KittenTTS-GGUF/kitten-tts-mini-0.8-orig.gguf"]
+folder = "KittenTTS-GGUF"
+path = "KittenTTS-GGUF/kitten-tts-mini-0.8-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en", "de", "es", "it", "pt", "ru", "hi", "fr", "da", "fi", "ja", "ko", "nl", "sv", "sw", "tr"]
+clone = false
+speed = true
+voices = ["Bella", "Jasper", "Luna", "Bruno", "Rosie", "Hugo", "Kiki", "Leo"]
+default_voice = "Bella"
+options = ["language", "seed", "speed", "voice_id"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/KittenML/kitten-tts-mini-0.8"
+
+[[speak.kitten_tts.packages]]
+name = "KittenTTS 2 Mini F32"
+ref = "audio-cpp/audio.cpp-gguf/KittenTTS-GGUF/kitten-tts-2-mini-f32.gguf"
+package = "kitten_tts_2_mini_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KittenTTS-GGUF/kitten-tts-2-mini-f32.gguf"]
+folder = "KittenTTS-GGUF"
+path = "KittenTTS-GGUF/kitten-tts-2-mini-f32.gguf"
+precision = "f32"
+
+[speak.kitten_tts2]
+name = "Kitten TTS 2"
+ref = "audio-cpp/audio.cpp-gguf/KittenTTS2-GGUF"
+package = "kitten_tts2_20261021_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KittenTTS2-GGUF/kitten-tts2-20261021-q8_0.gguf"]
+folder = "KittenTTS2-GGUF"
+path = "KittenTTS2-GGUF/kitten-tts2-20261021-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "ar", "zh", "fr", "de", "hi", "it", "pt", "ru", "es", "nl", "id", "ja", "ko", "pl", "tr"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text", "voice_id"]
+status = "experimental"
+licence = "Stellon Labs Community License"
+commercial = "conditional"
+upstream = "https://huggingface.co/KittenML/kitten-tts-2"
+
+[[speak.kitten_tts2.packages]]
+name = "Kitten TTS 2 BF16 (Previous Checkpoint)"
+ref = "dignome/kitten_tts2/kitten-tts2-bf16-multilingual.gguf"
+package = "kitten_tts2_bf16"
+repo = "dignome/kitten_tts2"
+files = ["kitten-tts2-bf16-multilingual.gguf", "LICENSE", "NOTICE", "native/LICENSE", "speaker/LICENSE", "SHA256SUMS"]
+path = "kitten-tts2-bf16-multilingual.gguf"
+precision = "bf16"
+own_licence = true
+
+[[speak.kitten_tts2.packages]]
+name = "Kitten TTS 2 Q8 (Previous Checkpoint)"
+ref = "dignome/kitten_tts2/kitten-tts2-q8-v2-multilingual.gguf"
+package = "kitten_tts2_q8_v2"
+repo = "dignome/kitten_tts2"
+files = ["kitten-tts2-q8-v2-multilingual.gguf", "LICENSE", "NOTICE", "native/LICENSE", "speaker/LICENSE", "SHA256SUMS"]
+path = "kitten-tts2-q8-v2-multilingual.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.kitten_tts2.packages]]
+name = "Kitten TTS 2 Hybrid Q4 (Previous Checkpoint, Experimental)"
+ref = "dignome/kitten_tts2/kitten-tts2-q4-multilingual.gguf"
+package = "kitten_tts2_q4"
+repo = "dignome/kitten_tts2"
+files = ["kitten-tts2-q4-multilingual.gguf", "LICENSE", "NOTICE", "native/LICENSE", "speaker/LICENSE", "SHA256SUMS"]
+path = "kitten-tts2-q4-multilingual.gguf"
+precision = "q4_0"
+own_licence = true
+
+[[speak.kitten_tts2.packages]]
+name = "Kitten TTS 2 2026-10-21 Q4 (BF16 Embedding)"
+ref = "audio-cpp/audio.cpp-gguf/KittenTTS2-GGUF/kitten-tts2-20261021-q4_0.gguf"
+package = "kitten_tts2_20261021_q4_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KittenTTS2-GGUF/kitten-tts2-20261021-q4_0.gguf"]
+folder = "KittenTTS2-GGUF"
+path = "KittenTTS2-GGUF/kitten-tts2-20261021-q4_0.gguf"
+precision = "q4_0"
+
+[speak.kokoro_tts]
+name = "Kokoro 82M"
+ref = "audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF"
+package = "kokoro_82m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+folder = "Kokoro-82M-GGUF"
+path = "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "es", "fr", "hi", "it", "ja", "pt", "zh"]
+lang_codes = {en = "en-us", fr = "fr-fr", pt = "pt-br"}
+clone = false
+speed = true
+voices = ["af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky", "am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa", "bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george", "bm_lewis", "ef_dora", "em_alex", "em_santa", "ff_siwis", "hf_alpha", "hf_beta", "hm_omega", "hm_psi", "if_sara", "im_nicola", "jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo", "pf_dora", "pm_alex", "pm_santa", "zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang"]
+default_voice = "af_heart"
+voice_langs = {a = "en", b = "en", e = "es", f = "fr", h = "hi", i = "it", j = "ja", p = "pt", z = "zh"}
+voice_genders = {f = "female", m = "male"}
+voice_accents = {a = "American", b = "British"}
+options = ["language", "seed", "speed", "voice_id"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/hexgrad/Kokoro-82M"
+
+[[speak.kokoro_tts.packages]]
+name = "Kokoro 82M BF16"
+ref = "audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF/kokoro-82m-bf16.gguf"
+package = "kokoro_82m_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Kokoro-82M-GGUF/kokoro-82m-bf16.gguf"]
+folder = "Kokoro-82M-GGUF"
+path = "Kokoro-82M-GGUF/kokoro-82m-bf16.gguf"
+precision = "bf16"
+
+[speak.kugelaudio]
+name = "KugelAudio-0-Open"
+ref = "audio-cpp/audio.cpp-gguf/KugelAudio-0-Open-GGUF"
+package = "kugelaudio_0_open_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KugelAudio-0-Open-GGUF/kugelaudio-0-open-q8_0.gguf"]
+folder = "KugelAudio-0-Open-GGUF"
+path = "KugelAudio-0-Open-GGUF/kugelaudio-0-open-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "de", "fr", "es", "it", "pt", "nl", "pl", "ru", "uk", "cs", "ro", "hu", "sv", "da", "fi", "no", "el", "bg", "sk", "hr", "sr", "tr"]
+clone = true
+options = ["seed", "voice_id"]
+status = "experimental"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/kugelaudio/kugelaudio-0-open"
+
+[[speak.kugelaudio.packages]]
+name = "KugelAudio-0-Open BF16"
+ref = "audio-cpp/audio.cpp-gguf/KugelAudio-0-Open-GGUF/kugelaudio-0-open-bf16.gguf"
+package = "kugelaudio_0_open_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KugelAudio-0-Open-GGUF/kugelaudio-0-open-bf16.gguf"]
+folder = "KugelAudio-0-Open-GGUF"
+path = "KugelAudio-0-Open-GGUF/kugelaudio-0-open-bf16.gguf"
+precision = "bf16"
+
+[[speak.kugelaudio.packages]]
+name = "KugelAudio-0-Open Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/KugelAudio-0-Open-GGUF/kugelaudio-0-open-q4_k.gguf"
+package = "kugelaudio_0_open_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["KugelAudio-0-Open-GGUF/kugelaudio-0-open-q4_k.gguf"]
+folder = "KugelAudio-0-Open-GGUF"
+path = "KugelAudio-0-Open-GGUF/kugelaudio-0-open-q4_k.gguf"
+precision = "q4_k"
+
+[speak.lfm2_audio]
+name = "LFM2.5-Audio"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+package = "lfm2_audio_1_5b_q8_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-Q8_0.gguf", "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf", "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf"}
+precision = "q8_0"
+task = "tts"
+langs = ["en", "ja"]
+clone = false
+voices = ["us_male", "us_female", "uk_male", "uk_female"]
+default_voice = "us_male"
+options = ["language", "seed"]
+status = "experimental"
+licence = "LFM Open License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B"
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B F16"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF/LFM2.5-Audio-1.5B-F16.gguf"
+package = "lfm2_audio_1_5b_f16"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-F16.gguf", "mmproj-LFM2.5-Audio-1.5B-F16.gguf", "vocoder-LFM2.5-Audio-1.5B-F16.gguf", "tokenizer-LFM2.5-Audio-1.5B-F16.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-F16.gguf"}
+precision = "f16"
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B Q4_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF/LFM2.5-Audio-1.5B-Q4_0.gguf"
+package = "lfm2_audio_1_5b_q4_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-Q4_0.gguf", "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf", "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf"}
+precision = "q4_0"
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP Q8_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-Q8_0.gguf"
+package = "lfm2_audio_1_5b_jp_q8_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf"}
+precision = "q8_0"
+own_licence = true
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP F16"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-F16.gguf"
+package = "lfm2_audio_1_5b_jp_f16"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-F16.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf"}
+precision = "f16"
+own_licence = true
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP F32"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-F32.gguf"
+package = "lfm2_audio_1_5b_jp_f32"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-F32.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf"}
+precision = "f32"
+own_licence = true
+
+[[speak.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP Q4_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-Q4_0.gguf"
+package = "lfm2_audio_1_5b_jp_q4_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf"}
+precision = "q4_0"
+own_licence = true
+
+[speak.lfm3_audio]
+name = "LFM3-Audio"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF"
+package = "lfm3_audio_2b_q8_0"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q8_0.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "ar", "da", "de", "el", "es", "fi", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "sv", "tr", "zh"]
+clone = false
+voices = ["arabic_female", "arabic_male", "danish_female", "danish_male", "german_female", "german_male", "greek_female", "greek_male", "british_english_female", "british_english_male", "american_english_female", "american_english_male", "finnish_female", "finnish_male", "french_female", "french_male", "hebrew_female", "hebrew_male", "italian_female", "italian_male", "japanese_female", "japanese_male", "korean_female", "korean_male", "dutch_female", "dutch_male", "polish_female", "polish_male", "portuguese_female", "portuguese_male", "spanish_female", "spanish_male", "swedish_female", "swedish_male", "turkish_female", "turkish_male", "chinese_female", "chinese_male"]
+default_voice = "arabic_female"
+options = ["language", "seed"]
+status = "experimental"
+licence = "LFM Open License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/LiquidAI/LFM3-Audio-2B"
+
+[[speak.lfm3_audio.packages]]
+name = "LFM3-Audio-2B F16"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-F16.gguf"
+package = "lfm3_audio_2b_f16"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-F16.gguf", "mmproj-LFM3-Audio-2B-F16.gguf"]
+path = "LFM3-Audio-2B-F16.gguf"
+precision = "f16"
+
+[[speak.lfm3_audio.packages]]
+name = "LFM3-Audio-2B BF16"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-BF16.gguf"
+package = "lfm3_audio_2b_bf16"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-BF16.gguf", "mmproj-LFM3-Audio-2B-BF16.gguf"]
+path = "LFM3-Audio-2B-BF16.gguf"
+precision = "bf16"
+
+[[speak.lfm3_audio.packages]]
+name = "LFM3-Audio-2B Q4_K_M (Q8_0 mmproj)"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q4_K_M.gguf"
+package = "lfm3_audio_2b_q4_k_m"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q4_K_M.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q4_K_M.gguf"
+precision = "q4_k_m"
+
+[[speak.lfm3_audio.packages]]
+name = "LFM3-Audio-2B Q4_0 (Q8_0 mmproj)"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q4_0.gguf"
+package = "lfm3_audio_2b_q4_0"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q4_0.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q4_0.gguf"
+precision = "q4_0"
+
+[speak.libra_tts]
+name = "Libra-TTS"
+ref = "audio-cpp/audio.cpp-gguf/Libra-TTS-GGUF"
+package = "libra_tts_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Libra-TTS-GGUF/libra-tts-q8_0.gguf"]
+folder = "Libra-TTS-GGUF"
+path = "Libra-TTS-GGUF/libra-tts-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "zh", "ja", "ko", "de", "fr", "es", "it", "pt", "ru", "ar", "hi", "pa", "bn", "ur", "id"]
+clone = false
+instruct = true
+voices = ["nina", "sofia", "aliya", "omar", "jon", "bob", "maya", "sam"]
+default_voice = "nina"
+options = ["language", "seed", "instruct", "voice_id"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Ekam/Libra-TTS"
+
+[[speak.libra_tts.packages]]
+name = "Libra-TTS F16"
+ref = "audio-cpp/audio.cpp-gguf/Libra-TTS-GGUF/libra-tts-f16.gguf"
+package = "libra_tts_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Libra-TTS-GGUF/libra-tts-f16.gguf"]
+folder = "Libra-TTS-GGUF"
+path = "Libra-TTS-GGUF/libra-tts-f16.gguf"
+precision = "f16"
+
+[[speak.libra_tts.packages]]
+name = "Libra-TTS BF16"
+ref = "audio-cpp/audio.cpp-gguf/Libra-TTS-GGUF/libra-tts-bf16.gguf"
+package = "libra_tts_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Libra-TTS-GGUF/libra-tts-bf16.gguf"]
+folder = "Libra-TTS-GGUF"
+path = "Libra-TTS-GGUF/libra-tts-bf16.gguf"
+precision = "bf16"
+
+[speak.m5_tts]
+name = "M5-TTS"
+ref = "audio-cpp/audio.cpp-gguf/M5-TTS-GGUF"
+package = "m5_tts_50m_voiceclone_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["M5-TTS-GGUF/m5-tts-50m-voiceclone-f16.gguf"]
+folder = "M5-TTS-GGUF"
+path = "M5-TTS-GGUF/m5-tts-50m-voiceclone-f16.gguf"
+precision = "f16"
+task = "clon"
+langs = ["zh", "yue", "en", "de", "fr", "ja", "ko"]
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text", "voice_id"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ASLP-lab/M5-TTS-50M-VoiceClone"
+
+[[speak.m5_tts.packages]]
+name = "M5-TTS 50M VoiceClone Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/M5-TTS-GGUF/m5-tts-50m-voiceclone-q8_0.gguf"
+package = "m5_tts_50m_voiceclone_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["M5-TTS-GGUF/m5-tts-50m-voiceclone-q8_0.gguf"]
+folder = "M5-TTS-GGUF"
+path = "M5-TTS-GGUF/m5-tts-50m-voiceclone-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.m5_tts.packages]]
+name = "M5-TTS 50M CustomVoice F16"
+ref = "audio-cpp/audio.cpp-gguf/M5-TTS-GGUF/m5-tts-50m-customvoice-f16.gguf"
+package = "m5_tts_50m_customvoice_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["M5-TTS-GGUF/m5-tts-50m-customvoice-f16.gguf"]
+folder = "M5-TTS-GGUF"
+path = "M5-TTS-GGUF/m5-tts-50m-customvoice-f16.gguf"
+precision = "f16"
+
+[[speak.m5_tts.packages]]
+name = "M5-TTS 50M CustomVoice Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/M5-TTS-GGUF/m5-tts-50m-customvoice-q8_0.gguf"
+package = "m5_tts_50m_customvoice_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["M5-TTS-GGUF/m5-tts-50m-customvoice-q8_0.gguf"]
+folder = "M5-TTS-GGUF"
+path = "M5-TTS-GGUF/m5-tts-50m-customvoice-q8_0.gguf"
+precision = "q8_0"
+
+[speak.magpie_tts]
+name = "MagpieTTS Multilingual 357M"
+ref = "audio-cpp/audio.cpp-gguf/MagpieTTS-Multilingual-357M-GGUF"
+package = "magpie_tts_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-q8_0.gguf"]
+folder = "MagpieTTS-Multilingual-357M-GGUF"
+path = "MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["ar", "de", "en", "es", "fr", "hi", "it", "ko", "pt", "vi", "zh"]
+lang_codes = {ar = "ar-AE", pt = "pt-BR"}
+clone = false
+voices = ["Aria", "Jason", "John", "Leo", "Sofia"]
+default_voice = "Aria"
+options = ["language", "seed", "voice_id"]
+status = "supported"
+licence = "NVIDIA Open Model License"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/magpie_tts_multilingual_357m"
+
+[[speak.magpie_tts.packages]]
+name = "MagpieTTS Multilingual 357M Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-orig.gguf"
+package = "magpie_tts_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-orig.gguf"]
+folder = "MagpieTTS-Multilingual-357M-GGUF"
+path = "MagpieTTS-Multilingual-357M-GGUF/magpie-tts-multilingual-357m-orig.gguf"
+precision = "orig"
+
+[speak.maya1]
+name = "Maya1"
+ref = "audio-cpp/audio.cpp-gguf/Maya1-GGUF"
+package = "maya1_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Maya1-GGUF/maya1-orig.gguf"]
+folder = "Maya1-GGUF"
+path = "Maya1-GGUF/maya1-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en"]
+clone = false
+instruct = true
+options = ["seed", "instruct"]
+status = "supported"
+licence = "Apache-2.0 (Maya1); MIT (SNAC)"
+commercial = "yes"
+upstream = "https://huggingface.co/maya-research/maya1"
+
+[[speak.maya1.packages]]
+name = "Maya1 Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Maya1-GGUF/maya1-q8_0.gguf"
+package = "maya1_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Maya1-GGUF/maya1-q8_0.gguf"]
+folder = "Maya1-GGUF"
+path = "Maya1-GGUF/maya1-q8_0.gguf"
+precision = "q8_0"
+
+[speak.ming3_audio]
+name = "Ming 3.0 Audio Tiny"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+package = "ming3_audio_tiny_bf16"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-bf16.gguf"]
+path = "ming-3.0-audio-tiny-bf16.gguf"
+precision = "bf16"
+task = "clon"
+langs = ["zh", "en"]
+clone = true
+ref_text = true
+options = ["language", "seed", "reference_text", "voice_id"]
+status = "experimental"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny"
+
+[[speak.ming3_audio.packages]]
+name = "Ming 3.0 Audio Tiny Q8_0 Experts"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF/ming-3.0-audio-tiny-q8_0.gguf"
+package = "ming3_audio_tiny_q8_0"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-q8_0.gguf"]
+path = "ming-3.0-audio-tiny-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.ming3_audio.packages]]
+name = "Ming 3.0 Audio Tiny Q4_K Experts"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF/ming-3.0-audio-tiny-q4_k.gguf"
+package = "ming3_audio_tiny_q4_k"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-q4_k.gguf"]
+path = "ming-3.0-audio-tiny-q4_k.gguf"
+precision = "q4_k"
+
+[speak.ming3_tts]
+name = "Ming 3.0 TTS 0.5B"
+ref = "audio-cpp/Ming-3.0-TTS-0.5B-GGUF"
+package = "ming_3_0_tts_0_5b_bf16"
+repo = "audio-cpp/Ming-3.0-TTS-0.5B-GGUF"
+files = ["ming-3.0-tts-0.5b-bf16.gguf"]
+path = "ming-3.0-tts-0.5b-bf16.gguf"
+precision = "bf16"
+task = "clon"
+langs = ["zh", "en", "ja", "ko", "de", "fr", "es"]
+clone = true
+ref_text = true
+instruct = true
+speed = true
+options = ["language", "seed", "speed", "instruct", "reference_text", "voice_id"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B"
+
+[[speak.ming3_tts.packages]]
+name = "Ming 3.0 TTS 0.5B Q8_0"
+ref = "audio-cpp/Ming-3.0-TTS-0.5B-GGUF/ming-3.0-tts-0.5b-q8_0.gguf"
+package = "ming_3_0_tts_0_5b_q8_0"
+repo = "audio-cpp/Ming-3.0-TTS-0.5B-GGUF"
+files = ["ming-3.0-tts-0.5b-q8_0.gguf"]
+path = "ming-3.0-tts-0.5b-q8_0.gguf"
+precision = "q8_0"
+
+[speak.miotts]
+name = "MioTTS"
+ref = "audio-cpp/audio.cpp-gguf/MioTTS-1.7B-GGUF"
+package = "miotts_1_7b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MioTTS-1.7B-GGUF/miotts-1.7b-q8_0.gguf"]
+folder = "MioTTS-1.7B-GGUF"
+path = "MioTTS-1.7B-GGUF/miotts-1.7b-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "ja"]
+clone = true
+options = ["seed"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Aratako/MioTTS-1.7B"
+
+[[speak.miotts.packages]]
+name = "MioTTS 1.7B BF16"
+ref = "audio-cpp/audio.cpp-gguf/MioTTS-1.7B-GGUF/miotts-1.7b-bf16.gguf"
+package = "miotts_1_7b_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MioTTS-1.7B-GGUF/miotts-1.7b-bf16.gguf"]
+folder = "MioTTS-1.7B-GGUF"
+path = "MioTTS-1.7B-GGUF/miotts-1.7b-bf16.gguf"
+precision = "bf16"
+
+[[speak.miotts.packages]]
+name = "MioTTS 1.7B Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/MioTTS-1.7B-GGUF/miotts-1.7b-orig.gguf"
+package = "miotts_1_7b_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MioTTS-1.7B-GGUF/miotts-1.7b-orig.gguf"]
+folder = "MioTTS-1.7B-GGUF"
+path = "MioTTS-1.7B-GGUF/miotts-1.7b-orig.gguf"
+precision = "orig"
+
+[speak.moss_tts_local]
+name = "MOSS-TTS-Local"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-TTS-Local-v1.5-GGUF"
+package = "moss_tts_local_v1_5_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-q8_0.gguf"]
+folder = "MOSS-TTS-Local-v1.5-GGUF"
+path = "MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ar", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fr", "he", "hi", "hu", "it", "ja", "ko", "mk", "ms", "nl", "pl", "pt", "ro", "ru", "sv", "sw", "th", "tl", "tr", "vi", "yue", "zh"]
+clone = true
+options = ["seed"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5"
+
+[[speak.moss_tts_local.packages]]
+name = "MOSS-TTS-Local v1.5 BF16"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-bf16.gguf"
+package = "moss_tts_local_v1_5_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-bf16.gguf"]
+folder = "MOSS-TTS-Local-v1.5-GGUF"
+path = "MOSS-TTS-Local-v1.5-GGUF/moss-tts-local-v1.5-bf16.gguf"
+precision = "bf16"
+
+[speak.moss_tts_nano]
+name = "MOSS-TTS-Nano"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-TTS-Nano-100M-GGUF"
+package = "moss_tts_nano_100m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-q8_0.gguf"]
+folder = "MOSS-TTS-Nano-100M-GGUF"
+path = "MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ar", "cs", "da", "de", "el", "en", "es", "fa", "fr", "hu", "it", "ja", "ko", "pl", "pt", "ru", "sv", "tr", "zh"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Nano-100M"
+
+[[speak.moss_tts_nano.packages]]
+name = "MOSS-TTS-Nano 100M BF16"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-bf16.gguf"
+package = "moss_tts_nano_100m_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-bf16.gguf"]
+folder = "MOSS-TTS-Nano-100M-GGUF"
+path = "MOSS-TTS-Nano-100M-GGUF/moss-tts-nano-100m-bf16.gguf"
+precision = "bf16"
+
+[speak.moss_tts_v15]
+name = "MOSS-TTS-v1.5"
+ref = "christopherthompson81/MOSS-TTS-v1.5-GGUF"
+package = "moss_tts_v15_q8_0_codec_f16"
+repo = "christopherthompson81/MOSS-TTS-v1.5-GGUF"
+files = ["moss_tts_v15_q8_0_codec_f16.gguf"]
+path = "moss_tts_v15_q8_0_codec_f16.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "zh"]
+clone = true
+instruct = true
+options = ["language", "seed", "instruct"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5"
+
+[[speak.moss_tts_v15.packages]]
+name = "MOSS-TTS-v1.5 Q4_K"
+ref = "christopherthompson81/MOSS-TTS-v1.5-GGUF/moss_tts_v15_q4_k_codec_f16.gguf"
+package = "moss_tts_v15_q4_k_codec_f16"
+repo = "christopherthompson81/MOSS-TTS-v1.5-GGUF"
+files = ["moss_tts_v15_q4_k_codec_f16.gguf"]
+path = "moss_tts_v15_q4_k_codec_f16.gguf"
+precision = "q4_k"
+
+[[speak.moss_tts_v15.packages]]
+name = "MOSS-TTS-v1.5 BF16"
+ref = "christopherthompson81/MOSS-TTS-v1.5-GGUF/moss_tts_v15_bf16_codec_f16.gguf"
+package = "moss_tts_v15_bf16_codec_f16"
+repo = "christopherthompson81/MOSS-TTS-v1.5-GGUF"
+files = ["moss_tts_v15_bf16_codec_f16.gguf"]
+path = "moss_tts_v15_bf16_codec_f16.gguf"
+precision = "bf16"
+
+[speak.moss_ttsd]
+name = "MOSS-TTSD"
+ref = "christopherthompson81/MOSS-TTSD-GGUF"
+package = "moss_ttsd_q8_0_codec_f16"
+repo = "christopherthompson81/MOSS-TTSD-GGUF"
+files = ["moss_ttsd_q8_0_codec_f16.gguf"]
+path = "moss_ttsd_q8_0_codec_f16.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "zh"]
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-TTSD-v1.0"
+
+[[speak.moss_ttsd.packages]]
+name = "MOSS-TTSD Q4_K (f16 heads)"
+ref = "christopherthompson81/MOSS-TTSD-GGUF/moss_ttsd_q4_k_codec_f16.gguf"
+package = "moss_ttsd_q4_k_codec_f16"
+repo = "christopherthompson81/MOSS-TTSD-GGUF"
+files = ["moss_ttsd_q4_k_codec_f16.gguf"]
+path = "moss_ttsd_q4_k_codec_f16.gguf"
+precision = "q4_k"
+
+[[speak.moss_ttsd.packages]]
+name = "MOSS-TTSD BF16"
+ref = "christopherthompson81/MOSS-TTSD-GGUF/moss_ttsd_bf16_codec_f16.gguf"
+package = "moss_ttsd_bf16_codec_f16"
+repo = "christopherthompson81/MOSS-TTSD-GGUF"
+files = ["moss_ttsd_bf16_codec_f16.gguf"]
+path = "moss_ttsd_bf16_codec_f16.gguf"
+precision = "bf16"
+
+[speak.neutts]
+name = "NeuTTS"
+ref = "audio-cpp/audio.cpp-gguf/NeuTTS-2E-GGUF"
+package = "neutts_2e_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["NeuTTS-2E-GGUF/neutts-2e-orig.gguf"]
+folder = "NeuTTS-2E-GGUF"
+path = "NeuTTS-2E-GGUF/neutts-2e-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en"]
+clone = false
+voices = ["dave", "emily", "greta", "jo", "juliette", "mateo", "paul", "sophie", "steven"]
+default_voice = "emily"
+options = ["seed", "voice_id"]
+status = "supported"
+licence = "NeuTTS Open License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/neuphonic/neutts-2e"
+
+[speak.omnivoice]
+name = "OmniVoice"
+ref = "audio-cpp/audio.cpp-gguf/OmniVoice-GGUF"
+package = "omnivoice_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OmniVoice-GGUF/omnivoice-q8_0.gguf"]
+folder = "OmniVoice-GGUF"
+path = "OmniVoice-GGUF/omnivoice-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+clone = true
+ref_text = true
+instruct = true
+speed = true
+options = ["duration_sec", "language", "seed", "speed", "instruct", "reference_text"]
+status = "supported"
+licence = "CC-BY-NC"
+commercial = "no"
+upstream = "https://huggingface.co/k2-fsa/OmniVoice"
+
+[[speak.omnivoice.packages]]
+name = "OmniVoice BF16"
+ref = "audio-cpp/audio.cpp-gguf/OmniVoice-GGUF/omnivoice-bf16.gguf"
+package = "omnivoice_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OmniVoice-GGUF/omnivoice-bf16.gguf"]
+folder = "OmniVoice-GGUF"
+path = "OmniVoice-GGUF/omnivoice-bf16.gguf"
+precision = "bf16"
+
+[[speak.omnivoice.packages]]
+name = "OmniVoice F16"
+ref = "audio-cpp/audio.cpp-gguf/OmniVoice-GGUF/omnivoice-f16.gguf"
+package = "omnivoice_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OmniVoice-GGUF/omnivoice-f16.gguf"]
+folder = "OmniVoice-GGUF"
+path = "OmniVoice-GGUF/omnivoice-f16.gguf"
+precision = "f16"
+
+[[speak.omnivoice.packages]]
+name = "VoiceTut-TTS Egyptian Arabic Q8_0"
+ref = "mohammedaly22/VoiceTut-TTS-GGUF/voicetut-tts-q8_0.gguf"
+package = "voicetut_tts_q8_0"
+repo = "mohammedaly22/VoiceTut-TTS-GGUF"
+files = ["voicetut-tts-q8_0.gguf"]
+path = "voicetut-tts-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.omnivoice.packages]]
+name = "VoiceTut-TTS Egyptian Arabic F16"
+ref = "mohammedaly22/VoiceTut-TTS-GGUF/voicetut-tts-f16.gguf"
+package = "voicetut_tts_f16"
+repo = "mohammedaly22/VoiceTut-TTS-GGUF"
+files = ["voicetut-tts-f16.gguf"]
+path = "voicetut-tts-f16.gguf"
+precision = "f16"
+own_licence = true
+
+[speak.outetts]
+name = "Llama-OuteTTS 1.0"
+ref = "mirek190/audio.cpp/Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf"
+package = "outetts_1_0_1b_q8_0"
+repo = "mirek190/audio.cpp"
+files = ["Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf"]
+folder = "Text to audio (TTS)"
+path = "Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ar", "be", "bn", "de", "en", "es", "fa", "fr", "hu", "it", "ja", "ka", "ko", "lt", "lv", "nl", "pl", "pt", "ru", "sw", "ta", "uk", "zh"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "community"
+licence = "CC-BY-NC-SA-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/OuteAI/Llama-OuteTTS-1.0-1B"
+
+[speak.piper_tts]
+name = "Piper TTS"
+ref = "audio-cpp/audio.cpp-gguf/Piper-TTS-GGUF"
+package = "piper_lessac_medium_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Piper-TTS-GGUF/piper-en-us-lessac-medium-orig.gguf"]
+folder = "Piper-TTS-GGUF"
+path = "Piper-TTS-GGUF/piper-en-us-lessac-medium-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en"]
+clone = false
+speed = true
+options = ["seed", "speed"]
+status = "community"
+licence = "MIT"
+commercial = "unclear"
+upstream = "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium"
+
+[speak.plapre]
+name = "Plapre 3"
+ref = "audio-cpp/audio.cpp-gguf/Plapre-3-GGUF"
+package = "plapre_3_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Plapre-3-GGUF/plapre-3-bf16.gguf"]
+folder = "Plapre-3-GGUF"
+path = "Plapre-3-GGUF/plapre-3-bf16.gguf"
+precision = "bf16"
+task = "clon"
+langs = ["da"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text", "voice_id"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/syvai/plapre-3"
+
+[[speak.plapre.packages]]
+name = "Plapre 3 F32"
+ref = "audio-cpp/audio.cpp-gguf/Plapre-3-GGUF/plapre-3-f32.gguf"
+package = "plapre_3_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Plapre-3-GGUF/plapre-3-f32.gguf"]
+folder = "Plapre-3-GGUF"
+path = "Plapre-3-GGUF/plapre-3-f32.gguf"
+precision = "f32"
+
+[speak.pocket_tts]
+name = "PocketTTS"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/english"
+package = "pocket_tts_english_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/english/pocket-tts-english-q8_0.gguf", "PocketTTS-GGUF/english/embeddings/alba.safetensors"]
+folder = "PocketTTS-GGUF/english"
+path = "PocketTTS-GGUF/english/pocket-tts-english-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "fr", "de", "it", "pt", "es", "el"]
+clone = true
+options = ["seed"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/kyutai/pocket-tts"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS English BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/english/pocket-tts-english-bf16.gguf"
+package = "pocket_tts_english_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/english/pocket-tts-english-bf16.gguf", "PocketTTS-GGUF/english/embeddings/alba.safetensors"]
+folder = "PocketTTS-GGUF/english"
+path = "PocketTTS-GGUF/english/pocket-tts-english-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS French Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/french/pocket-tts-french-q8_0.gguf"
+package = "pocket_tts_french_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/french/pocket-tts-french-q8_0.gguf", "PocketTTS-GGUF/french/embeddings/cosette.safetensors"]
+folder = "PocketTTS-GGUF/french"
+path = "PocketTTS-GGUF/french/pocket-tts-french-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS French BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/french/pocket-tts-french-bf16.gguf"
+package = "pocket_tts_french_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/french/pocket-tts-french-bf16.gguf", "PocketTTS-GGUF/french/embeddings/cosette.safetensors"]
+folder = "PocketTTS-GGUF/french"
+path = "PocketTTS-GGUF/french/pocket-tts-french-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS German Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/german/pocket-tts-german-q8_0.gguf"
+package = "pocket_tts_german_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/german/pocket-tts-german-q8_0.gguf"]
+folder = "PocketTTS-GGUF/german"
+path = "PocketTTS-GGUF/german/pocket-tts-german-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS German BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/german/pocket-tts-german-bf16.gguf"
+package = "pocket_tts_german_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/german/pocket-tts-german-bf16.gguf"]
+folder = "PocketTTS-GGUF/german"
+path = "PocketTTS-GGUF/german/pocket-tts-german-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Italian Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/italian/pocket-tts-italian-q8_0.gguf"
+package = "pocket_tts_italian_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/italian/pocket-tts-italian-q8_0.gguf"]
+folder = "PocketTTS-GGUF/italian"
+path = "PocketTTS-GGUF/italian/pocket-tts-italian-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Italian BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/italian/pocket-tts-italian-bf16.gguf"
+package = "pocket_tts_italian_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/italian/pocket-tts-italian-bf16.gguf"]
+folder = "PocketTTS-GGUF/italian"
+path = "PocketTTS-GGUF/italian/pocket-tts-italian-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Portuguese Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/portuguese/pocket-tts-portuguese-q8_0.gguf"
+package = "pocket_tts_portuguese_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/portuguese/pocket-tts-portuguese-q8_0.gguf"]
+folder = "PocketTTS-GGUF/portuguese"
+path = "PocketTTS-GGUF/portuguese/pocket-tts-portuguese-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Portuguese BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/portuguese/pocket-tts-portuguese-bf16.gguf"
+package = "pocket_tts_portuguese_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/portuguese/pocket-tts-portuguese-bf16.gguf"]
+folder = "PocketTTS-GGUF/portuguese"
+path = "PocketTTS-GGUF/portuguese/pocket-tts-portuguese-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Spanish Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/spanish/pocket-tts-spanish-q8_0.gguf"
+package = "pocket_tts_spanish_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/spanish/pocket-tts-spanish-q8_0.gguf"]
+folder = "PocketTTS-GGUF/spanish"
+path = "PocketTTS-GGUF/spanish/pocket-tts-spanish-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Spanish BF16"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/spanish/pocket-tts-spanish-bf16.gguf"
+package = "pocket_tts_spanish_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/spanish/pocket-tts-spanish-bf16.gguf"]
+folder = "PocketTTS-GGUF/spanish"
+path = "PocketTTS-GGUF/spanish/pocket-tts-spanish-bf16.gguf"
+precision = "bf16"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Greek Q8_0 (community)"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/greek/pocket-tts-greek-q8_0.gguf"
+package = "pocket_tts_greek_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/greek/pocket-tts-greek-q8_0.gguf", "PocketTTS-GGUF/greek/embeddings/eleni.safetensors"]
+folder = "PocketTTS-GGUF/greek"
+path = "PocketTTS-GGUF/greek/pocket-tts-greek-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.pocket_tts.packages]]
+name = "PocketTTS Greek BF16 (community)"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-GGUF/greek/pocket-tts-greek-bf16.gguf"
+package = "pocket_tts_greek_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-GGUF/greek/pocket-tts-greek-bf16.gguf", "PocketTTS-GGUF/greek/embeddings/eleni.safetensors"]
+folder = "PocketTTS-GGUF/greek"
+path = "PocketTTS-GGUF/greek/pocket-tts-greek-bf16.gguf"
+precision = "bf16"
+
+[speak.pocket_tts_small]
+name = "PocketTTS Small"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-18m-refl"
+package = "pocket_tts_small_english_18m_refl_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-18m-refl/english-18m-refl-f32.gguf", "PocketTTS-Small-GGUF/english-18m-refl/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-18m-refl"
+path = "PocketTTS-Small-GGUF/english-18m-refl/english-18m-refl-f32.gguf"
+precision = "f32"
+task = "clon"
+langs = ["en"]
+clone = true
+options = ["seed"]
+status = "experimental"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/kyutai/pocket-tts"
+
+[[speak.pocket_tts_small.packages]]
+name = "PocketTTS Small English 18m F32"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-18m"
+package = "pocket_tts_small_english_18m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-18m/english-18m-f32.gguf", "PocketTTS-Small-GGUF/english-18m/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-18m"
+path = "PocketTTS-Small-GGUF/english-18m/english-18m-f32.gguf"
+precision = "f32"
+
+[[speak.pocket_tts_small.packages]]
+name = "PocketTTS Small English 7m ReFL F32"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-7m-refl"
+package = "pocket_tts_small_english_7m_refl_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-7m-refl/english-7m-refl-f32.gguf", "PocketTTS-Small-GGUF/english-7m-refl/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-7m-refl"
+path = "PocketTTS-Small-GGUF/english-7m-refl/english-7m-refl-f32.gguf"
+precision = "f32"
+
+[[speak.pocket_tts_small.packages]]
+name = "PocketTTS Small English 7m F32"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-7m"
+package = "pocket_tts_small_english_7m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-7m/english-7m-f32.gguf", "PocketTTS-Small-GGUF/english-7m/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-7m"
+path = "PocketTTS-Small-GGUF/english-7m/english-7m-f32.gguf"
+precision = "f32"
+
+[[speak.pocket_tts_small.packages]]
+name = "PocketTTS Small English 2m ReFL F32"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-2m-refl"
+package = "pocket_tts_small_english_2m_refl_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-2m-refl/english-2m-refl-f32.gguf", "PocketTTS-Small-GGUF/english-2m-refl/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-2m-refl"
+path = "PocketTTS-Small-GGUF/english-2m-refl/english-2m-refl-f32.gguf"
+precision = "f32"
+
+[[speak.pocket_tts_small.packages]]
+name = "PocketTTS Small English 2m F32"
+ref = "audio-cpp/audio.cpp-gguf/PocketTTS-Small-GGUF/english-2m"
+package = "pocket_tts_small_english_2m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["PocketTTS-Small-GGUF/english-2m/english-2m-f32.gguf", "PocketTTS-Small-GGUF/english-2m/embeddings/alba.safetensors"]
+folder = "PocketTTS-Small-GGUF/english-2m"
+path = "PocketTTS-Small-GGUF/english-2m/english-2m-f32.gguf"
+precision = "f32"
+
+[speak.qwen3_tts]
+name = "Qwen3-TTS"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-Base-GGUF"
+package = "qwen3_tts_1_7b_base_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-Base-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"]
+clone = true
+ref_text = true
+instruct = true
+options = ["language", "seed", "instruct", "reference_text", "voice_id"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B Base BF16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf"
+package = "qwen3_tts_1_7b_base_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-Base-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-bf16.gguf"
+precision = "bf16"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B Base Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-orig.gguf"
+package = "qwen3_tts_1_7b_base_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-orig.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-Base-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-Base-GGUF/qwen3-tts-12hz-1.7b-base-orig.gguf"
+precision = "orig"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B CustomVoice Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf"
+package = "qwen3_tts_1_7b_customvoice_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B CustomVoice BF16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-bf16.gguf"
+package = "qwen3_tts_1_7b_customvoice_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-bf16.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-bf16.gguf"
+precision = "bf16"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B VoiceDesign Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf"
+package = "qwen3_tts_1_7b_voicedesign_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 1.7B VoiceDesign BF16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf"
+package = "qwen3_tts_1_7b_voicedesign_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf"]
+folder = "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF"
+path = "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf"
+precision = "bf16"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 0.6B Base Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-q8_0.gguf"
+package = "qwen3_tts_0_6b_base_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-q8_0.gguf"]
+folder = "Qwen3-TTS-12Hz-0.6B-Base-GGUF"
+path = "Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 0.6B Base BF16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-bf16.gguf"
+package = "qwen3_tts_0_6b_base_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-bf16.gguf"]
+folder = "Qwen3-TTS-12Hz-0.6B-Base-GGUF"
+path = "Qwen3-TTS-12Hz-0.6B-Base-GGUF/qwen3-tts-12hz-0.6b-base-bf16.gguf"
+precision = "bf16"
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 0.6B CustomVoice Q8_0"
+ref = "estebanstifli/audio.cpp-gguf/Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-q8_0.gguf"
+package = "qwen3_tts_0_6b_customvoice_q8_0"
+repo = "estebanstifli/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-q8_0.gguf"]
+folder = "Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF"
+path = "Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[speak.qwen3_tts.packages]]
+name = "Qwen3 TTS 12Hz 0.6B CustomVoice BF16"
+ref = "estebanstifli/audio.cpp-gguf/Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-bf16.gguf"
+package = "qwen3_tts_0_6b_customvoice_bf16"
+repo = "estebanstifli/audio.cpp-gguf"
+files = ["Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-bf16.gguf"]
+folder = "Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF"
+path = "Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-bf16.gguf"
+precision = "bf16"
+own_licence = true
+
+[speak.reverb]
+name = "Reverb-TTS"
+ref = "JRufer/Reverb-TTS-GGUF"
+package = "reverb_tts_q8_0"
+repo = "JRufer/Reverb-TTS-GGUF"
+files = ["reverb-tts-q8_0.gguf"]
+path = "reverb-tts-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "de", "fr", "es", "it", "pl", "pt"]
+clone = true
+ref_text = true
+speed = true
+options = ["duration_sec", "language", "seed", "speed", "reference_text", "voice_id"]
+status = "experimental"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/software-mansion/Reverb-TTS"
+
+[[speak.reverb.packages]]
+name = "Reverb-TTS F16"
+ref = "JRufer/Reverb-TTS-GGUF/reverb-tts-f16.gguf"
+package = "reverb_tts_f16"
+repo = "JRufer/Reverb-TTS-GGUF"
+files = ["reverb-tts-f16.gguf"]
+path = "reverb-tts-f16.gguf"
+precision = "f16"
+
+[speak.sanotts]
+name = "sanoTTS Nano"
+ref = "ampixa/sanoTTS/gguf"
+package = "sanotts_heart_nano_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/heart-nano-f32.gguf", "gguf/config.json"]
+folder = "gguf"
+path = "gguf/heart-nano-f32.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en", "vi", "id", "cs", "de", "es", "fr", "it", "pt", "ro", "ru", "tr", "ne", "hi"]
+clone = false
+speed = true
+options = ["seed", "speed"]
+status = "community"
+licence = "GPL-3.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ampixa/sanoTTS"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS heart 2.27M FP32"
+ref = "ampixa/sanoTTS/gguf/heart"
+package = "sanotts_heart_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/heart/heart-f32.gguf", "gguf/heart/config.json"]
+folder = "gguf/heart"
+path = "gguf/heart/heart-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS amy 1.46M FP32 (English, piperlite)"
+ref = "ampixa/sanoTTS/gguf/amy"
+package = "sanotts_amy_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/amy/amy-f32.gguf", "gguf/amy/config.json"]
+folder = "gguf/amy"
+path = "gguf/amy/amy-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS hfc 1.83M FP32 (English, piperlite)"
+ref = "ampixa/sanoTTS/gguf/hfc"
+package = "sanotts_hfc_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/hfc/hfc-f32.gguf", "gguf/hfc/config.json"]
+folder = "gguf/hfc"
+path = "gguf/hfc/hfc-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS kristin 1.40M FP32 (English, piperlite)"
+ref = "ampixa/sanoTTS/gguf/kristin"
+package = "sanotts_kristin_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/kristin/kristin-f32.gguf", "gguf/kristin/config.json"]
+folder = "gguf/kristin"
+path = "gguf/kristin/kristin-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS vi 1.57M FP32 (Vietnamese, piperlite)"
+ref = "ampixa/sanoTTS/gguf/vi"
+package = "sanotts_vi_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/vi/vi-f32.gguf", "gguf/vi/config.json"]
+folder = "gguf/vi"
+path = "gguf/vi/vi-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS id 1.56M FP32 (Indonesian, piperlite)"
+ref = "ampixa/sanoTTS/gguf/id"
+package = "sanotts_id_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/id/id-f32.gguf", "gguf/id/config.json"]
+folder = "gguf/id"
+path = "gguf/id/id-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS cs 1.57M FP32 (Czech, piperlite)"
+ref = "ampixa/sanoTTS/gguf/cs"
+package = "sanotts_cs_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/cs/cs-f32.gguf", "gguf/cs/config.json"]
+folder = "gguf/cs"
+path = "gguf/cs/cs-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS de 1.57M FP32 (German, piperlite)"
+ref = "ampixa/sanoTTS/gguf/de"
+package = "sanotts_de_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/de/de-f32.gguf", "gguf/de/config.json"]
+folder = "gguf/de"
+path = "gguf/de/de-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS es 1.56M FP32 (Spanish, piperlite)"
+ref = "ampixa/sanoTTS/gguf/es"
+package = "sanotts_es_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/es/es-f32.gguf", "gguf/es/config.json"]
+folder = "gguf/es"
+path = "gguf/es/es-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS fr 1.57M FP32 (French, piperlite)"
+ref = "ampixa/sanoTTS/gguf/fr"
+package = "sanotts_fr_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/fr/fr-f32.gguf", "gguf/fr/config.json"]
+folder = "gguf/fr"
+path = "gguf/fr/fr-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS it 1.57M FP32 (Italian, piperlite)"
+ref = "ampixa/sanoTTS/gguf/it"
+package = "sanotts_it_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/it/it-f32.gguf", "gguf/it/config.json"]
+folder = "gguf/it"
+path = "gguf/it/it-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS pt 1.57M FP32 (Portuguese (Brazil), piperlite)"
+ref = "ampixa/sanoTTS/gguf/pt"
+package = "sanotts_pt_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/pt/pt-f32.gguf", "gguf/pt/config.json"]
+folder = "gguf/pt"
+path = "gguf/pt/pt-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS ro 1.57M FP32 (Romanian, piperlite)"
+ref = "ampixa/sanoTTS/gguf/ro"
+package = "sanotts_ro_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/ro/ro-f32.gguf", "gguf/ro/config.json"]
+folder = "gguf/ro"
+path = "gguf/ro/ro-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS ru 1.57M FP32 (Russian, piperlite)"
+ref = "ampixa/sanoTTS/gguf/ru"
+package = "sanotts_ru_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/ru/ru-f32.gguf", "gguf/ru/config.json"]
+folder = "gguf/ru"
+path = "gguf/ru/ru-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS tr 1.56M FP32 (Turkish, piperlite)"
+ref = "ampixa/sanoTTS/gguf/tr"
+package = "sanotts_tr_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/tr/tr-f32.gguf", "gguf/tr/config.json"]
+folder = "gguf/tr"
+path = "gguf/tr/tr-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS ne 1.47M FP32 (Nepali, piperlite)"
+ref = "ampixa/sanoTTS/gguf/ne"
+package = "sanotts_ne_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/ne/ne-f32.gguf", "gguf/ne/config.json"]
+folder = "gguf/ne"
+path = "gguf/ne/ne-f32.gguf"
+precision = "orig"
+
+[[speak.sanotts.packages]]
+name = "sanoTTS hi 1.50M FP32 (Hindi, piperlite)"
+ref = "ampixa/sanoTTS/gguf/hi"
+package = "sanotts_hi_orig"
+repo = "ampixa/sanoTTS"
+files = ["gguf/hi/hi-f32.gguf", "gguf/hi/config.json"]
+folder = "gguf/hi"
+path = "gguf/hi/hi-f32.gguf"
+precision = "orig"
+
+[speak.soprano_tts]
+name = "Soprano"
+ref = "WalkingCat/Soprano-1.1-80M-GGUF/Soprano-1.1-80M-GGUF"
+package = "soprano_1_1_80m_q8_0"
+repo = "WalkingCat/Soprano-1.1-80M-GGUF"
+files = ["Soprano-1.1-80M-GGUF/soprano-1.1-80m-q8_0.gguf"]
+folder = "Soprano-1.1-80M-GGUF"
+path = "Soprano-1.1-80M-GGUF/soprano-1.1-80m-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en"]
+clone = false
+options = ["seed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ekwek/Soprano-1.1-80M"
+
+[[speak.soprano_tts.packages]]
+name = "Soprano-1.1-80M BF16"
+ref = "WalkingCat/Soprano-1.1-80M-GGUF/Soprano-1.1-80M-GGUF/soprano-1.1-80m-bf16.gguf"
+package = "soprano_1_1_80m_bf16"
+repo = "WalkingCat/Soprano-1.1-80M-GGUF"
+files = ["Soprano-1.1-80M-GGUF/soprano-1.1-80m-bf16.gguf"]
+folder = "Soprano-1.1-80M-GGUF"
+path = "Soprano-1.1-80M-GGUF/soprano-1.1-80m-bf16.gguf"
+precision = "bf16"
+
+[speak.sopro_tts]
+name = "Sopro V2 Turbo"
+ref = "samuel-vitorino/sopro-v2-turbo"
+package = "sopro_v2_turbo_f16"
+repo = "samuel-vitorino/sopro-v2-turbo"
+files = ["sopro-v2-turbo-f16.gguf"]
+path = "sopro-v2-turbo-f16.gguf"
+precision = "f16"
+task = "clon"
+langs = ["en", "pt", "fr", "de"]
+clone = true
+options = ["language", "seed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/samuel-vitorino/sopro-v2-turbo"
+
+[speak.supertonic]
+name = "Supertonic 3"
+ref = "audio-cpp/audio.cpp-gguf/Supertonic-3-GGUF"
+package = "supertonic_3_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Supertonic-3-GGUF/supertonic-3-orig.gguf"]
+folder = "Supertonic-3-GGUF"
+path = "Supertonic-3-GGUF/supertonic-3-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "lt", "lv", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi"]
+clone = false
+speed = true
+voices = ["M1", "M2", "M3", "M4", "M5", "F1", "F2", "F3", "F4", "F5"]
+default_voice = "M1"
+options = ["seed", "speed", "voice_id"]
+status = "supported"
+licence = "BigScience OpenRAIL-M"
+commercial = "yes"
+upstream = "https://huggingface.co/Supertone/supertonic-3"
+
+[[speak.supertonic.packages]]
+name = "Supertonic 3 Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Supertonic-3-GGUF/supertonic-3-q8_0.gguf"
+package = "supertonic_3_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Supertonic-3-GGUF/supertonic-3-q8_0.gguf"]
+folder = "Supertonic-3-GGUF"
+path = "Supertonic-3-GGUF/supertonic-3-q8_0.gguf"
+precision = "q8_0"
+
+[[speak.supertonic.packages]]
+name = "Supertonic 3 F16"
+ref = "audio-cpp/audio.cpp-gguf/Supertonic-3-GGUF/supertonic-3-f16.gguf"
+package = "supertonic_3_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Supertonic-3-GGUF/supertonic-3-f16.gguf"]
+folder = "Supertonic-3-GGUF"
+path = "Supertonic-3-GGUF/supertonic-3-f16.gguf"
+precision = "f16"
+
+[speak.tiny_voca]
+name = "tiny-voca"
+ref = "n4ze3m/tiny-voca/gguf"
+package = "tiny_voca_orig"
+repo = "n4ze3m/tiny-voca"
+files = ["gguf/tiny-voca-orig.gguf"]
+folder = "gguf"
+path = "gguf/tiny-voca-orig.gguf"
+precision = "orig"
+task = "tts"
+langs = ["en"]
+clone = false
+speed = true
+voices = ["M2", "F2"]
+default_voice = "M2"
+options = ["language", "seed", "speed", "voice_id"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/n4ze3m/tiny-voca"
+
+[speak.vevo2]
+name = "Vevo2"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF"
+package = "vevo2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-q8_0.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "zh"]
+clone = true
+options = ["duration_sec", "seed", "route"]
+status = "supported"
+licence = "CC-BY-NC-ND-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/RMSnow/Vevo2"
+
+[[speak.vevo2.packages]]
+name = "Vevo2 F16"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-f16.gguf"
+package = "vevo2_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-f16.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-f16.gguf"
+precision = "f16"
+
+[[speak.vevo2.packages]]
+name = "Vevo2 Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-orig.gguf"
+package = "vevo2_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-orig.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-orig.gguf"
+precision = "orig"
+
+[speak.vevo2_text_to_singing]
+name = "Vevo2 (text to singing)"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF#text_to_singing"
+family = "vevo2"
+package = "vevo2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-q8_0.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+route = "text_to_singing"
+langs = ["en", "zh"]
+clone = true
+sings = true
+options = ["duration_sec", "seed", "route"]
+status = "supported"
+licence = "CC-BY-NC-ND-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/RMSnow/Vevo2"
+
+[[speak.vevo2_text_to_singing.packages]]
+name = "Vevo2 F16"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-f16.gguf#text_to_singing"
+package = "vevo2_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-f16.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-f16.gguf"
+precision = "f16"
+
+[[speak.vevo2_text_to_singing.packages]]
+name = "Vevo2 Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-orig.gguf#text_to_singing"
+package = "vevo2_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-orig.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-orig.gguf"
+precision = "orig"
+
+[speak.vibevoice]
+name = "VibeVoice"
+ref = "audio-cpp/audio.cpp-gguf/VibeVoice-1.5B-GGUF"
+package = "vibevoice_1_5b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VibeVoice-1.5B-GGUF/vibevoice-1.5b-q8_0.gguf"]
+folder = "VibeVoice-1.5B-GGUF"
+path = "VibeVoice-1.5B-GGUF/vibevoice-1.5b-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "zh"]
+clone = false
+options = ["seed"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/microsoft/VibeVoice-1.5B"
+
+[[speak.vibevoice.packages]]
+name = "VibeVoice 1.5B BF16"
+ref = "audio-cpp/audio.cpp-gguf/VibeVoice-1.5B-GGUF/vibevoice-1.5b-bf16.gguf"
+package = "vibevoice_1_5b_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VibeVoice-1.5B-GGUF/vibevoice-1.5b-bf16.gguf"]
+folder = "VibeVoice-1.5B-GGUF"
+path = "VibeVoice-1.5B-GGUF/vibevoice-1.5b-bf16.gguf"
+precision = "bf16"
+
+[[speak.vibevoice.packages]]
+name = "VibeVoice 7B Q8_0"
+ref = "audio-cpp/VibeVoice-7B-GGUF"
+package = "vibevoice_7b_q8_0"
+repo = "audio-cpp/VibeVoice-7B-GGUF"
+files = ["vibevoice-7b-q8_0.gguf"]
+path = "vibevoice-7b-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[speak.vieneu_v3_turbo]
+name = "VieNeu-TTS v3 Turbo"
+ref = "pnnbao-ump/VieNeu-TTS-v3-Turbo/gguf"
+package = "vieneu_v3_turbo_q8_0"
+repo = "pnnbao-ump/VieNeu-TTS-v3-Turbo"
+files = ["gguf/vieneu-v3-turbo-q8_0.gguf", "gguf/voices/manifest.json", "gguf/voices/minh_quan_pro/ref_codes.txt", "gguf/voices/minh_quan_pro/speaker.emb.txt"]
+folder = "gguf"
+path = "gguf/vieneu-v3-turbo-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["vi", "en"]
+clone = true
+options = ["seed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo#license"
+
+[[speak.vieneu_v3_turbo.packages]]
+name = "VieNeu-TTS v3 Turbo BF16"
+ref = "pnnbao-ump/VieNeu-TTS-v3-Turbo/gguf/vieneu-v3-turbo-bf16.gguf"
+package = "vieneu_v3_turbo_bf16"
+repo = "pnnbao-ump/VieNeu-TTS-v3-Turbo"
+files = ["gguf/vieneu-v3-turbo-bf16.gguf", "gguf/voices/manifest.json", "gguf/voices/minh_quan_pro/ref_codes.txt", "gguf/voices/minh_quan_pro/speaker.emb.txt"]
+folder = "gguf"
+path = "gguf/vieneu-v3-turbo-bf16.gguf"
+precision = "bf16"
+
+[[speak.vieneu_v3_turbo.packages]]
+name = "VieNeu-TTS v3 Turbo Q8_0 (first community port, July 2026 weights)"
+ref = "phuocnguyen90/VieNeu-TTS-v3-Turbo-GGUF"
+package = "vietneu_tts_v3_turbo_q8_0"
+repo = "phuocnguyen90/VieNeu-TTS-v3-Turbo-GGUF"
+files = ["model.gguf"]
+path = "model.gguf"
+precision = "q8_0"
+own_licence = true
+
+[speak.voxcpm1]
+name = "VoxCPM1"
+ref = "audio-cpp/audio.cpp-gguf/VoxCPM1-GGUF"
+package = "voxcpm1_0_5b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxCPM1-GGUF/voxcpm-0.5b-q8_0-audiovae-f16.gguf"]
+folder = "VoxCPM1-GGUF"
+path = "VoxCPM1-GGUF/voxcpm-0.5b-q8_0-audiovae-f16.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["zh", "en", "ja", "ko"]
+clone = true
+ref_text = true
+options = ["language", "seed", "reference_text"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openbmb/VoxCPM-0.5B"
+
+[speak.voxcpm2]
+name = "VoxCPM2"
+ref = "audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF"
+package = "voxcpm2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxCPM2-GGUF/voxcpm2-q8_0.gguf"]
+folder = "VoxCPM2-GGUF"
+path = "VoxCPM2-GGUF/voxcpm2-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["ar", "my", "zh", "da", "nl", "en", "fi", "fr", "de", "el", "he", "hi", "id", "it", "ja", "km", "ko", "lo", "ms", "no", "pl", "pt", "ru", "es", "sw", "sv", "tl", "th", "tr", "vi"]
+clone = true
+options = ["seed"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/openbmb/VoxCPM2"
+
+[[speak.voxcpm2.packages]]
+name = "VoxCPM2 BF16"
+ref = "audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF/voxcpm2-bf16.gguf"
+package = "voxcpm2_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxCPM2-GGUF/voxcpm2-bf16.gguf"]
+folder = "VoxCPM2-GGUF"
+path = "VoxCPM2-GGUF/voxcpm2-bf16.gguf"
+precision = "bf16"
+
+[[speak.voxcpm2.packages]]
+name = "VoxCPM2 Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF/voxcpm2-orig.gguf"
+package = "voxcpm2_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxCPM2-GGUF/voxcpm2-orig.gguf"]
+folder = "VoxCPM2-GGUF"
+path = "VoxCPM2-GGUF/voxcpm2-orig.gguf"
+precision = "orig"
+
+[[speak.voxcpm2.packages]]
+name = "VocalRender-Pro (VoxCPM2) Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/VoxCPM2-GGUF/finetune/vocalrender-pro-orig.gguf"
+package = "voxcpm2_vocalrender_pro"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxCPM2-GGUF/finetune/vocalrender-pro-orig.gguf"]
+folder = "VoxCPM2-GGUF"
+path = "VoxCPM2-GGUF/finetune/vocalrender-pro-orig.gguf"
+precision = "orig"
+
+[speak.voxmel_tts]
+name = "VoxMel"
+ref = "audio-cpp/audio.cpp-gguf/VoxMel-TTS-GGUF"
+package = "voxmel_tts_06b_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxMel-TTS-GGUF/voxmel-tts-0.6b-f16.gguf"]
+folder = "VoxMel-TTS-GGUF"
+path = "VoxMel-TTS-GGUF/voxmel-tts-0.6b-f16.gguf"
+precision = "f16"
+task = "clon"
+langs = ["en", "zh"]
+clone = true
+ref_text = true
+options = ["seed", "reference_text"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/VoxDance-Lab/VoxMel-0.6B"
+
+[[speak.voxmel_tts.packages]]
+name = "VoxMel 0.6B Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/VoxMel-TTS-GGUF/voxmel-tts-0.6b-q8_0.gguf"
+package = "voxmel_tts_06b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VoxMel-TTS-GGUF/voxmel-tts-0.6b-q8_0.gguf"]
+folder = "VoxMel-TTS-GGUF"
+path = "VoxMel-TTS-GGUF/voxmel-tts-0.6b-q8_0.gguf"
+precision = "q8_0"
+
+[speak.voxtral_tts]
+name = "Voxtral 4B TTS"
+ref = "audio-cpp/audio.cpp-gguf/Voxtral-4B-TTS-2603-GGUF"
+package = "voxtral_4b_tts_2603_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Voxtral-4B-TTS-2603-GGUF/voxtral-4b-tts-2603-bf16.gguf"]
+folder = "Voxtral-4B-TTS-2603-GGUF"
+path = "Voxtral-4B-TTS-2603-GGUF/voxtral-4b-tts-2603-bf16.gguf"
+precision = "bf16"
+task = "tts"
+langs = ["en", "fr", "es", "de", "it", "pt", "nl", "ar", "hi"]
+clone = false
+voices = ["casual_female", "casual_male", "cheerful_female", "neutral_female", "neutral_male", "pt_male", "pt_female", "nl_male", "nl_female", "it_male", "it_female", "fr_male", "fr_female", "es_male", "es_female", "de_male", "de_female", "ar_male", "hi_male", "hi_female"]
+default_voice = "casual_male"
+options = ["seed", "voice_id"]
+status = "supported"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/mistralai/Voxtral-4B-TTS-2603"
+
+[[speak.voxtral_tts.packages]]
+name = "Voxtral 4B TTS 2603 Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Voxtral-4B-TTS-2603-GGUF/voxtral-4b-tts-2603-q8_0.gguf"
+package = "voxtral_4b_tts_2603_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Voxtral-4B-TTS-2603-GGUF/voxtral-4b-tts-2603-q8_0.gguf"]
+folder = "Voxtral-4B-TTS-2603-GGUF"
+path = "Voxtral-4B-TTS-2603-GGUF/voxtral-4b-tts-2603-q8_0.gguf"
+precision = "q8_0"
+
+[speak.xtts_v2]
+name = "XTTS v2"
+ref = "onicubag/xTTSv2-GGUF/q8_0"
+package = "xtts_v2_gguf_q8_0"
+repo = "onicubag/xTTSv2-GGUF"
+files = ["q8_0/xtts-v2-gpt-q8_0.gguf", "q8_0/xtts-v2-vocoder-f16.gguf", "q8_0/mel_norms.bin"]
+folder = "q8_0"
+path = "q8_0/xtts-v2-gpt-q8_0.gguf"
+precision = "q8_0"
+task = "tts"
+langs = ["en", "es", "fr", "de", "it", "pt", "pl", "tr", "ru", "nl", "cs", "ar", "zh", "hu", "ko", "ja", "hi"]
+lang_codes = {zh = "zh-cn"}
+clone = true
+options = ["language", "seed"]
+status = "community"
+licence = "Coqui Public Model License 1.0.0"
+commercial = "no"
+upstream = "https://huggingface.co/coqui/XTTS-v2"
+
+[[speak.xtts_v2.packages]]
+name = "XTTS v2 (Original)"
+ref = "onicubag/xTTSv2-GGUF"
+package = "xtts_v2_gguf"
+repo = "onicubag/xTTSv2-GGUF"
+files = ["xtts-v2-gpt.gguf", "xtts-v2-vocoder-f16.gguf", "mel_norms.bin"]
+path = "xtts-v2-gpt.gguf"
+precision = "orig"
+
+[[speak.xtts_v2.packages]]
+name = "XTTS v2 (Q4_K_M)"
+ref = "onicubag/xTTSv2-GGUF/q4_k_m"
+package = "xtts_v2_gguf_q4_k_m"
+repo = "onicubag/xTTSv2-GGUF"
+files = ["q4_k_m/xtts-v2-gpt-q4_k_m.gguf", "q4_k_m/xtts-v2-vocoder-f16.gguf", "q4_k_m/mel_norms.bin"]
+folder = "q4_k_m"
+path = "q4_k_m/xtts-v2-gpt-q4_k_m.gguf"
+precision = "q4_k_m"
+
+[speak.zipvoice]
+name = "ZipVoice"
+ref = "davidxifeng/zipvoice-gguf"
+package = "zipvoice_distill_gguf"
+repo = "davidxifeng/zipvoice-gguf"
+files = ["zipvoice-distill-orig.gguf"]
+path = "zipvoice-distill-orig.gguf"
+precision = "orig"
+task = "clon"
+langs = ["en", "zh"]
+clone = true
+ref_text = true
+speed = true
+options = ["language", "seed", "speed", "reference_text"]
+status = "community"
+licence = "Not stated"
+commercial = "unclear"
+upstream = "https://huggingface.co/k2-fsa/ZipVoice"
+
+[[speak.zipvoice.packages]]
+name = "ZipVoice-Distill (Q8_0)"
+ref = "davidxifeng/zipvoice-gguf/zipvoice-distill-q8_0.gguf"
+package = "zipvoice_distill_q8_0"
+repo = "davidxifeng/zipvoice-gguf"
+files = ["zipvoice-distill-q8_0.gguf"]
+path = "zipvoice-distill-q8_0.gguf"
+precision = "q8_0"
+
+[speak.zonos2]
+name = "ZONOS2"
+ref = "Zyphra/ZONOS2-GGUF"
+package = "zonos2_q8_0"
+repo = "Zyphra/ZONOS2-GGUF"
+files = ["zonos2-q8_0.gguf", "dac.gguf", "spk-encoder.gguf"]
+path = "zonos2-q8_0.gguf"
+precision = "q8_0"
+task = "clon"
+langs = ["en", "fr", "de", "es", "it", "pt", "ja", "zh", "ko"]
+clone = true
+options = ["seed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Zyphra/ZONOS2"
+
+[speak.zonos3]
+name = "ZONOS3-Mini"
+ref = "Zyphra/ZONOS3-Mini/gguf"
+package = "zonos3_mini_ptq"
+repo = "Zyphra/ZONOS3-Mini"
+files = ["gguf/backbone-ptq.gguf", "gguf/zac-keep2.gguf", "gguf/spk-encoder.gguf"]
+folder = "gguf"
+path = "gguf/backbone-ptq.gguf"
+precision = "q4_0"
+task = "clon"
+langs = ["en", "fr", "de", "es", "it", "pt", "ja", "zh", "ko"]
+clone = true
+options = ["language", "seed"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Zyphra/ZONOS3-Mini"
+
+[[speak.zonos3.packages]]
+name = "ZONOS3-Mini PTQ + raw-reference encoder"
+ref = "Zyphra/ZONOS3-Mini/gguf/backbone-ptq.gguf"
+package = "zonos3_mini_ptq_raw_reference"
+repo = "Zyphra/ZONOS3-Mini"
+files = ["gguf/backbone-ptq.gguf", "gguf/zac-keep2.gguf", "gguf/spk-encoder.gguf", "gguf/zac-encoder.gguf", "gguf/ssl-teacher.gguf"]
+folder = "gguf"
+path = "gguf/backbone-ptq.gguf"
+precision = "q4_0"
+
+[transcribe.audio_flamingo]
+name = "Audio Flamingo 3 / Next / Music Flamingo"
+ref = "audio-cpp/Audio-Flamingo-GGUF"
+package = "audio_flamingo_next_q4_k"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-next-q4_k.gguf"]
+path = "audio-flamingo-next-q4_k.gguf"
+precision = "q4_k"
+task = "asr"
+langs = ["en"]
+options = ["seed", "instruct"]
+status = "supported"
+licence = "NVIDIA OneWay Noncommercial"
+commercial = "no"
+upstream = "https://huggingface.co/nvidia/audio-flamingo-3-hf"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Audio Flamingo Next Q8_0"
+ref = "audio-cpp/Audio-Flamingo-GGUF/audio-flamingo-next-q8_0.gguf"
+package = "audio_flamingo_next_q8_0"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-next-q8_0.gguf"]
+path = "audio-flamingo-next-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Audio Flamingo Next BF16"
+ref = "audio-cpp/Audio-Flamingo-GGUF/audio-flamingo-next-bf16.gguf"
+package = "audio_flamingo_next_bf16"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-next-bf16.gguf"]
+path = "audio-flamingo-next-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Audio Flamingo 3 Q4_K"
+ref = "audio-cpp/Audio-Flamingo-GGUF/audio-flamingo-3-q4_k.gguf"
+package = "audio_flamingo_3_q4_k"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-3-q4_k.gguf"]
+path = "audio-flamingo-3-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Audio Flamingo 3 Q8_0"
+ref = "audio-cpp/Audio-Flamingo-GGUF/audio-flamingo-3-q8_0.gguf"
+package = "audio_flamingo_3_q8_0"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-3-q8_0.gguf"]
+path = "audio-flamingo-3-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Audio Flamingo 3 BF16"
+ref = "audio-cpp/Audio-Flamingo-GGUF/audio-flamingo-3-bf16.gguf"
+package = "audio_flamingo_3_bf16"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["audio-flamingo-3-bf16.gguf"]
+path = "audio-flamingo-3-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.audio_flamingo.packages]]
+name = "Music Flamingo 2601 Q8_0"
+ref = "audio-cpp/Audio-Flamingo-GGUF/music-flamingo-2601-q8_0.gguf"
+package = "music_flamingo_2601_q8_0"
+repo = "audio-cpp/Audio-Flamingo-GGUF"
+files = ["music-flamingo-2601-q8_0.gguf"]
+path = "music-flamingo-2601-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.canary_asr]
+name = "Canary 180M Flash"
+ref = "audio-cpp/audio.cpp-gguf/Canary-180M-Flash-GGUF"
+package = "canary_180m_flash_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Canary-180M-Flash-GGUF/canary-180m-flash-f32.gguf"]
+folder = "Canary-180M-Flash-GGUF"
+path = "Canary-180M-Flash-GGUF/canary-180m-flash-f32.gguf"
+precision = "f32"
+task = "asr"
+langs = ["en", "de", "es", "fr"]
+options = ["language"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/canary-180m-flash"
+
+[[transcribe.canary_asr.packages]]
+name = "Canary 180M Flash Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Canary-180M-Flash-GGUF/canary-180m-flash-q8_0.gguf"
+package = "canary_180m_flash_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Canary-180M-Flash-GGUF/canary-180m-flash-q8_0.gguf"]
+folder = "Canary-180M-Flash-GGUF"
+path = "Canary-180M-Flash-GGUF/canary-180m-flash-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.citrinet_asr]
+name = "Citrinet ASR"
+ref = "audio-cpp/audio.cpp-gguf/Citrinet-ASR-GGUF"
+package = "citrinet_asr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Citrinet-ASR-GGUF/citrinet-asr-q8_0.gguf"]
+folder = "Citrinet-ASR-GGUF"
+path = "Citrinet-ASR-GGUF/citrinet-asr-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/stt_en_citrinet_256_ls"
+
+[transcribe.cohere_asr]
+name = "Cohere Transcribe"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-GGUF"
+package = "cohere_transcribe_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-bf16.gguf"]
+folder = "Cohere-Transcribe-GGUF"
+path = "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-bf16.gguf"
+precision = "bf16"
+task = "asr"
+langs = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko"]
+options = ["language"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026"
+
+[[transcribe.cohere_asr.packages]]
+name = "Cohere Transcribe Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q8_0.gguf"
+package = "cohere_transcribe_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q8_0.gguf"]
+folder = "Cohere-Transcribe-GGUF"
+path = "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.cohere_asr.packages]]
+name = "Cohere Transcribe Q4_0"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q4_0.gguf"
+package = "cohere_transcribe_q4_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q4_0.gguf"]
+folder = "Cohere-Transcribe-GGUF"
+path = "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q4_0.gguf"
+precision = "q4_0"
+
+[transcribe.cohere_asr2]
+name = "Cohere Transcribe 2.0"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF"
+package = "cohere_transcribe_2_nano_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf"]
+folder = "Cohere-Transcribe-2-GGUF"
+path = "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko"]
+words = true
+options = ["language"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+
+[[transcribe.cohere_asr2.packages]]
+name = "Nano BF16"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-bf16.gguf"
+package = "cohere_transcribe_2_nano_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-bf16.gguf"]
+folder = "Cohere-Transcribe-2-GGUF"
+path = "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-nano-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.cohere_asr2.packages]]
+name = "2B Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"
+package = "cohere_transcribe_2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"]
+folder = "Cohere-Transcribe-2-GGUF"
+path = "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.cohere_asr2.packages]]
+name = "2B BF16"
+ref = "audio-cpp/audio.cpp-gguf/Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-bf16.gguf"
+package = "cohere_transcribe_2_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-bf16.gguf"]
+folder = "Cohere-Transcribe-2-GGUF"
+path = "Cohere-Transcribe-2-GGUF/cohere-transcribe-2.0-bf16.gguf"
+precision = "bf16"
+
+[transcribe.confucius4_r2t2]
+name = "Confucius4-R2T2"
+ref = "davidxifeng/Confucius4-R2T2-gguf"
+package = "confucius4_r2t2_q8_0"
+repo = "davidxifeng/Confucius4-R2T2-gguf"
+files = ["r2t2-q8_0.gguf"]
+path = "r2t2-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"]
+options = ["language"]
+status = "community"
+licence = "NetEase Youdao Model License"
+commercial = "conditional"
+upstream = "https://huggingface.co/netease-youdao/Confucius4-R2T2"
+
+[[transcribe.confucius4_r2t2.packages]]
+name = "Confucius4-R2T2 F16"
+ref = "davidxifeng/Confucius4-R2T2-gguf/r2t2-f16.gguf"
+package = "confucius4_r2t2_f16"
+repo = "davidxifeng/Confucius4-R2T2-gguf"
+files = ["r2t2-f16.gguf"]
+path = "r2t2-f16.gguf"
+precision = "f16"
+
+[[transcribe.confucius4_r2t2.packages]]
+name = "Confucius4-R2T2 Q4_K_M"
+ref = "Nairod785/Confucius4-R2T2-Q4_K_M-GGUF"
+package = "confucius4_r2t2_q4_k_m"
+repo = "Nairod785/Confucius4-R2T2-Q4_K_M-GGUF"
+files = ["r2t2-q4_k_m.gguf"]
+path = "r2t2-q4_k_m.gguf"
+precision = "q4_k_m"
+own_licence = true
+
+[transcribe.crisperwhisper]
+name = "CrisperWhisper 2.0"
+ref = "audio-cpp/audio.cpp-gguf/CrisperWhisper2.0-GGUF"
+package = "crisperwhisper_2_large_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q8_0.gguf"]
+folder = "CrisperWhisper2.0-GGUF"
+path = "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "ha", "haw", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "zh"]
+words = true
+options = ["language"]
+status = "supported"
+licence = "nyra health Non-Commercial Research License"
+commercial = "no"
+upstream = "https://huggingface.co/nyralabs/CrisperWhisper2.0_large"
+
+[[transcribe.crisperwhisper.packages]]
+name = "CrisperWhisper 2.0 Large BF16"
+ref = "audio-cpp/audio.cpp-gguf/CrisperWhisper2.0-GGUF/crisperwhisper-2-large-bf16.gguf"
+package = "crisperwhisper_2_large_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["CrisperWhisper2.0-GGUF/crisperwhisper-2-large-bf16.gguf"]
+folder = "CrisperWhisper2.0-GGUF"
+path = "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.crisperwhisper.packages]]
+name = "CrisperWhisper 2.0 Large Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q4_k.gguf"
+package = "crisperwhisper_2_large_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q4_k.gguf"]
+folder = "CrisperWhisper2.0-GGUF"
+path = "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.crisperwhisper.packages]]
+name = "Whisper large-v3-turbo Q8_0"
+ref = "amx-community/whisper-large-v3-turbo-GGUF"
+package = "whisper_large_v3_turbo_q8_0"
+repo = "amx-community/whisper-large-v3-turbo-GGUF"
+files = ["whisper-large-v3-turbo-q8_0.gguf"]
+path = "whisper-large-v3-turbo-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[transcribe.crisperwhisper.packages]]
+name = "TheWhisper large-v3-turbo Q8_0"
+ref = "amx-community/TheWhisper-large-v3-turbo-GGUF"
+package = "thewhisper_large_v3_turbo_q8_0"
+repo = "amx-community/TheWhisper-large-v3-turbo-GGUF"
+files = ["thewhisper-large-v3-turbo-q8_0.gguf"]
+path = "thewhisper-large-v3-turbo-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[transcribe.firered_audio]
+name = "FireRedAudio"
+ref = "audio-cpp/audio.cpp-gguf/FireRedAudio-GGUF"
+package = "firered_audio_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedAudio-GGUF/firered-audio-q8_0.gguf"]
+folder = "FireRedAudio-GGUF"
+path = "FireRedAudio-GGUF/firered-audio-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["zh", "en"]
+options = ["language", "seed", "instruct", "reference_text"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FireRedTeam/FireRedAudio"
+
+[[transcribe.firered_audio.packages]]
+name = "FireRedAudio Orig"
+ref = "audio-cpp/audio.cpp-gguf/FireRedAudio-GGUF/firered-audio-orig.gguf"
+package = "firered_audio_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["FireRedAudio-GGUF/firered-audio-orig.gguf"]
+folder = "FireRedAudio-GGUF"
+path = "FireRedAudio-GGUF/firered-audio-orig.gguf"
+precision = "orig"
+
+[transcribe.fluid_speech]
+name = "Fluid Speech Pro"
+ref = "Etherll/Fluid-Speech-Pro-GGUF"
+package = "fluid_speech_pro_q8_0"
+repo = "Etherll/Fluid-Speech-Pro-GGUF"
+files = ["fluid-speech-pro-q8_0.gguf"]
+path = "fluid-speech-pro-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"]
+words = true
+status = "community"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FluidVoice-Labs/fluid-speech-pro/tree/46027a3bffc5817ce8f9b29add0a062610134a90"
+
+[[transcribe.fluid_speech.packages]]
+name = "Fluid Speech Pro F16"
+ref = "Etherll/Fluid-Speech-Pro-GGUF/fluid-speech-pro-f16.gguf"
+package = "fluid_speech_pro_f16"
+repo = "Etherll/Fluid-Speech-Pro-GGUF"
+files = ["fluid-speech-pro-f16.gguf"]
+path = "fluid-speech-pro-f16.gguf"
+precision = "f16"
+
+[[transcribe.fluid_speech.packages]]
+name = "Fluid Speech Pro clean mode Q8_0 (edited text)"
+ref = "Etherll/Fluid-Speech-Pro-GGUF/fluid-speech-pro-clean-q8_0.gguf"
+package = "fluid_speech_pro_clean_q8_0"
+repo = "Etherll/Fluid-Speech-Pro-GGUF"
+files = ["fluid-speech-pro-clean-q8_0.gguf"]
+path = "fluid-speech-pro-clean-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.fun_asr_nano]
+name = "Fun-ASR-Nano"
+ref = "FunAudioLLM/Fun-ASR-Nano-2512-GGUF"
+package = "fun_asr_nano_2512_q8_0"
+repo = "FunAudioLLM/Fun-ASR-Nano-2512-GGUF"
+files = ["fun-asr-nano-2512-q8_0.gguf"]
+path = "fun-asr-nano-2512-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["zh", "en", "ja"]
+options = ["language"]
+status = "wip"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512"
+
+[[transcribe.fun_asr_nano.packages]]
+name = "Fun-ASR-Nano-2512 F16"
+ref = "FunAudioLLM/Fun-ASR-Nano-2512-GGUF/fun-asr-nano-2512-f16.gguf"
+package = "fun_asr_nano_2512_f16"
+repo = "FunAudioLLM/Fun-ASR-Nano-2512-GGUF"
+files = ["fun-asr-nano-2512-f16.gguf"]
+path = "fun-asr-nano-2512-f16.gguf"
+precision = "f16"
+
+[transcribe.gigaam_asr]
+name = "GigaAM ASR"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF"
+package = "gigaam_v3_ctc_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-v3-ctc-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-v3-ctc-f16.gguf"
+precision = "f16"
+task = "asr"
+langs = ["ru", "en", "kk", "ky", "uz", "be", "fr", "es", "ba", "ka", "hy", "ro", "tk", "az", "tg", "de", "it", "nl", "pl", "pt", "tt"]
+words = true
+options = ["language"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ai-sage/GigaAM-v3"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM v3 RNN-T F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf"
+package = "gigaam_v3_rnnt_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM v3 E2E CTC F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-v3-e2e-ctc-f16.gguf"
+package = "gigaam_v3_e2e_ctc_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-v3-e2e-ctc-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-v3-e2e-ctc-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM v3 E2E RNN-T F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-v3-e2e-rnnt-f16.gguf"
+package = "gigaam_v3_e2e_rnnt_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-v3-e2e-rnnt-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-v3-e2e-rnnt-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual CTC F32"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f32.gguf"
+package = "gigaam_multilingual_ctc_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f32.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f32.gguf"
+precision = "f32"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual CTC F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f16.gguf"
+package = "gigaam_multilingual_ctc_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual Large CTC F32"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f32.gguf"
+package = "gigaam_multilingual_large_ctc_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f32.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f32.gguf"
+precision = "f32"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual Large CTC F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f16.gguf"
+package = "gigaam_multilingual_large_ctc_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual-v2 RNN-T F16"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-f16.gguf"
+package = "gigaam_multilingual_v2_rnnt_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-f16.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-f16.gguf"
+precision = "f16"
+
+[[transcribe.gigaam_asr.packages]]
+name = "GigaAM Multilingual-v2 RNN-T Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-q8_0.gguf"
+package = "gigaam_multilingual_v2_rnnt_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-q8_0.gguf"]
+folder = "GigaAM-ASR-GGUF"
+path = "GigaAM-ASR-GGUF/gigaam-multilingual-v2-rnnt-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.granite5asr]
+name = "Granite Speech 5.0 470M TurboCTC"
+ref = "audio-cpp/audio.cpp-gguf/Granite-Speech-5.0-470M-TurboCTC-GGUF"
+package = "granite5asr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Granite-Speech-5.0-470M-TurboCTC-GGUF/granite-speech-5.0-470m-turboctc-q8_0.gguf"]
+folder = "Granite-Speech-5.0-470M-TurboCTC-GGUF"
+path = "Granite-Speech-5.0-470M-TurboCTC-GGUF/granite-speech-5.0-470m-turboctc-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "fr", "de", "es", "pt", "it", "ja"]
+words = true
+options = ["language"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc"
+
+[transcribe.granite_speech5]
+name = "Granite Speech 5.0 2B"
+ref = "audio-cpp/audio.cpp-gguf/Granite-Speech-5.0-2B-GGUF"
+package = "granite_speech5_2b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Granite-Speech-5.0-2B-GGUF/granite-speech-5.0-2b-q8_0.gguf"]
+folder = "Granite-Speech-5.0-2B-GGUF"
+path = "Granite-Speech-5.0-2B-GGUF/granite-speech-5.0-2b-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "fr", "de", "es", "pt", "ja"]
+options = ["language"]
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ibm-granite/granite-speech-5.0-2b"
+
+[transcribe.haas_asr]
+name = "Haas-ja-v1.0"
+ref = "audio-cpp/audio.cpp-gguf/Haas-ja-v1.0-GGUF"
+package = "haas_ja_v1_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf"]
+folder = "Haas-ja-v1.0-GGUF"
+path = "Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["ja"]
+words = true
+status = "community"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/third-intelligence/Haas-ja-v1.0/tree/660728d39019e5e065046154beca44ac9a66a540"
+
+[[transcribe.haas_asr.packages]]
+name = "Haas-ja-v1.0 F16 (Japanese KDA-TDT)"
+ref = "audio-cpp/audio.cpp-gguf/Haas-ja-v1.0-GGUF/haas-ja-v1.0-f16.gguf"
+package = "haas_ja_v1_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Haas-ja-v1.0-GGUF/haas-ja-v1.0-f16.gguf"]
+folder = "Haas-ja-v1.0-GGUF"
+path = "Haas-ja-v1.0-GGUF/haas-ja-v1.0-f16.gguf"
+precision = "f16"
+
+[transcribe.higgs_audio_stt]
+name = "Higgs Audio v3 STT"
+ref = "audio-cpp/audio.cpp-gguf/Higgs-Audio-v3-STT-GGUF"
+package = "higgs_audio_stt_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-q8_0.gguf"]
+folder = "Higgs-Audio-v3-STT-GGUF"
+path = "Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en"]
+options = ["language"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/bosonai/higgs-audio-v3-stt"
+
+[[transcribe.higgs_audio_stt.packages]]
+name = "Higgs Audio v3 STT F16"
+ref = "audio-cpp/audio.cpp-gguf/Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-f16.gguf"
+package = "higgs_audio_stt_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-f16.gguf"]
+folder = "Higgs-Audio-v3-STT-GGUF"
+path = "Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-f16.gguf"
+precision = "f16"
+
+[transcribe.hviske_asr]
+name = "Hviske ASR"
+ref = "mirek190/audio.cpp/Audio to text (ASR)"
+package = "hviske_asr_q8_0"
+repo = "mirek190/audio.cpp"
+files = ["Audio to text (ASR)/hviske-v5.3_Q8.gguf"]
+folder = "Audio to text (ASR)"
+path = "Audio to text (ASR)/hviske-v5.3_Q8.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["ar", "da", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"]
+options = ["language", "seed"]
+status = "supported"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/syvai/hviske-v5.3"
+
+[transcribe.hviske_asr_v6]
+name = "Hviske v6"
+ref = "audio-cpp/audio.cpp-gguf/Hviske-v6-GGUF"
+package = "hviske_asr_v6_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Hviske-v6-GGUF/hviske-v6-bf16.gguf"]
+folder = "Hviske-v6-GGUF"
+path = "Hviske-v6-GGUF/hviske-v6-bf16.gguf"
+precision = "bf16"
+task = "asr"
+langs = ["da"]
+status = "supported"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/syvai/hviske-v6"
+
+[[transcribe.hviske_asr_v6.packages]]
+name = "Hviske v6 Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Hviske-v6-GGUF/hviske-v6-q8_0.gguf"
+package = "hviske_asr_v6_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Hviske-v6-GGUF/hviske-v6-q8_0.gguf"]
+folder = "Hviske-v6-GGUF"
+path = "Hviske-v6-GGUF/hviske-v6-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.index_echo]
+name = "Index-Echo-S2TT"
+ref = "audio-cpp/Index-Echo-S2TT-GGUF"
+package = "index_echo_s2tt_2b_orig"
+repo = "audio-cpp/Index-Echo-S2TT-GGUF"
+files = ["index-echo-s2tt-2b-orig.gguf"]
+path = "index-echo-s2tt-2b-orig.gguf"
+precision = "orig"
+task = "asr"
+langs = ["zh", "en", "es", "ja"]
+options = ["seed"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/IndexTeam/Index-Echo-S2TT-2B"
+
+[[transcribe.index_echo.packages]]
+name = "Index-Echo-S2TT 2B Q8_0"
+ref = "audio-cpp/Index-Echo-S2TT-GGUF/index-echo-s2tt-2b-q8_0.gguf"
+package = "index_echo_s2tt_2b_q8_0"
+repo = "audio-cpp/Index-Echo-S2TT-GGUF"
+files = ["index-echo-s2tt-2b-q8_0.gguf"]
+path = "index-echo-s2tt-2b-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.index_echo.packages]]
+name = "Index-Echo-S2TT 2B Q4_K (experimental)"
+ref = "audio-cpp/Index-Echo-S2TT-GGUF/index-echo-s2tt-2b-q4_k.gguf"
+package = "index_echo_s2tt_2b_q4_k"
+repo = "audio-cpp/Index-Echo-S2TT-GGUF"
+files = ["index-echo-s2tt-2b-q4_k.gguf"]
+path = "index-echo-s2tt-2b-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.index_echo.packages]]
+name = "Index-Echo-S2TT 9B Original"
+ref = "audio-cpp/Index-Echo-S2TT-GGUF/index-echo-s2tt-9b-orig.gguf"
+package = "index_echo_s2tt_9b_orig"
+repo = "audio-cpp/Index-Echo-S2TT-GGUF"
+files = ["index-echo-s2tt-9b-orig.gguf"]
+path = "index-echo-s2tt-9b-orig.gguf"
+precision = "orig"
+
+[[transcribe.index_echo.packages]]
+name = "Index-Echo-S2TT 9B Q8_0"
+ref = "audio-cpp/Index-Echo-S2TT-GGUF/index-echo-s2tt-9b-q8_0.gguf"
+package = "index_echo_s2tt_9b_q8_0"
+repo = "audio-cpp/Index-Echo-S2TT-GGUF"
+files = ["index-echo-s2tt-9b-q8_0.gguf"]
+path = "index-echo-s2tt-9b-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.kroko_asr]
+name = "Kroko Community ASR"
+ref = "audio-cpp/audio.cpp-gguf/Kroko-ASR-GGUF"
+package = "kroko_asr_community_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Kroko-ASR-GGUF/kroko-en-community-64-l-q8_0.gguf"]
+folder = "Kroko-ASR-GGUF"
+path = "Kroko-ASR-GGUF/kroko-en-community-64-l-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["de", "en", "es", "fr", "it", "he", "nl", "pt", "sv", "tr"]
+words = true
+options = ["language"]
+status = "community"
+licence = "CC-BY-SA"
+commercial = "yes"
+upstream = "https://huggingface.co/Banafo/Kroko-ASR"
+
+[transcribe.lfm2_audio]
+name = "LFM2.5-Audio"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+package = "lfm2_audio_1_5b_q8_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-Q8_0.gguf", "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf", "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf"}
+precision = "q8_0"
+task = "asr"
+langs = ["en", "ja"]
+options = ["language", "seed"]
+status = "experimental"
+licence = "LFM Open License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B"
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B F16"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF/LFM2.5-Audio-1.5B-F16.gguf"
+package = "lfm2_audio_1_5b_f16"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-F16.gguf", "mmproj-LFM2.5-Audio-1.5B-F16.gguf", "vocoder-LFM2.5-Audio-1.5B-F16.gguf", "tokenizer-LFM2.5-Audio-1.5B-F16.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-F16.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-F16.gguf"}
+precision = "f16"
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B Q4_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-GGUF/LFM2.5-Audio-1.5B-Q4_0.gguf"
+package = "lfm2_audio_1_5b_q4_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-GGUF"
+files = ["LFM2.5-Audio-1.5B-Q4_0.gguf", "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf", "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf"}
+precision = "q4_0"
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP Q8_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-Q8_0.gguf"
+package = "lfm2_audio_1_5b_jp_q8_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf"}
+precision = "q8_0"
+own_licence = true
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP F16"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-F16.gguf"
+package = "lfm2_audio_1_5b_jp_f16"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-F16.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf"}
+precision = "f16"
+own_licence = true
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP F32"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-F32.gguf"
+package = "lfm2_audio_1_5b_jp_f32"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-F32.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf"}
+precision = "f32"
+own_licence = true
+
+[[transcribe.lfm2_audio.packages]]
+name = "LFM2.5-Audio-1.5B-JP Q4_0"
+ref = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF/LFM2.5-Audio-1.5B-JP-Q4_0.gguf"
+package = "lfm2_audio_1_5b_jp_q4_0"
+repo = "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF"
+files = ["LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf"]
+session = {"lfm2_audio.model_gguf" = "LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.mmproj_gguf" = "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.vocoder_gguf" = "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf", "lfm2_audio.detokenizer_gguf" = "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf"}
+precision = "q4_0"
+own_licence = true
+
+[transcribe.lfm3_audio]
+name = "LFM3-Audio"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF"
+package = "lfm3_audio_2b_q8_0"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q8_0.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "ar", "da", "de", "el", "es", "fi", "fr", "he", "it", "ja", "ko", "nl", "pl", "pt", "sv", "tr", "zh"]
+options = ["language", "seed"]
+status = "experimental"
+licence = "LFM Open License v1.0"
+commercial = "conditional"
+upstream = "https://huggingface.co/LiquidAI/LFM3-Audio-2B"
+
+[[transcribe.lfm3_audio.packages]]
+name = "LFM3-Audio-2B F16"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-F16.gguf"
+package = "lfm3_audio_2b_f16"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-F16.gguf", "mmproj-LFM3-Audio-2B-F16.gguf"]
+path = "LFM3-Audio-2B-F16.gguf"
+precision = "f16"
+
+[[transcribe.lfm3_audio.packages]]
+name = "LFM3-Audio-2B BF16"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-BF16.gguf"
+package = "lfm3_audio_2b_bf16"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-BF16.gguf", "mmproj-LFM3-Audio-2B-BF16.gguf"]
+path = "LFM3-Audio-2B-BF16.gguf"
+precision = "bf16"
+
+[[transcribe.lfm3_audio.packages]]
+name = "LFM3-Audio-2B Q4_K_M (Q8_0 mmproj)"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q4_K_M.gguf"
+package = "lfm3_audio_2b_q4_k_m"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q4_K_M.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q4_K_M.gguf"
+precision = "q4_k_m"
+
+[[transcribe.lfm3_audio.packages]]
+name = "LFM3-Audio-2B Q4_0 (Q8_0 mmproj)"
+ref = "LiquidAI/LFM3-Audio-2B-GGUF/LFM3-Audio-2B-Q4_0.gguf"
+package = "lfm3_audio_2b_q4_0"
+repo = "LiquidAI/LFM3-Audio-2B-GGUF"
+files = ["LFM3-Audio-2B-Q4_0.gguf", "mmproj-LFM3-Audio-2B-Q8_0.gguf"]
+path = "LFM3-Audio-2B-Q4_0.gguf"
+precision = "q4_0"
+
+[transcribe.ming3_audio]
+name = "Ming 3.0 Audio Tiny"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+package = "ming3_audio_tiny_bf16"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-bf16.gguf"]
+path = "ming-3.0-audio-tiny-bf16.gguf"
+precision = "bf16"
+task = "asr"
+langs = ["zh", "en"]
+options = ["language", "seed", "reference_text", "voice_id"]
+status = "experimental"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny"
+
+[[transcribe.ming3_audio.packages]]
+name = "Ming 3.0 Audio Tiny Q8_0 Experts"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF/ming-3.0-audio-tiny-q8_0.gguf"
+package = "ming3_audio_tiny_q8_0"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-q8_0.gguf"]
+path = "ming-3.0-audio-tiny-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.ming3_audio.packages]]
+name = "Ming 3.0 Audio Tiny Q4_K Experts"
+ref = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF/ming-3.0-audio-tiny-q4_k.gguf"
+package = "ming3_audio_tiny_q4_k"
+repo = "audio-cpp/Ming-3.0-Audio-Tiny-GGUF"
+files = ["ming-3.0-audio-tiny-q4_k.gguf"]
+path = "ming-3.0-audio-tiny-q4_k.gguf"
+precision = "q4_k"
+
+[transcribe.moonshine_asr]
+name = "Moonshine Streaming ASR"
+ref = "audio-cpp/audio.cpp-gguf/Moonshine-Streaming-GGUF"
+package = "moonshine_streaming_tiny_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Moonshine-Streaming-GGUF/moonshine-streaming-tiny-q8_0.gguf"]
+folder = "Moonshine-Streaming-GGUF"
+path = "Moonshine-Streaming-GGUF/moonshine-streaming-tiny-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en"]
+status = "experimental"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/moonshine-ai/moonshine-streaming-tiny"
+
+[[transcribe.moonshine_asr.packages]]
+name = "Moonshine Streaming Small Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Moonshine-Streaming-GGUF/moonshine-streaming-small-q8_0.gguf"
+package = "moonshine_streaming_small_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Moonshine-Streaming-GGUF/moonshine-streaming-small-q8_0.gguf"]
+folder = "Moonshine-Streaming-GGUF"
+path = "Moonshine-Streaming-GGUF/moonshine-streaming-small-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.moonshine_asr.packages]]
+name = "Moonshine Streaming Medium Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Moonshine-Streaming-GGUF/moonshine-streaming-medium-q8_0.gguf"
+package = "moonshine_streaming_medium_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Moonshine-Streaming-GGUF/moonshine-streaming-medium-q8_0.gguf"]
+folder = "Moonshine-Streaming-GGUF"
+path = "Moonshine-Streaming-GGUF/moonshine-streaming-medium-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.moss_transcribe_diarize]
+name = "MOSS-Transcribe-Diarize"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-Transcribe-Diarize-GGUF"
+package = "moss_transcribe_diarize_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-bf16.gguf"]
+folder = "MOSS-Transcribe-Diarize-GGUF"
+path = "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-bf16.gguf"
+precision = "bf16"
+task = "asr"
+options = ["instruct"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize"
+
+[[transcribe.moss_transcribe_diarize.packages]]
+name = "MOSS-Transcribe-Diarize Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf"
+package = "moss_transcribe_diarize_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf"]
+folder = "MOSS-Transcribe-Diarize-GGUF"
+path = "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.moss_transcribe_diarize.packages]]
+name = "MOSS-Transcribe-Diarize Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q4_k.gguf"
+package = "moss_transcribe_diarize_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q4_k.gguf"]
+folder = "MOSS-Transcribe-Diarize-GGUF"
+path = "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q4_k.gguf"
+precision = "q4_k"
+
+[transcribe.nemotron_asr]
+name = "Nemotron 3.5 ASR"
+ref = "audio-cpp/audio.cpp-gguf/Nemotron-3.5-ASR-Streaming-0.6B-GGUF"
+package = "nemotron_asr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"]
+folder = "Nemotron-3.5-ASR-Streaming-0.6B-GGUF"
+path = "Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["ar", "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "he", "hi", "hr", "hu", "it", "ja", "ko", "lt", "lv", "mt", "nb", "nl", "nn", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "th", "tr", "uk", "vi", "zh"]
+lang_codes = {ar = "ar-AR", bg = "bg-BG", cs = "cs-CZ", da = "da-DK", de = "de-DE", el = "el-GR", en = "en-GB", es = "es-ES", et = "et-EE", fi = "fi-FI", fr = "fr-CA", he = "he-IL", hi = "hi-IN", hr = "hr-HR", hu = "hu-HU", it = "it-IT", ja = "ja-JP", ko = "ko-KR", lt = "lt-LT", lv = "lv-LV", mt = "mt-MT", nb = "nb-NO", nl = "nl-NL", nn = "nn-NO", pl = "pl-PL", pt = "pt-BR", ro = "ro-RO", ru = "ru-RU", sk = "sk-SK", sl = "sl-SI", sv = "sv-SE", th = "th-TH", tr = "tr-TR", uk = "uk-UA", vi = "vi-VN", zh = "zh-CN"}
+options = ["language"]
+status = "supported"
+licence = "OpenMDW-1.1"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+
+[[transcribe.nemotron_asr.packages]]
+name = "Nemotron 3.5 ASR Streaming 0.6B F16"
+ref = "audio-cpp/audio.cpp-gguf/Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-f16.gguf"
+package = "nemotron_asr_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-f16.gguf"]
+folder = "Nemotron-3.5-ASR-Streaming-0.6B-GGUF"
+path = "Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-f16.gguf"
+precision = "f16"
+
+[transcribe.nemotron_transcribe]
+name = "NVIDIA Nemotron 3.5 Transcribe 30B-A4B"
+ref = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF"
+package = "nemotron_transcribe_iq4_nl"
+repo = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF"
+files = ["nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf", "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"]
+path = "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf"
+precision = "iq4_nl"
+task = "asr"
+words = true
+options = ["language", "seed", "instruct"]
+status = "experimental"
+licence = "OpenMDW-1.1"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B"
+
+[[transcribe.nemotron_transcribe.packages]]
+name = "Nemotron 3.5 Transcribe 30B-A4B Q4_K experts"
+ref = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf"
+package = "nemotron_transcribe_q4_k"
+repo = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF"
+files = ["nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf", "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"]
+path = "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf"
+precision = "q4_k"
+
+[[transcribe.nemotron_transcribe.packages]]
+name = "Nemotron 3.5 Transcribe 30B-A4B Q3_K experts"
+ref = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf"
+package = "nemotron_transcribe_q3_k"
+repo = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF"
+files = ["nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf", "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"]
+path = "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf"
+precision = "q3_k"
+
+[[transcribe.nemotron_transcribe.packages]]
+name = "Nemotron 3.5 Transcribe 30B-A4B Q2_K experts"
+ref = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF/nemotron-transcribe-30b-a4b-experts-Q2_K.gguf"
+package = "nemotron_transcribe_q2_k"
+repo = "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF"
+files = ["nemotron-transcribe-30b-a4b-experts-Q2_K.gguf", "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"]
+path = "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf"
+precision = "q2_k"
+
+[transcribe.niagara_asr]
+name = "Niagara ASR"
+ref = "audio-cpp/audio.cpp-gguf/Niagara-ASR-GGUF"
+package = "niagara_19m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Niagara-ASR-GGUF/niagara-19m-batch.en-f32.gguf"]
+folder = "Niagara-ASR-GGUF"
+path = "Niagara-ASR-GGUF/niagara-19m-batch.en-f32.gguf"
+precision = "f32"
+task = "asr"
+langs = ["en"]
+options = ["language"]
+status = "supported"
+licence = "Applied Brain Research Open License v1.1"
+commercial = "conditional"
+upstream = "https://huggingface.co/abr-ai/niagara-19m-batch.en"
+
+[[transcribe.niagara_asr.packages]]
+name = "Niagara 38M Batch English F32"
+ref = "audio-cpp/audio.cpp-gguf/Niagara-ASR-GGUF/niagara-38m-batch.en-f32.gguf"
+package = "niagara_38m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Niagara-ASR-GGUF/niagara-38m-batch.en-f32.gguf"]
+folder = "Niagara-ASR-GGUF"
+path = "Niagara-ASR-GGUF/niagara-38m-batch.en-f32.gguf"
+precision = "f32"
+
+[transcribe.owsm]
+name = "OWSM"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF"
+package = "owsm_v4_base_102m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-base-102m-f32.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-base-102m-f32.gguf"
+precision = "f32"
+task = "asr"
+langs = ["abk", "afr", "amh", "ara", "asm", "ast", "aze", "bak", "bas", "bel", "ben", "bos", "bre", "bul", "cat", "ceb", "ces", "chv", "ckb", "cmn", "cnh", "cym", "dan", "deu", "dgd", "div", "ell", "eng", "epo", "est", "eus", "fas", "fil", "fin", "fra", "frr", "ful", "gle", "glg", "grn", "guj", "hat", "hau", "heb", "hin", "hrv", "hsb", "hun", "hye", "ibo", "ina", "ind", "isl", "ita", "jav", "jpn", "kab", "kam", "kan", "kat", "kaz", "kea", "khm", "kin", "kir", "kmr", "kor", "lao", "lav", "lga", "lin", "lit", "ltz", "lug", "luo", "mal", "mar", "mas", "mdf", "mhr", "mkd", "mlt", "mon", "mri", "mrj", "mya", "myv", "nan", "nep", "nld", "nno", "nob", "npi", "nso", "nya", "oci", "ori", "orm", "ory", "pan", "pol", "por", "pus", "quy", "roh", "ron", "rus", "sah", "sat", "sin", "skr", "slk", "slv", "sna", "snd", "som", "sot", "spa", "srd", "srp", "sun", "swa", "swe", "swh", "tam", "tat", "tel", "tgk", "tgl", "tha", "tig", "tir", "tok", "tpi", "tsn", "tuk", "tur", "twi", "uig", "ukr", "umb", "urd", "uzb", "vie", "vot", "wol", "xho", "yor", "yue", "zho", "zul"]
+options = ["language"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/espnet/owsm_v4_base_102M"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Base 102M Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-base-102m-q8_0.gguf"
+package = "owsm_v4_base_102m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-base-102m-q8_0.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-base-102m-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Small 370M F32"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-small-370m-f32.gguf"
+package = "owsm_v4_small_370m_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-small-370m-f32.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-small-370m-f32.gguf"
+precision = "f32"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Small 370M Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-small-370m-q8_0.gguf"
+package = "owsm_v4_small_370m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-small-370m-q8_0.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-small-370m-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Small 370M Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-small-370m-q4_k.gguf"
+package = "owsm_v4_small_370m_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-small-370m-q4_k.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-small-370m-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Medium 1B F32"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-medium-1b-f32.gguf"
+package = "owsm_v4_medium_1b_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-medium-1b-f32.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-medium-1b-f32.gguf"
+precision = "f32"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Medium 1B Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-medium-1b-q8_0.gguf"
+package = "owsm_v4_medium_1b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-medium-1b-q8_0.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-medium-1b-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.owsm.packages]]
+name = "OWSM v4 Medium 1B Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-GGUF/owsm-v4-medium-1b-q4_k.gguf"
+package = "owsm_v4_medium_1b_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-GGUF/owsm-v4-medium-1b-q4_k.gguf"]
+folder = "OWSM-GGUF"
+path = "OWSM-GGUF/owsm-v4-medium-1b-q4_k.gguf"
+precision = "q4_k"
+
+[transcribe.owsm_ctc]
+name = "OWSM-CTC"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-CTC-GGUF"
+package = "owsm_ctc_v4_1b_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-CTC-GGUF/owsm-ctc-v4-1b-f32.gguf"]
+folder = "OWSM-CTC-GGUF"
+path = "OWSM-CTC-GGUF/owsm-ctc-v4-1b-f32.gguf"
+precision = "f32"
+task = "asr"
+langs = ["abk", "afr", "amh", "ara", "asm", "ast", "aze", "bak", "bas", "bel", "ben", "bos", "bre", "bul", "cat", "ceb", "ces", "chv", "ckb", "cmn", "cnh", "cym", "dan", "deu", "dgd", "div", "ell", "eng", "epo", "est", "eus", "fas", "fil", "fin", "fra", "frr", "ful", "gle", "glg", "grn", "guj", "hat", "hau", "heb", "hin", "hrv", "hsb", "hun", "hye", "ibo", "ina", "ind", "isl", "ita", "jav", "jpn", "kab", "kam", "kan", "kat", "kaz", "kea", "khm", "kin", "kir", "kmr", "kor", "lao", "lav", "lga", "lin", "lit", "ltz", "lug", "luo", "mal", "mar", "mas", "mdf", "mhr", "mkd", "mlt", "mon", "mri", "mrj", "mya", "myv", "nan", "nep", "nld", "nno", "nob", "npi", "nso", "nya", "oci", "ori", "orm", "ory", "pan", "pol", "por", "pus", "quy", "roh", "ron", "rus", "sah", "sat", "sin", "skr", "slk", "slv", "sna", "snd", "som", "sot", "spa", "srd", "srp", "sun", "swa", "swe", "swh", "tam", "tat", "tel", "tgk", "tgl", "tha", "tig", "tir", "tok", "tpi", "tsn", "tuk", "tur", "twi", "uig", "ukr", "umb", "urd", "uzb", "vie", "vot", "wol", "xho", "yor", "yue", "zho", "zul"]
+options = ["language"]
+status = "supported"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/espnet/owsm_ctc_v4_1B"
+
+[[transcribe.owsm_ctc.packages]]
+name = "OWSM-CTC v4 1B Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/OWSM-CTC-GGUF/owsm-ctc-v4-1b-q8_0.gguf"
+package = "owsm_ctc_v4_1b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["OWSM-CTC-GGUF/owsm-ctc-v4-1b-q8_0.gguf"]
+folder = "OWSM-CTC-GGUF"
+path = "OWSM-CTC-GGUF/owsm-ctc-v4-1b-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.parakeet_tdt]
+name = "Parakeet-TDT 0.6B v3"
+ref = "audio-cpp/audio.cpp-gguf/Parakeet-TDT-0.6B-v3-GGUF"
+package = "parakeet_tdt_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf"]
+folder = "Parakeet-TDT-0.6B-v3-GGUF"
+path = "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"]
+words = true
+status = "community"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+
+[[transcribe.parakeet_tdt.packages]]
+name = "Parakeet-TDT 0.6B v3 F16"
+ref = "audio-cpp/audio.cpp-gguf/Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf"
+package = "parakeet_tdt_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf"]
+folder = "Parakeet-TDT-0.6B-v3-GGUF"
+path = "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf"
+precision = "f16"
+
+[[transcribe.parakeet_tdt.packages]]
+name = "Orukeet r3 Q8_0 (Parakeet-TDT 0.6B v3 fine-tune)"
+ref = "audio-cpp/audio.cpp-gguf/Orukeet-GGUF/orukeet-q8_0.gguf"
+package = "orukeet_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Orukeet-GGUF/orukeet-q8_0.gguf"]
+folder = "Orukeet-GGUF"
+path = "Orukeet-GGUF/orukeet-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.parakeet_tdt.packages]]
+name = "Orukeet r3 F16 (Parakeet-TDT 0.6B v3 fine-tune)"
+ref = "audio-cpp/audio.cpp-gguf/Orukeet-GGUF/orukeet-f16.gguf"
+package = "orukeet_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Orukeet-GGUF/orukeet-f16.gguf"]
+folder = "Orukeet-GGUF"
+path = "Orukeet-GGUF/orukeet-f16.gguf"
+precision = "f16"
+
+[transcribe.phonon2_asr]
+name = "Phonon-2"
+ref = "audio-cpp/audio.cpp-gguf/Phonon-2-GGUF"
+package = "phonon2_asr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Phonon-2-GGUF/phonon-2-mixed-q8.gguf"]
+folder = "Phonon-2-GGUF"
+path = "Phonon-2-GGUF/phonon-2-mixed-q8.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en"]
+words = true
+status = "community"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/FermionResearch/Phonon-2"
+
+[[transcribe.phonon2_asr.packages]]
+name = "Phonon-2 mixed F16"
+ref = "audio-cpp/audio.cpp-gguf/Phonon-2-GGUF/phonon-2-mixed-f16.gguf"
+package = "phonon2_asr_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Phonon-2-GGUF/phonon-2-mixed-f16.gguf"]
+folder = "Phonon-2-GGUF"
+path = "Phonon-2-GGUF/phonon-2-mixed-f16.gguf"
+precision = "f16"
+
+[transcribe.qwen3_asr]
+name = "Qwen3-ASR"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF"
+package = "qwen3_asr_1_7b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf"]
+folder = "Qwen3-ASR-1.7B-GGUF"
+path = "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"]
+words = true
+options = ["language"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+
+[[transcribe.qwen3_asr.packages]]
+name = "Qwen3-ASR 1.7B F16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf"
+package = "qwen3_asr_1_7b_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf"]
+folder = "Qwen3-ASR-1.7B-GGUF"
+path = "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf"
+precision = "f16"
+
+[[transcribe.qwen3_asr.packages]]
+name = "Qwen3-ASR 0.6B Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf"
+package = "qwen3_asr_0_6b_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf"]
+folder = "Qwen3-ASR-0.6B-GGUF"
+path = "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.qwen3_asr.packages]]
+name = "Qwen3-ASR 0.6B F16"
+ref = "audio-cpp/audio.cpp-gguf/Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf"
+package = "qwen3_asr_0_6b_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf"]
+folder = "Qwen3-ASR-0.6B-GGUF"
+path = "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf"
+precision = "f16"
+
+[[transcribe.qwen3_asr.packages]]
+name = "QwenCleo-ASR Egyptian Arabic Q8_0"
+ref = "mohammedaly22/QwenCleo-ASR-GGUF/qwencleo-asr-q8_0.gguf"
+package = "qwencleo_asr_q8_0"
+repo = "mohammedaly22/QwenCleo-ASR-GGUF"
+files = ["qwencleo-asr-q8_0.gguf"]
+path = "qwencleo-asr-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[transcribe.qwen3_asr.packages]]
+name = "QwenCleo-ASR Egyptian Arabic F16"
+ref = "mohammedaly22/QwenCleo-ASR-GGUF/qwencleo-asr-f16.gguf"
+package = "qwencleo_asr_f16"
+repo = "mohammedaly22/QwenCleo-ASR-GGUF"
+files = ["qwencleo-asr-f16.gguf"]
+path = "qwencleo-asr-f16.gguf"
+precision = "f16"
+own_licence = true
+
+[transcribe.samsone]
+name = "SAMSONE"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF"
+package = "samsone_99m_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-99m-bf16.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-99m-bf16.gguf"
+precision = "bf16"
+task = "asr"
+langs = ["en"]
+options = ["instruct"]
+status = "supported"
+licence = "Not stated"
+commercial = "unclear"
+upstream = "https://github.com/SamsungLabs/samsone"
+
+[[transcribe.samsone.packages]]
+name = "SAMSONE 99M Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF/samsone-99m-q8_0.gguf"
+package = "samsone_99m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-99m-q8_0.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-99m-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.samsone.packages]]
+name = "SAMSONE 134M BF16"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF/samsone-134m-bf16.gguf"
+package = "samsone_134m_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-134m-bf16.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-134m-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.samsone.packages]]
+name = "SAMSONE 134M Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF/samsone-134m-q8_0.gguf"
+package = "samsone_134m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-134m-q8_0.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-134m-q8_0.gguf"
+precision = "q8_0"
+
+[[transcribe.samsone.packages]]
+name = "SAMSONE 356M BF16"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF/samsone-356m-bf16.gguf"
+package = "samsone_356m_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-356m-bf16.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-356m-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.samsone.packages]]
+name = "SAMSONE 356M Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Samsone-GGUF/samsone-356m-q8_0.gguf"
+package = "samsone_356m_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Samsone-GGUF/samsone-356m-q8_0.gguf"]
+folder = "Samsone-GGUF"
+path = "Samsone-GGUF/samsone-356m-q8_0.gguf"
+precision = "q8_0"
+
+[transcribe.sense_asr]
+name = "SenseVoice-Small"
+ref = "FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp"
+package = "sensevoice_small_q8"
+repo = "FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp"
+files = ["sensevoice-small-q8-audiocpp-v1.gguf"]
+path = "sensevoice-small-q8-audiocpp-v1.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["zh", "en", "yue", "ja", "ko", "pt", "ru", "es", "it", "fr", "de", "nl", "pl", "tr", "ar", "hi", "vi", "th", "id", "ms", "fa"]
+words = true
+options = ["language"]
+status = "community"
+licence = "FunASR Model Open Source License v1.1"
+commercial = "yes"
+upstream = "https://huggingface.co/FunAudioLLM/SenseVoiceSmall"
+
+[transcribe.underdog_bark3]
+name = "Underdog Bark 3"
+ref = "audio-cpp/audio.cpp-gguf/Underdog-Bark-3.0-GGUF"
+package = "underdog_bark3_standard_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Underdog-Bark-3.0-GGUF/underdog-bark-3.0-mixed-f16.gguf"]
+folder = "Underdog-Bark-3.0-GGUF"
+path = "Underdog-Bark-3.0-GGUF/underdog-bark-3.0-mixed-f16.gguf"
+precision = "f16"
+task = "asr"
+langs = ["en"]
+words = true
+status = "community"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/ConwayResearch/Underdog-Bark-3.0-Pro"
+
+[transcribe.vibeasr]
+name = "VibeVoice-ASR-BitNet"
+ref = "microsoft/VibeVoice-ASR-BitNet"
+package = "vibeasr_bitnet_i2_s"
+repo = "microsoft/VibeVoice-ASR-BitNet"
+files = ["vibeasr-vae-encoder-i8_s.gguf", "vibeasr-lm-i2_s-embed-q6_k.gguf", "tokenizer.json", "tokenizer_config.json"]
+path = "vibeasr-vae-encoder-i8_s.gguf"
+precision = "native"
+task = "asr"
+langs = ["en", "zh", "fr", "it", "ko", "pt", "vi"]
+status = "community"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/microsoft/VibeVoice-ASR-BitNet"
+
+[transcribe.vibevoice_asr]
+name = "VibeVoice ASR"
+ref = "audio-cpp/audio.cpp-gguf/VibeVoice-ASR-GGUF"
+package = "vibevoice_asr_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf"]
+folder = "VibeVoice-ASR-GGUF"
+path = "VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+options = ["language", "seed"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/microsoft/VibeVoice-ASR"
+
+[[transcribe.vibevoice_asr.packages]]
+name = "VibeVoice ASR F16"
+ref = "audio-cpp/audio.cpp-gguf/VibeVoice-ASR-GGUF/vibevoice-asr-f16.gguf"
+package = "vibevoice_asr_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["VibeVoice-ASR-GGUF/vibevoice-asr-f16.gguf"]
+folder = "VibeVoice-ASR-GGUF"
+path = "VibeVoice-ASR-GGUF/vibevoice-asr-f16.gguf"
+precision = "f16"
+
+[transcribe.vibevoice_asr_streaming]
+name = "VibeVoice ASR Streaming"
+ref = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF"
+package = "vibevoice_asr_streaming_7b_q8_0"
+repo = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF"
+files = ["vibevoice-asr-streaming-7b-q8_0.gguf"]
+path = "vibevoice-asr-streaming-7b-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "zh", "es", "pt", "de", "ja", "ko", "fr", "ru", "it"]
+options = ["language", "seed"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/microsoft/VibeVoice-ASR-Streaming-7B"
+
+[[transcribe.vibevoice_asr_streaming.packages]]
+name = "VibeVoice ASR Streaming 7B BF16"
+ref = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF/vibevoice-asr-streaming-7b-bf16.gguf"
+package = "vibevoice_asr_streaming_7b_bf16"
+repo = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF"
+files = ["vibevoice-asr-streaming-7b-bf16.gguf"]
+path = "vibevoice-asr-streaming-7b-bf16.gguf"
+precision = "bf16"
+
+[[transcribe.vibevoice_asr_streaming.packages]]
+name = "VibeVoice ASR Streaming 7B Q4_K"
+ref = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF/vibevoice-asr-streaming-7b-q4_k.gguf"
+package = "vibevoice_asr_streaming_7b_q4_k"
+repo = "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF"
+files = ["vibevoice-asr-streaming-7b-q4_k.gguf"]
+path = "vibevoice-asr-streaming-7b-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.vibevoice_asr_streaming.packages]]
+name = "VibeVoice ASR Streaming 1.5B Q8_0"
+ref = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF/vibevoice-asr-streaming-1.5b-q8_0.gguf"
+package = "vibevoice_asr_streaming_1_5b_q8_0"
+repo = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF"
+files = ["vibevoice-asr-streaming-1.5b-q8_0.gguf"]
+path = "vibevoice-asr-streaming-1.5b-q8_0.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[transcribe.vibevoice_asr_streaming.packages]]
+name = "VibeVoice ASR Streaming 1.5B BF16"
+ref = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF/vibevoice-asr-streaming-1.5b-bf16.gguf"
+package = "vibevoice_asr_streaming_1_5b_bf16"
+repo = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF"
+files = ["vibevoice-asr-streaming-1.5b-bf16.gguf"]
+path = "vibevoice-asr-streaming-1.5b-bf16.gguf"
+precision = "bf16"
+own_licence = true
+
+[[transcribe.vibevoice_asr_streaming.packages]]
+name = "VibeVoice ASR Streaming 1.5B Q4_K"
+ref = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF/vibevoice-asr-streaming-1.5b-q4_k.gguf"
+package = "vibevoice_asr_streaming_1_5b_q4_k"
+repo = "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF"
+files = ["vibevoice-asr-streaming-1.5b-q4_k.gguf"]
+path = "vibevoice-asr-streaming-1.5b-q4_k.gguf"
+precision = "q4_k"
+own_licence = true
+
+[transcribe.voxtral_realtime]
+name = "Voxtral Mini 4B Realtime"
+ref = "audio-cpp/audio.cpp-gguf/Voxtral-Mini-4B-Realtime-2602-GGUF"
+package = "voxtral_realtime_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q8_0.gguf"]
+folder = "Voxtral-Mini-4B-Realtime-2602-GGUF"
+path = "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q8_0.gguf"
+precision = "q8_0"
+task = "asr"
+langs = ["en", "zh", "hi", "es", "ar", "fr", "pt", "ru", "de", "ja", "ko", "it", "nl"]
+options = ["seed"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/mistralai/Voxtral-Mini-4B-Realtime-2602"
+
+[[transcribe.voxtral_realtime.packages]]
+name = "Voxtral Mini 4B Realtime Q4_K"
+ref = "audio-cpp/audio.cpp-gguf/Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q4_k.gguf"
+package = "voxtral_realtime_q4_k"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q4_k.gguf"]
+folder = "Voxtral-Mini-4B-Realtime-2602-GGUF"
+path = "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q4_k.gguf"
+precision = "q4_k"
+
+[[transcribe.voxtral_realtime.packages]]
+name = "Voxtral Mini 4B Realtime BF16"
+ref = "audio-cpp/audio.cpp-gguf/Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-bf16.gguf"
+package = "voxtral_realtime_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-bf16.gguf"]
+folder = "Voxtral-Mini-4B-Realtime-2602-GGUF"
+path = "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-bf16.gguf"
+precision = "bf16"
+
+[transcribe.whistle_asr]
+name = "Whistle ASR"
+ref = "audio-cpp/audio.cpp-gguf/Whistle-GGUF"
+package = "whistle_asr_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Whistle-GGUF/whistle-f32.gguf"]
+folder = "Whistle-GGUF"
+path = "Whistle-GGUF/whistle-f32.gguf"
+precision = "f32"
+task = "asr"
+langs = ["en", "de", "fr", "es", "it", "nl", "pl"]
+options = ["language"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Cactus-Compute/whistle/tree/b358ddadd89b7a713b5aa131f23032d3cca1b251"
+
+[music.ace_step]
+name = "ACE-Step"
+ref = "audio-cpp/audio.cpp-gguf/ACE-Step1.5-GGUF"
+package = "ace_step_turbo_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-bf16.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-bf16.gguf"
+precision = "bf16"
+task = "gen"
+route = "text2music"
+lyrics = true
+least_s = 0.5
+most_s = 240
+options = ["duration_sec", "lyrics", "language", "seed", "negative_prompt", "route"]
+status = "supported"
+licence = "MIT"
+commercial = "yes"
+upstream = "https://huggingface.co/ACE-Step/Ace-Step1.5"
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 Turbo Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"
+package = "ace_step_turbo_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/turbo/ace-step-1.5-turbo-q8_0.gguf"
+precision = "q8_0"
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 Base Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/ACE-Step1.5-GGUF/base/ace-step-1.5-base-q8_0.gguf"
+package = "ace_step_base_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/base/ace-step-1.5-base-q8_0.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/base/ace-step-1.5-base-q8_0.gguf"
+precision = "q8_0"
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 Base BF16"
+ref = "audio-cpp/audio.cpp-gguf/ACE-Step1.5-GGUF/base/ace-step-1.5-base-bf16.gguf"
+package = "ace_step_base_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/base/ace-step-1.5-base-bf16.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/base/ace-step-1.5-base-bf16.gguf"
+precision = "bf16"
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 XL Turbo BF16"
+ref = "CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-turbo/ace-step-1.5-xl-turbo-bf16.gguf"
+package = "ace_step_xl_turbo_bf16"
+repo = "CaptainArni/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/xl-turbo/ace-step-1.5-xl-turbo-bf16.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/xl-turbo/ace-step-1.5-xl-turbo-bf16.gguf"
+precision = "bf16"
+own_licence = true
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 XL SFT BF16"
+ref = "CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-sft/ace-step-1.5-xl-sft-bf16.gguf"
+package = "ace_step_xl_sft_bf16"
+repo = "CaptainArni/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/xl-sft/ace-step-1.5-xl-sft-bf16.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/xl-sft/ace-step-1.5-xl-sft-bf16.gguf"
+precision = "bf16"
+own_licence = true
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 XL Turbo Q8_0 DiT (BF16 planner)"
+ref = "CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf"
+package = "ace_step_xl_turbo_q8dit"
+repo = "CaptainArni/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/xl-turbo-q8dit/ace-step-1.5-xl-turbo-q8dit.gguf"
+precision = "q8_0"
+own_licence = true
+
+[[music.ace_step.packages]]
+name = "ACE-Step 1.5 XL SFT Q8_0 DiT (BF16 planner)"
+ref = "CaptainArni/audio.cpp-gguf/ACE-Step1.5-GGUF/xl-sft-q8dit/ace-step-1.5-xl-sft-q8dit.gguf"
+package = "ace_step_xl_sft_q8dit"
+repo = "CaptainArni/audio.cpp-gguf"
+files = ["ACE-Step1.5-GGUF/xl-sft-q8dit/ace-step-1.5-xl-sft-q8dit.gguf"]
+folder = "ACE-Step1.5-GGUF"
+path = "ACE-Step1.5-GGUF/xl-sft-q8dit/ace-step-1.5-xl-sft-q8dit.gguf"
+precision = "q8_0"
+own_licence = true
+
+[music.heartmula]
+name = "HeartMuLa"
+ref = "audio-cpp/audio.cpp-gguf/HeartMuLa-GGUF"
+package = "heartmula_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["HeartMuLa-GGUF/heartmula-q8_0.gguf"]
+folder = "HeartMuLa-GGUF"
+path = "HeartMuLa-GGUF/heartmula-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+route = "text2music"
+lyrics = true
+least_s = 0.5
+most_s = 120
+options = ["duration_sec", "lyrics", "seed"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/HeartMuLa/HeartMuLa-oss-3B"
+
+[[music.heartmula.packages]]
+name = "HeartMuLa F16"
+ref = "audio-cpp/audio.cpp-gguf/HeartMuLa-GGUF/heartmula-f16.gguf"
+package = "heartmula_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["HeartMuLa-GGUF/heartmula-f16.gguf"]
+folder = "HeartMuLa-GGUF"
+path = "HeartMuLa-GGUF/heartmula-f16.gguf"
+precision = "f16"
+
+[music.magenta_realtime_2]
+name = "Magenta RealTime 2"
+ref = "audio-cpp/Magenta-RealTime-2-GGUF"
+package = "magenta_realtime_2_small_f16"
+repo = "audio-cpp/Magenta-RealTime-2-GGUF"
+files = ["magenta-rt2-small-f16.gguf"]
+path = "magenta-rt2-small-f16.gguf"
+precision = "f16"
+task = "gen"
+route = "text2music"
+least_s = 0.5
+most_s = 240
+options = ["duration_sec", "seed"]
+status = "experimental"
+licence = "CC-BY-4.0"
+commercial = "yes"
+upstream = "https://huggingface.co/google/magenta-realtime-2"
+
+[[music.magenta_realtime_2.packages]]
+name = "Magenta RealTime 2 Small Q8_0"
+ref = "audio-cpp/Magenta-RealTime-2-GGUF/magenta-rt2-small-q8_0.gguf"
+package = "magenta_realtime_2_small_q8_0"
+repo = "audio-cpp/Magenta-RealTime-2-GGUF"
+files = ["magenta-rt2-small-q8_0.gguf"]
+path = "magenta-rt2-small-q8_0.gguf"
+precision = "q8_0"
+
+[[music.magenta_realtime_2.packages]]
+name = "Magenta RealTime 2 Base F16"
+ref = "audio-cpp/Magenta-RealTime-2-GGUF/magenta-rt2-base-f16.gguf"
+package = "magenta_realtime_2_base_f16"
+repo = "audio-cpp/Magenta-RealTime-2-GGUF"
+files = ["magenta-rt2-base-f16.gguf"]
+path = "magenta-rt2-base-f16.gguf"
+precision = "f16"
+
+[[music.magenta_realtime_2.packages]]
+name = "Magenta RealTime 2 Base Q8_0"
+ref = "audio-cpp/Magenta-RealTime-2-GGUF/magenta-rt2-base-q8_0.gguf"
+package = "magenta_realtime_2_base_q8_0"
+repo = "audio-cpp/Magenta-RealTime-2-GGUF"
+files = ["magenta-rt2-base-q8_0.gguf"]
+path = "magenta-rt2-base-q8_0.gguf"
+precision = "q8_0"
+
+[music.midashenglm_gen]
+name = "MiDashengLM-Gen"
+ref = "audio-cpp/audio.cpp-gguf/MiDashengLM-Gen-GGUF"
+package = "midashenglm_gen_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MiDashengLM-Gen-GGUF/midashenglm-gen-q8_0.gguf"]
+folder = "MiDashengLM-Gen-GGUF"
+path = "MiDashengLM-Gen-GGUF/midashenglm-gen-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+route = "text2music"
+least_s = 0.5
+most_s = 240
+options = ["duration_sec", "seed"]
+status = "experimental"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/mispeech/midashenglm-gen"
+
+[[music.midashenglm_gen.packages]]
+name = "MiDashengLM-Gen F32"
+ref = "audio-cpp/audio.cpp-gguf/MiDashengLM-Gen-GGUF/midashenglm-gen-f32.gguf"
+package = "midashenglm_gen_f32"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MiDashengLM-Gen-GGUF/midashenglm-gen-f32.gguf"]
+folder = "MiDashengLM-Gen-GGUF"
+path = "MiDashengLM-Gen-GGUF/midashenglm-gen-f32.gguf"
+precision = "f32"
+
+[music.minimax_music3]
+name = "MiniMax Music 3"
+ref = "audio-cpp/MiniMax-Music3-GGUF"
+package = "minimax_music3_q4_0"
+repo = "audio-cpp/MiniMax-Music3-GGUF"
+files = ["config.json", "config/language_model.json", "config/rvq_depth_decoder.json", "config/condition_encoder.json", "config/transformer.json", "config/vocoder.json", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "language_model_q4_0.gguf", "rvq_depth_decoder_q8_0.gguf", "condition_encoder.gguf", "transformer_q4_0.gguf", "vocoder.gguf"]
+session = {"minimax_music3.language_model_gguf" = "language_model_q4_0.gguf", "minimax_music3.rvq_depth_decoder_gguf" = "rvq_depth_decoder_q8_0.gguf", "minimax_music3.flow_transformer_gguf" = "transformer_q4_0.gguf"}
+precision = "q4_0"
+task = "gen"
+route = "text2music"
+lyrics = true
+least_s = 0.5
+most_s = 240
+options = ["duration_sec", "lyrics", "seed"]
+status = "experimental"
+licence = "MiniMax-Music3 Community License"
+commercial = "conditional"
+upstream = "https://huggingface.co/MiniMaxAI/MiniMax-Music3"
+
+[[music.minimax_music3.packages]]
+name = "MiniMax Music 3 Q8_0"
+ref = "audio-cpp/MiniMax-Music3-GGUF/language_model_q8_0.gguf"
+package = "minimax_music3_q8_0"
+repo = "audio-cpp/MiniMax-Music3-GGUF"
+files = ["config.json", "config/language_model.json", "config/rvq_depth_decoder.json", "config/condition_encoder.json", "config/transformer.json", "config/vocoder.json", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "language_model_q8_0.gguf", "rvq_depth_decoder_q8_0.gguf", "condition_encoder.gguf", "transformer_q8_0.gguf", "vocoder.gguf"]
+session = {"minimax_music3.language_model_gguf" = "language_model_q8_0.gguf", "minimax_music3.rvq_depth_decoder_gguf" = "rvq_depth_decoder_q8_0.gguf", "minimax_music3.flow_transformer_gguf" = "transformer_q8_0.gguf"}
+precision = "q8_0"
+
+[[music.minimax_music3.packages]]
+name = "MiniMax Music 3 BF16"
+ref = "audio-cpp/MiniMax-Music3-GGUF/language_model_bf16.gguf"
+package = "minimax_music3_bf16"
+repo = "audio-cpp/MiniMax-Music3-GGUF"
+files = ["config.json", "config/language_model.json", "config/rvq_depth_decoder.json", "config/condition_encoder.json", "config/transformer.json", "config/vocoder.json", "tokenizer/tokenizer.json", "tokenizer/tokenizer_config.json", "language_model_bf16.gguf", "rvq_depth_decoder_bf16.gguf", "condition_encoder.gguf", "transformer_bf16.gguf", "vocoder.gguf"]
+session = {"minimax_music3.language_model_gguf" = "language_model_bf16.gguf", "minimax_music3.rvq_depth_decoder_gguf" = "rvq_depth_decoder_bf16.gguf", "minimax_music3.flow_transformer_gguf" = "transformer_bf16.gguf"}
+precision = "bf16"
+
+[music.mulacover]
+name = "MuLaCover"
+ref = "audio-cpp/audio.cpp-gguf/MuLaCover-GGUF"
+package = "mulacover_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MuLaCover-GGUF/mulacover-q8_0.gguf"]
+folder = "MuLaCover-GGUF"
+path = "MuLaCover-GGUF/mulacover-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+route = "text2music"
+lyrics = true
+least_s = 0.5
+most_s = 300
+options = ["duration_sec", "lyrics", "seed"]
+status = "experimental"
+licence = "MuLaCover Model License"
+commercial = "no"
+upstream = "https://huggingface.co/HeartMuLa/MuLaCover"
+
+[[music.mulacover.packages]]
+name = "MuLaCover F16"
+ref = "audio-cpp/audio.cpp-gguf/MuLaCover-GGUF/mulacover-f16.gguf"
+package = "mulacover_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MuLaCover-GGUF/mulacover-f16.gguf"]
+folder = "MuLaCover-GGUF"
+path = "MuLaCover-GGUF/mulacover-f16.gguf"
+precision = "f16"
+
+[music.stable_audio]
+name = "Stable Audio 3"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF"
+package = "stable_audio_3_medium_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf"]
+folder = "Stable-Audio-3-Medium-GGUF"
+path = "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+route = "text2music"
+langs = ["en"]
+lyrics = true
+least_s = 0.5
+most_s = 120
+options = ["duration_sec", "seed", "negative_prompt"]
+status = "supported"
+licence = "Stability AI Community License"
+commercial = "conditional"
+upstream = "https://huggingface.co/stabilityai/stable-audio-3-small-sfx"
+
+[[music.stable_audio.packages]]
+name = "Stable Audio 3 Medium F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"
+package = "stable_audio_3_medium_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"]
+folder = "Stable-Audio-3-Medium-GGUF"
+path = "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"
+precision = "f16"
+
+[[music.stable_audio.packages]]
+name = "Stable Audio 3 Small Music Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"
+package = "stable_audio_3_small_music_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"]
+folder = "Stable-Audio-3-Small-Music-GGUF"
+path = "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"
+precision = "q8_0"
+
+[[music.stable_audio.packages]]
+name = "Stable Audio 3 Small Music F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"
+package = "stable_audio_3_small_music_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"]
+folder = "Stable-Audio-3-Small-Music-GGUF"
+path = "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"
+precision = "f16"
+
+[[music.stable_audio.packages]]
+name = "Stable Audio 3 Small SFX Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"
+package = "stable_audio_3_small_sfx_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"]
+folder = "Stable-Audio-3-Small-SFX-GGUF"
+path = "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"
+precision = "q8_0"
+
+[[music.stable_audio.packages]]
+name = "Stable Audio 3 Small SFX F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"
+package = "stable_audio_3_small_sfx_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"]
+folder = "Stable-Audio-3-Small-SFX-GGUF"
+path = "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"
+precision = "f16"
+
+[music.yue2]
+name = "YuE2"
+ref = "audio-cpp/Yue2-3B-GGUF"
+package = "yue2_main_q8_0"
+repo = "audio-cpp/Yue2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-q8_0.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-q8_0.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "q8_0"
+task = "gen"
+prompt_as = "style"
+length = "emulated"
+langs = ["en"]
+lyrics = true
+least_s = 0.5
+most_s = 240
+options = ["lyrics", "seed", "style"]
+status = "supported"
+licence = "CC-BY-NC-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/m-a-p/YuE2-3B"
+
+[[music.yue2.packages]]
+name = "Yue2 3B Main BF16"
+ref = "audio-cpp/Yue2-3B-GGUF/yue2-3b-bf16.gguf"
+package = "yue2_main_bf16"
+repo = "audio-cpp/Yue2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-bf16.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-bf16.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "bf16"
+
+[[music.yue2.packages]]
+name = "Yue2 3B Main Q4_0"
+ref = "audio-cpp/Yue2-3B-GGUF/yue2-3b-q4_0.gguf"
+package = "yue2_main_q4_0"
+repo = "audio-cpp/Yue2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-q4_0.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-q4_0.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "q4_0"
+
+[[music.yue2.packages]]
+name = "Yue2 3B Q8_0 (ngquocvinh)"
+ref = "ngquocvinh/YuE2-3B-GGUF/yue2-3b-q8_0.gguf"
+package = "yue2_ngquocvinh_q8_0"
+repo = "ngquocvinh/YuE2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-q8_0.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-q8_0.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "q8_0"
+own_licence = true
+
+[[music.yue2.packages]]
+name = "Yue2 3B Q6_K (ngquocvinh)"
+ref = "ngquocvinh/YuE2-3B-GGUF/yue2-3b-q6_k.gguf"
+package = "yue2_ngquocvinh_q6_k"
+repo = "ngquocvinh/YuE2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-q6_k.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-q6_k.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "q6_k"
+own_licence = true
+
+[[music.yue2.packages]]
+name = "Yue2 3B Q4_K_M (ngquocvinh)"
+ref = "ngquocvinh/YuE2-3B-GGUF/yue2-3b-q4_k_m.gguf"
+package = "yue2_ngquocvinh_q4_k_m"
+repo = "ngquocvinh/YuE2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-q4_k_m.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-q4_k_m.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "q4_k_m"
+own_licence = true
+
+[[music.yue2.packages]]
+name = "Yue2 3B BF16 (ngquocvinh)"
+ref = "ngquocvinh/YuE2-3B-GGUF/yue2-3b-bf16.gguf"
+package = "yue2_ngquocvinh_bf16"
+repo = "ngquocvinh/YuE2-3B-GGUF"
+files = ["sidecars/yue2-model-config.json", "sidecars/yue2-generation-config.json", "sidecars/yue2-qwen.tiktoken", "sidecars/yue2-vae-config.json", "yue2-3b-bf16.gguf", "yue2-vae-f16.gguf"]
+session = {"yue2.model_gguf" = "yue2-3b-bf16.gguf", "yue2.vae_gguf" = "yue2-vae-f16.gguf"}
+precision = "bf16"
+own_licence = true
+
+[sfx.moss_soundeffect]
+name = "MOSS-SoundEffect v2"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF"
+package = "moss_soundeffect_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf"]
+folder = "MOSS-SoundEffect-v2-GGUF"
+path = "MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+langs = ["en", "zh"]
+least_s = 0.5
+most_s = 30
+options = ["duration_sec", "seed", "negative_prompt"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+
+[[sfx.moss_soundeffect.packages]]
+name = "MOSS-SoundEffect v2 BF16"
+ref = "audio-cpp/audio.cpp-gguf/MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-bf16.gguf"
+package = "moss_soundeffect_bf16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-bf16.gguf"]
+folder = "MOSS-SoundEffect-v2-GGUF"
+path = "MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-bf16.gguf"
+precision = "bf16"
+
+[sfx.stable_audio]
+name = "Stable Audio 3"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF"
+package = "stable_audio_3_medium_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf"]
+folder = "Stable-Audio-3-Medium-GGUF"
+path = "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf"
+precision = "q8_0"
+task = "gen"
+langs = ["en"]
+least_s = 0.5
+most_s = 120
+options = ["duration_sec", "seed", "negative_prompt"]
+status = "supported"
+licence = "Stability AI Community License"
+commercial = "conditional"
+upstream = "https://huggingface.co/stabilityai/stable-audio-3-small-sfx"
+
+[[sfx.stable_audio.packages]]
+name = "Stable Audio 3 Medium F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"
+package = "stable_audio_3_medium_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"]
+folder = "Stable-Audio-3-Medium-GGUF"
+path = "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf"
+precision = "f16"
+
+[[sfx.stable_audio.packages]]
+name = "Stable Audio 3 Small Music Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"
+package = "stable_audio_3_small_music_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"]
+folder = "Stable-Audio-3-Small-Music-GGUF"
+path = "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf"
+precision = "q8_0"
+
+[[sfx.stable_audio.packages]]
+name = "Stable Audio 3 Small Music F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"
+package = "stable_audio_3_small_music_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"]
+folder = "Stable-Audio-3-Small-Music-GGUF"
+path = "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf"
+precision = "f16"
+
+[[sfx.stable_audio.packages]]
+name = "Stable Audio 3 Small SFX Q8_0"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"
+package = "stable_audio_3_small_sfx_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"]
+folder = "Stable-Audio-3-Small-SFX-GGUF"
+path = "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf"
+precision = "q8_0"
+
+[[sfx.stable_audio.packages]]
+name = "Stable Audio 3 Small SFX F16"
+ref = "audio-cpp/audio.cpp-gguf/Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"
+package = "stable_audio_3_small_sfx_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"]
+folder = "Stable-Audio-3-Small-SFX-GGUF"
+path = "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf"
+precision = "f16"
+
+[convert_voice.seed_vc]
+name = "Seed-VC"
+ref = "audio-cpp/audio.cpp-gguf/SeedVC-MLX-GGUF"
+package = "seed_vc_mlx_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["SeedVC-MLX-GGUF/seed-vc-mlx-q8_0.gguf"]
+folder = "SeedVC-MLX-GGUF"
+path = "SeedVC-MLX-GGUF/seed-vc-mlx-q8_0.gguf"
+precision = "q8_0"
+task = "svc"
+clone = true
+sings = true
+pitch_as = "semitone_shift"
+pitch_integer = true
+options = ["seed", "route", "auto_f0_adjust"]
+status = "supported"
+licence = "GPL-3.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Plachta/Seed-VC"
+
+[[convert_voice.seed_vc.packages]]
+name = "SeedVC-MLX F16"
+ref = "audio-cpp/audio.cpp-gguf/SeedVC-MLX-GGUF/seed-vc-mlx-f16.gguf"
+package = "seed_vc_mlx_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["SeedVC-MLX-GGUF/seed-vc-mlx-f16.gguf"]
+folder = "SeedVC-MLX-GGUF"
+path = "SeedVC-MLX-GGUF/seed-vc-mlx-f16.gguf"
+precision = "f16"
+
+[[convert_voice.seed_vc.packages]]
+name = "SeedVC-MLX Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/SeedVC-MLX-GGUF/seed-vc-mlx-orig.gguf"
+package = "seed_vc_mlx_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["SeedVC-MLX-GGUF/seed-vc-mlx-orig.gguf"]
+folder = "SeedVC-MLX-GGUF"
+path = "SeedVC-MLX-GGUF/seed-vc-mlx-orig.gguf"
+precision = "orig"
+
+[convert_voice.soulx_singer]
+name = "SoulX-Singer"
+ref = "audio-cpp/SoulX-Singer-GGUF/SoulX-Singer-SVC-GGUF"
+package = "soulx_singer_svc_q8_0"
+repo = "audio-cpp/SoulX-Singer-GGUF"
+files = ["SoulX-Singer-SVC-GGUF/soulx-singer-svc-q8_0.gguf"]
+folder = "SoulX-Singer-SVC-GGUF"
+path = "SoulX-Singer-SVC-GGUF/soulx-singer-svc-q8_0.gguf"
+precision = "q8_0"
+task = "svc"
+langs = ["zh", "en", "yue"]
+clone = true
+sings = true
+pitch_as = "pitch_shift"
+pitch_integer = true
+pitch_min = -24
+pitch_max = 24
+options = ["seed", "auto_pitch_shift"]
+status = "supported"
+licence = "Apache-2.0"
+commercial = "yes"
+upstream = "https://huggingface.co/Soul-AILab/SoulX-Singer"
+
+[[convert_voice.soulx_singer.packages]]
+name = "SoulX-Singer SVC F16"
+ref = "audio-cpp/SoulX-Singer-GGUF/SoulX-Singer-SVC-GGUF/soulx-singer-svc-f16.gguf"
+package = "soulx_singer_svc_f16"
+repo = "audio-cpp/SoulX-Singer-GGUF"
+files = ["SoulX-Singer-SVC-GGUF/soulx-singer-svc-f16.gguf"]
+folder = "SoulX-Singer-SVC-GGUF"
+path = "SoulX-Singer-SVC-GGUF/soulx-singer-svc-f16.gguf"
+precision = "f16"
+
+[convert_voice.vevo2]
+name = "Vevo2"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF#svc"
+package = "vevo2_q8_0"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-q8_0.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-q8_0.gguf"
+precision = "q8_0"
+task = "svc"
+route = "style_preserved_svc"
+langs = ["en", "zh"]
+clone = true
+sings = true
+pitch_as = "source_shift_steps"
+pitch_integer = true
+options = ["duration_sec", "seed", "route", "use_pitch_shift"]
+status = "supported"
+licence = "CC-BY-NC-ND-4.0"
+commercial = "no"
+upstream = "https://huggingface.co/RMSnow/Vevo2"
+
+[[convert_voice.vevo2.packages]]
+name = "Vevo2 F16"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-f16.gguf#svc"
+package = "vevo2_f16"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-f16.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-f16.gguf"
+precision = "f16"
+
+[[convert_voice.vevo2.packages]]
+name = "Vevo2 Original-Dtype"
+ref = "audio-cpp/audio.cpp-gguf/Vevo2-GGUF/vevo2-orig.gguf#svc"
+package = "vevo2_orig"
+repo = "audio-cpp/audio.cpp-gguf"
+files = ["Vevo2-GGUF/vevo2-orig.gguf"]
+folder = "Vevo2-GGUF"
+path = "Vevo2-GGUF/vevo2-orig.gguf"
+precision = "orig"

@@ -1,0 +1,626 @@
+# What each family of model in mlx-audio takes, by the kind of work it does. Written by scripts/hub_families.py
+# from the package's source; do not edit by hand (the hand-written part is EXTRA in that script).
+
+runtime = "mlx-audio"
+version = "0.6.10"
+ambiguous = ["dense", "llama", "qwen3"]               # names a repository's name never stands for
+
+[speak.arktts]
+clone = true
+ref_text = true
+voice = false
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.bailingmm]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = true
+speed = true
+tried = false
+
+[speak.bark]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.breeze_tts]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = false
+speed = false
+aliases = ["breeze", "breeze-tts"]
+originals = ["transformers"]
+tried = false
+
+[speak.chatterbox]
+clone = true
+ref_text = false
+voice = true
+instruct = false
+lang = true
+speed = true
+tried = false
+[speak.chatterbox.convert]
+converter = "chatterbox-torch"
+libraries = ["chatterbox"]
+files = ["ve.safetensors", "t3_cfg.safetensors", "s3gen.safetensors", "tokenizer.json"]
+only = ["ve.safetensors", "t3_cfg.safetensors", "s3gen.safetensors", "tokenizer.json"]
+requires = ["torch"]
+
+[speak.chatterbox_turbo]
+clone = true
+ref_text = false
+voice = false
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.confucius4]
+clone = true
+ref_text = false
+voice = false
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.dia]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.dramabox]
+clone = false
+ref_text = false
+voice = false
+instruct = false
+lang = false
+speed = false
+aliases = ["dramabox-tts"]
+tried = false
+
+[speak.echo_tts]
+clone = true
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.fish_drama3]
+clone = true
+ref_text = true
+voice = false
+instruct = true
+lang = false
+speed = true
+tried = false
+
+[speak.fish_qwen3_omni]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = false
+speed = true
+originals = [""]
+tried = false
+
+[speak.higgs_audio]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.higgs_audio_v3]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+aliases = ["higgs_multimodal_qwen3"]
+originals = ["transformers"]
+tried = false
+
+[speak.irodori_tts]
+clone = true
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.kitten_tts]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = true
+aliases = ["kitten"]
+tried = false
+[speak.kitten_tts.convert]
+converter = "kitten-onnx"
+libraries = [""]
+files = ["*.onnx", "voices.npz"]
+config = ["model_file", "voices"]
+only = ["config.json", "*.onnx", "voices.npz"]
+requires = ["onnx", "phonemizer-fork", "espeakng-loader"]
+
+[speak.kokoro]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = true
+speed = true
+requires = ["misaki==0.9.4", "num2words", "spacy", "phonemizer-fork", "espeakng-loader", "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"]
+langs = {en = "a"}
+voice_langs = {a = "en", b = "en", e = "es", f = "fr", h = "hi", i = "it", j = "ja", p = "pt", z = "zh"}
+voice_genders = {f = "female", m = "male"}
+voice_accents = {a = "American", b = "British"}
+default_voice = "af_heart"
+voices = "voices/*.safetensors"
+sample_rate = 24000
+tried = true
+[speak.kokoro.convert]
+converter = "kokoro-torch"
+libraries = [""]
+files = ["*.pth", "voices/*.pt"]
+config = ["istftnet", "plbert"]
+only = ["config.json", "*.pth", "voices/*.pt"]
+voices = "voices/*.pt"
+requires = ["torch"]
+
+[speak.kugelaudio]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.lingv3_tts]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = true
+speed = true
+tried = false
+
+[speak.llama]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.longcat_audiodit]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = true
+speed = true
+aliases = ["audiodit", "longcat"]
+tried = false
+
+[speak.maya2]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = true
+speed = true
+aliases = ["maya3"]
+tried = false
+
+[speak.melotts]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = true
+speed = true
+tried = false
+
+[speak.moss_tts]
+clone = true
+ref_text = true
+voice = false
+instruct = false
+lang = false
+speed = false
+aliases = ["moss_tts_delay", "moss_tts_local"]
+originals = ["", "transformers"]
+tried = false
+
+[speak.moss_tts_nano]
+clone = true
+ref_text = true
+voice = false
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.omnivoice]
+clone = true
+ref_text = true
+voice = false
+instruct = true
+lang = true
+speed = false
+originals = ["omnivoice"]
+tried = false
+
+[speak.outetts]
+clone = true
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.pocket_tts]
+clone = true
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+aliases = ["gradium_phonon_tts"]
+config_keys = ["flow_lm", "mimi"]
+tried = false
+
+[speak.qwen3]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.qwen3_tts]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = true
+speed = true
+originals = ["", "qwen-tts"]
+tried = false
+
+[speak.reverb]
+clone = true
+ref_text = true
+voice = true
+instruct = true
+lang = true
+speed = true
+tried = false
+
+[speak.rumik_oss]
+clone = false
+ref_text = false
+voice = true
+instruct = true
+lang = false
+speed = false
+tried = false
+
+[speak.sesame]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+aliases = ["csm", "marvis"]
+missing = ["silentcipher"]
+tried = false
+
+[speak.soprano]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.spark]
+clone = true
+ref_text = true
+voice = false
+instruct = false
+lang = false
+speed = true
+tried = false
+
+[speak.tada]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.vibevoice]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+aliases = ["vibevoice_streaming"]
+originals = ["", "transformers"]
+tried = false
+
+[speak.voxcpm]
+clone = true
+ref_text = true
+voice = false
+instruct = false
+lang = false
+speed = false
+aliases = ["voxcpm1.5"]
+tried = false
+
+[speak.voxcpm2]
+clone = true
+ref_text = true
+voice = false
+instruct = true
+lang = false
+speed = false
+sample_rate = 48000
+tried = true
+[speak.voxcpm2.convert]
+converter = "voxcpm2-torch"
+libraries = ["voxcpm"]
+files = ["audiovae.pth", "model.safetensors"]
+only = ["config.json", "model.safetensors", "audiovae.pth", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json"]
+requires = ["torch"]
+
+[speak.voxtral_tts]
+clone = false
+ref_text = false
+voice = true
+instruct = false
+lang = false
+speed = false
+tried = false
+
+[speak.zonos2]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = true
+speed = true
+tried = false
+
+[speak.zonos3]
+clone = true
+ref_text = true
+voice = true
+instruct = false
+lang = true
+speed = true
+aliases = ["zonos3_mini"]
+missing = ["gguf"]
+tried = false
+
+[transcribe.canary]
+lang = false
+words = false
+tried = false
+
+[transcribe.cohere_asr]
+lang = true
+words = false
+originals = ["transformers"]
+tried = false
+
+[transcribe.cohere_asr_v2]
+lang = true
+words = true
+tried = false
+
+[transcribe.fireredasr2]
+lang = false
+words = false
+tried = false
+
+[transcribe.fluid_speech]
+lang = false
+words = false
+config_keys = ["fluid_speech"]
+tried = false
+
+[transcribe.fun_asr_nano]
+lang = true
+words = false
+tried = false
+
+[transcribe.glmasr]
+lang = false
+words = false
+aliases = ["glm"]
+tried = false
+
+[transcribe.granite_speech]
+lang = true
+words = true
+aliases = ["granite_speech_plus"]
+tried = false
+
+[transcribe.granite_speech5_ctc]
+lang = false
+words = false
+tried = false
+
+[transcribe.granite_speech_nar]
+lang = false
+words = false
+tried = false
+
+[transcribe.higgs_audio_3]
+lang = false
+words = false
+tried = false
+
+[transcribe.lasr_ctc]
+lang = false
+words = false
+tried = false
+
+[transcribe.mega_asr]
+lang = false
+words = false
+tried = false
+
+[transcribe.mimo_v2_asr]
+lang = true
+words = false
+aliases = ["mimo"]
+tried = false
+
+[transcribe.ming_v3_asr]
+lang = true
+words = false
+tried = false
+
+[transcribe.mms]
+lang = false
+words = false
+tried = false
+
+[transcribe.moonshine]
+lang = false
+words = false
+tried = false
+
+[transcribe.moss_music]
+lang = false
+words = false
+tried = false
+
+[transcribe.moss_transcribe_diarize]
+lang = false
+words = false
+tried = false
+
+[transcribe.nemo]
+lang = false
+words = false
+tried = false
+
+[transcribe.nemotron_asr]
+lang = true
+words = false
+tried = false
+
+[transcribe.nemotron_transcribe]
+lang = true
+words = true
+aliases = ["nemo_speechlm"]
+tried = false
+
+[transcribe.parakeet]
+lang = false
+words = false
+aliases = ["parakeet_tdt"]
+originals = ["", "transformers"]
+tried = false
+
+[transcribe.phonon]
+lang = false
+words = false
+tried = false
+
+[transcribe.phonon2]
+lang = false
+words = false
+aliases = ["parakeet_tdt_five_value"]
+tried = false
+
+[transcribe.qwen2_audio]
+lang = false
+words = false
+tried = false
+
+[transcribe.qwen3_asr]
+lang = false
+words = false
+aliases = ["qwen3_forced_aligner"]
+aligners = ["qwen3_forced_aligner", "forcedaligner"]
+originals = [""]
+tried = false
+
+[transcribe.sensevoice]
+lang = true
+words = false
+tried = false
+
+[transcribe.sovereignai_transcribe]
+lang = true
+words = false
+tried = false
+
+[transcribe.vibevoice_asr]
+lang = false
+words = false
+aliases = ["vibevoice"]
+originals = ["transformers"]
+tried = false
+
+[transcribe.voxtral]
+lang = true
+words = false
+tried = false
+
+[transcribe.voxtral_realtime]
+lang = false
+words = false
+tried = false
+
+[transcribe.wav2vec]
+lang = false
+words = false
+tried = false
+
+[transcribe.whisper]
+lang = true
+words = true
+tried = false

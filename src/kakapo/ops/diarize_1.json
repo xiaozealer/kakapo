@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/diarize_1.json",
+  "title": "diarize/1",
+  "description": "A recording in; who speaks when out. turns are sorted by start and may overlap (two people talking at once). A speaker is a label that means something within this recording only (\"0\", \"1\", ...). max_speakers null = as many as the model finds; with a number, the speakers with the most speech keep their labels and the turns of the others are labelled \"OTHER\" (still speech). speakers lists the labels used, the one who speaks most first. No speech: no turns, flagged \"no_speech\". CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A file:// URI or an absolute path; the worker accepts both."
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "key",
+        "audio"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "audio": {
+          "$ref": "#/$defs/path"
+        },
+        "max_speakers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Default null."
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "required": [
+        "start",
+        "end",
+        "speaker"
+      ],
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end": {
+          "type": "number",
+          "minimum": 0
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": [
+        "ok",
+        "key",
+        "turns",
+        "speakers"
+      ],
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "key": {
+          "type": "string"
+        },
+        "turns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/turn"
+          }
+        },
+        "speakers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "cancelled",
+            "out_of_memory",
+            "invalid",
+            "unsupported",
+            "failed"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": [
+        "ok",
+        "error"
+      ],
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "key": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      }
+    },
+    "result": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/result_ok"
+        },
+        {
+          "$ref": "#/$defs/result_failed"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,170 @@
+/* Shared semantic colors also apply to the native toolbar and editor controls. */
+html.studio-vue {
+  --accent: #3565d8;
+  --accent-hover: #2954c2;
+  --accent-text: #2356c2;
+  --sel: #316be719;
+  --sel-edge: #407aed50;
+  --side: #f3f5f9;
+  --insp: #f8f9fc;
+  --label: #182035;
+  --label2: #5e687d;
+  --label3: #757e91;
+  --sep: #24395b20;
+  --fill: #2f46640c;
+  --hover: #2f4d8010;
+}
+@media (prefers-color-scheme: dark) {
+  html.studio-vue {
+    --accent: #487deb;
+    --accent-hover: #598dff;
+    --accent-text: #91b5ff;
+    --side: #1e222b;
+    --insp: #20242e;
+    --win: #191c23;
+    --label: #f0f3fb;
+    --label2: #b0b8cb;
+    --label3: #929bb1;
+    --sep: #c1d0ff24;
+    --fill: #c5d3ff10;
+    --hover: #c9d6ff15;
+    --sel: #6099ff2b;
+    --sel-edge: #699fff5e;
+    --bar: #191c23e6;
+  }
+}
+.studio-vue .lucide {
+  flex: none;
+  stroke-width: 1.8;
+}
+.studio-vue #sidebar {
+  width: 266px;
+}
+.studio-vue .side-top b,
+.studio-vue.macapp .brand,
+.studio-vue .castfoot > .sitem {
+  display: none;
+}
+.studio-vue .brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 16px;
+  letter-spacing: -0.35px;
+  font-weight: 650;
+}
+.studio-vue #studio-tools {
+  padding: 2px 14px 12px;
+}
+.studio-vue .side-scroll {
+  padding: 0 12px 15px;
+}
+.studio-vue .sec {
+  margin-top: 16px;
+  height: 31px;
+}
+.studio-vue .sec h2 {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--label2);
+}
+.studio-vue .sitem {
+  border-radius: 8px;
+}
+.studio-vue .sitem[aria-current='page'] {
+  background: var(--sel);
+  color: var(--accent-text);
+  font-weight: 550;
+}
+.studio-vue #projsec {
+  border-bottom: 1px solid var(--sep);
+  padding-bottom: 12px;
+}
+.studio-vue .bankbox {
+  padding-top: 5px;
+}
+.studio-vue .bankbox select {
+  min-height: 29px;
+}
+.studio-vue #studio-shortcuts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.studio-vue #studio-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label2);
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 7px;
+  font-size: 12px;
+}
+.studio-vue #studio-shortcuts button:hover {
+  background: var(--hover);
+  color: var(--label);
+}
+.studio-vue #toolbar {
+  border-bottom-color: var(--sep);
+}
+.studio-vue #chapter-tools {
+  position: sticky;
+  top: var(--app-bar, 52px);
+  z-index: 4;
+}
+.studio-vue #main .content {
+  max-width: 1080px;
+  padding-inline: clamp(14px, 3.6%, 44px);
+}
+.studio-vue #studio-start:not(:empty) ~ #lines .empty {
+  display: none;
+}
+.studio-vue .compose {
+  background: var(--win);
+  border: 1px solid var(--sep);
+  border-radius: 14px;
+  box-shadow: 0 3px 14px #24375509;
+  padding: 9px 16px 14px;
+}
+.studio-vue .compose #src {
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 15px;
+  line-height: 1.65;
+  background: var(--fill);
+  box-shadow: none;
+}
+.studio-vue .compose #src:focus {
+  box-shadow: 0 0 0 2px var(--sel-edge);
+}
+.studio-vue .compose #src:placeholder-shown {
+  height: clamp(150px, 26vh, 320px);
+}
+.studio-vue #split {
+  min-height: 32px;
+  padding-inline: 14px;
+}
+.studio-vue .ln {
+  scroll-margin-top: 110px;
+  padding-block: 14px;
+  margin-block: 4px;
+  border-radius: 12px;
+}
+.studio-vue .ln .txt {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.studio-vue .ln.sel {
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
+}
+@media (max-width: 1080px) {
+  .studio-vue #sidebar {
+    width: 232px;
+  }
+  .studio-vue #studio-shortcuts button {
+    padding: 5px;
+    gap: 4px;
+  }
+}

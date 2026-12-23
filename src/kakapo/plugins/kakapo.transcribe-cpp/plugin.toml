@@ -1,0 +1,60 @@
+# transcribe.cpp as a runtime (docs/design/RUNTIMES.md): a C/C++ library, built on ggml, that runs some 80 transcription
+# models from their GGUF files: Parakeet, Canary, Qwen3-ASR, Whisper, Cohere Transcribe, Voxtral, SenseVoice, Moonshine,
+# GigaAM, Granite Speech, Nemotron and others. Its own catalog says what each model is and which file on Hugging Face
+# makes it (handy-computer/<name>-gguf, every quantization of one model in one repository), so it lists its models
+# itself (families.toml, written by scripts/hub_families_transcribecpp.py) rather than searching. A model added from it
+# is a folder of data ([model] runtime = this id) with its one GGUF on Hugging Face. The worker loads it in-process
+# through transcribe.cpp's Python bindings (transcribe-cpp, whose native library comes as a wheel from PyPI, so there is
+# no program to fetch). On a Mac it runs on the GPU (Metal); on Linux on the GPU through Vulkan, else the CPU.
+
+[plugin]
+id = "kakapo.transcribe-cpp"
+name = "transcribe.cpp"
+version = "0.6.0"
+protocol = 1
+homepage = "https://github.com/handy-computer/transcribe.cpp"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Runs the transcription models transcribe.cpp publishes on Hugging Face (Parakeet, Canary, Qwen3-ASR, Whisper and others), from their GGUF files, on a Mac's GPU or an NVIDIA GPU."
+zh = "运行 transcribe.cpp 在 Hugging Face 上发布的语音转写模型（Parakeet、Canary、Qwen3-ASR、Whisper 等，GGUF 格式），使用 Mac 的 GPU 或 NVIDIA GPU。"
+
+[licence]
+weights = "none: each model it runs has its own licence"
+url = "https://github.com/handy-computer/transcribe.cpp/blob/main/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false               # transcribe.cpp is MIT (its LICENSE, read 2026-12-10); ggml and miniz, vendored, are MIT too
+
+[[variant]]
+name = "metal"                 # transcribe-cpp-native's wheel for Apple silicon: the CPU and the GPU through Metal
+backend = "cpu"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/metal.txt"
+entry = "worker.py"
+memory_gb = 0                  # the library alone; each model gives its own
+
+[[variant]]
+name = "vulkan"                # the studio's NVIDIA build: transcribe-cpp-native's Linux wheel (the CPU and Vulkan, which
+backend = "cuda"               # NVIDIA's driver provides). Its CUDA build (transcribe-cpp-native-cu12) is on its GitHub
+platforms = ["linux-x86_64"]   # release only, not on PyPI, so it is not locked here.
+python = "3.13"
+lock = "locks/vulkan.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[runtime]
+families = "families.toml"
+
+[[runtime.search]]
+task = "listening"
+pipeline_tag = "automatic-speech-recognition"
+library = "transcribe.cpp"
+contract = "transcribe/1"
+listed = true
+
+[runtime.match]
+config = []
+name = false
+weights = ["*.gguf"]

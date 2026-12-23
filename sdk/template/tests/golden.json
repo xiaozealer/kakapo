@@ -1,0 +1,7 @@
+{
+  "speak/1": [
+    {"text": "Hello there. This is the first golden line.", "lang": "en", "seed": 1},
+    {"text": "A second line, said with more of the direction.", "lang": "en", "seed": 2, "direction": {"strength": 0.9, "takes": 2}},
+    {"text": "第三句是中文，用来检查另一种语言。", "lang": "zh", "seed": 3, "direction": {"strength": 0.2}}
+  ]
+}

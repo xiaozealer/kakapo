@@ -1,0 +1,4 @@
+# What the worker needs: the ace-step library at one commit (a GitHub archive: it is not on PyPI), with what it
+# declares for Apple silicon. Locked without the studio's baseline (`kakapo plugins lock <folder> --no-baseline`):
+# the library needs transformers below 4.58, the studio's own models use 5.x.
+ace-step @ https://github.com/ACE-Step/ACE-Step-1.5/archive/ca1e85fe9430179831e6bc6be790c332190a3866.zip

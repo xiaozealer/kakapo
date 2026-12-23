@@ -1,0 +1,87 @@
+# The families of models the diffusers runtime runs (docs/design/RUNTIMES.md): a family is the pipeline class a
+# repository's model_index.json names (`_class_name`), which Hugging Face also shows as its "diffusers:<class>" tag.
+# One table per operation: [music.<class>] for music/1, [sfx.<class>] for sfx/1. Written by hand from diffusers 0.43.0's
+# pipelines (each family's __call__); a class not here is not run.
+#
+#   duration     the argument the pipeline takes the length in, in seconds
+#   negative     it takes a negative_prompt (the studio sends none yet; kept for later)
+#   lyrics       it sings the words it is given (music/1 lyrics native); language: the argument for their language,
+#                lyric_langs: the languages it takes there (another is sent as "en")
+#   sample_rate  the rate it makes (the model's own config says, when it says, at load)
+#   least_s, most_s  the shortest and longest piece it makes; outside, the length is moved inside and flagged
+#   dtype        what it runs at on a GPU (CUDA, a Mac's MPS): float16, bfloat16 or float32
+runtime = "diffusers"
+version = "0.43.0"
+
+[music.AceStepPipeline]
+duration = "audio_duration"
+lyrics = true
+language = "vocal_language"
+sample_rate = 48000
+least_s = 10.0
+most_s = 600.0
+dtype = "bfloat16"
+lyric_langs = ["en", "zh", "ja", "ko", "fr", "de", "es", "it", "pt", "ru"]
+
+[music.AudioLDM2Pipeline]
+duration = "audio_length_in_s"
+negative = true
+sample_rate = 16000
+most_s = 30.0
+dtype = "float16"
+
+[music.MusicLDMPipeline]
+duration = "audio_length_in_s"
+negative = true
+sample_rate = 16000
+most_s = 30.0
+dtype = "float16"
+
+[music.StableAudioPipeline]
+duration = "audio_end_in_s"
+negative = true
+sample_rate = 44100
+most_s = 47.0
+dtype = "float32"
+
+[music.StableAudio3Pipeline]
+duration = "duration"
+negative = true
+sample_rate = 44100
+most_s = 190.0
+dtype = "float16"
+
+[sfx.AudioLDM2Pipeline]
+duration = "audio_length_in_s"
+negative = true
+sample_rate = 16000
+most_s = 30.0
+dtype = "float16"
+
+[sfx.AudioLDMPipeline]
+duration = "audio_length_in_s"
+negative = true
+sample_rate = 16000
+most_s = 30.0
+dtype = "float16"
+
+[sfx.StableAudioPipeline]
+duration = "audio_end_in_s"
+negative = true
+sample_rate = 44100
+most_s = 47.0
+dtype = "float32"
+
+[sfx.StableAudio3Pipeline]
+duration = "duration"
+negative = true
+sample_rate = 44100
+most_s = 190.0
+dtype = "float16"
+
+[sfx.LongCatAudioDiTPipeline]
+duration = "audio_duration_s"
+negative = true
+sample_rate = 24000
+most_s = 30.0
+dtype = "float32"

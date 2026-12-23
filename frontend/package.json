@@ -1,0 +1,38 @@
+{
+  "name": "kakapo-ui",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "vue-tsc --noEmit && vite build",
+    "watch": "vite build --watch",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "e2e:parallel": "node e2e-shards.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.90.0",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-core-commonmark": "^2.0.4",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-util-character": "^2.1.1",
+    "micromark-util-classify-character": "^2.0.1",
+    "micromark-util-symbol": "^2.0.1",
+    "micromark-util-types": "^2.0.3",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.4.29"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

@@ -1,0 +1,20 @@
+# The Kakapo plugin baseline for the mlx backend, Python 3.13.
+# The versions the studio's own environments install of the packages that take the most disk.
+# Lock your plugin against it and the files it shares with the other models cost disk once:
+#     uv pip compile requirements.in --python-version 3.13 -c mlx-py313.txt -o locks/...
+# Written by scripts/make_baseline.py from runtime/locks/*.txt; do not edit by hand.
+torch==2.15.0           # separate-mlx.txt
+torchvision==0.29.2     # separate-mlx.txt
+mlx==0.32.4             # voxcpm-mlx.txt
+mlx-metal==0.32.4       # voxcpm-mlx.txt
+numpy==2.4.6            # voxcpm-mlx.txt
+scipy==1.17.1           # voxcpm-mlx.txt
+transformers==5.23.0    # voxcpm-mlx.txt
+tokenizers==0.23.3      # voxcpm-mlx.txt
+safetensors==0.8.0      # voxcpm-mlx.txt
+huggingface-hub==2.4.0  # voxcpm-mlx.txt
+llvmlite==0.50.0        # separate-mlx.txt
+numba==0.68.1           # separate-mlx.txt
+sympy==1.14.0           # separate-mlx.txt
+scikit-learn==1.9.1     # separate-mlx.txt
+onnxruntime==1.31.1     # separate-mlx.txt

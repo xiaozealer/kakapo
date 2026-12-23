@@ -1,0 +1,51 @@
+# The manifest: what the studio knows about this plugin before it starts the worker.
+# Its keys are those of docs/PLUGINS.md, section 1; the conformance kit checks them. (A new plugin starts from
+# `kakapo plugins new`, for any operation; this folder is a worked speak/1 example.)
+
+[plugin]
+id = "example.tone"            # publisher.name, lowercase, [a-z0-9.-]; the identity in caches and provenance
+name = "Tone (template)"
+version = "1.0.0"              # of the plugin; describe answers "<id>@<version>"
+protocol = 1
+code_licence = "Apache-2.0"    # the licence of this folder's code (LICENSE)
+
+[about]                        # plain words for a listener, what the studio shows
+en = "A test tone as long as the text would take to say; for checking a plugin set-up, not for listening."
+zh = "按文字朗读时长生成的测试音，用来检查插件是否装好，不用于收听。"
+
+[licence]                      # of the weights and of what they make
+weights = "none"
+commercial_use = "yes"         # yes | conditional | no
+outputs = "unrestricted"       # unrestricted | non-commercial | conditional | attribution
+verified = false               # set by the registry maintainer, never by the plugin
+
+[[variant]]
+name = "cpu"
+backend = "cpu"                # mlx | cuda | cpu | remote: the studio it runs in (mlx: the Mac's, MLX or PyTorch on the Apple GPU)
+platforms = ["darwin-arm64", "darwin-x86_64", "linux-x86_64", "linux-aarch64", "windows-x86_64"]
+python = "3.13"
+lock = "locks/cpu-py313.txt"
+entry = "worker.py"            # started as: <env python> <plugin folder>/<entry>
+memory_gb = 0.1                # peak, corrected at run time by what the worker reports
+# A real model lists its weights; this one has none. For example:
+# [[variant.weights]]
+# name = "main"
+# source = "huggingface"
+# repo = "publisher/model-name"
+# size_mb = 4800
+
+[[op]]
+contract = "speak/1"
+languages = ["en", "zh"]
+sample_rate = 16000
+batch = 1
+[op.voice]
+modes = ["clone"]              # clone | design | preset
+refs = {min = 1, max = 1, needs_text = false}
+[op.direction]                 # each control: native | emulated | none
+style_text = "none"
+mood = "none"
+exemplar = "none"
+events = "none"
+strength = "native"
+takes = "native"

@@ -1,0 +1,44 @@
+name: Draft release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag on the current main commit (e.g. v0.4.0)
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: kakapo-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the protected branch, existing tag and latest CI run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/release_guard.py
+      - name: Build and validate the Mac installer
+        run: |
+          bash scripts/make_release.sh "$TAG"
+          unzip -p "dist/Install-Kakapo-$TAG.zip" 'Install Kakapo.command' | bash -n
+        shell: bash
+      - name: Recheck immediately before creating a draft for human review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I .github/scripts/release_guard.py
+          gh release create "$TAG" "dist/Install-Kakapo-$TAG.zip" --draft --verify-tag --title "Kakapo $TAG" --generate-notes

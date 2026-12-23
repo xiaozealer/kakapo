@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="46" viewBox="0 0 184 46" font-family="Helvetica Neue,Arial,sans-serif">
+<rect x=".75" y=".75" width="182.5" height="44.5" rx="22" fill="#101a21" stroke="#53626c" stroke-width="1.5"/>
+<path d="M1 10v4m4-8v12m5-15v18m4-14v10m5-12v14m4-9v4" transform="translate(23 13) scale(.84)" fill="none" stroke="#ecf6f5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="105" y="28.5" text-anchor="middle" fill="#ecf6f5" font-size="17" font-weight="600">试听示例</text>
+</svg>

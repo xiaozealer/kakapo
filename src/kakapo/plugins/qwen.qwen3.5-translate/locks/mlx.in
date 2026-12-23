@@ -1,0 +1,2 @@
+# The packages of the mlx variant's environment (Python 3.11, Apple silicon); `kakapo plugins lock` writes mlx.txt.
+mlx-lm

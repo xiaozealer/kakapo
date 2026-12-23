@@ -1,0 +1,65 @@
+# mlx-audio as a runtime (docs/design/RUNTIMES.md): the library that runs the speech and transcription models found
+# on Hugging Face. It does no work of its own. A model added from there is a folder of data ([model] runtime = this
+# id, its family and its weights), run by this folder's worker in this folder's environment: locks/mlx.txt (from
+# locks/mlx.in: mlx-audio with its tts and stt extras), shared by every model of the runtime, or a family's own lock
+# when it needs more packages (locks/kokoro.txt, from locks/kokoro.in held to locks/mlx.txt). families.toml is what
+# each family takes, by kind of work, written by scripts/hub_families.py from the library's source and registry.
+# A family's original repository published in another layout (Kokoro's .pth, Chatterbox's and VoxCPM2's PyTorch
+# files, Kitten TTS's ONNX) runs once convert.py made its weights mlx-audio's, at set-up, in the environment of its
+# converter's lock (locks/<converter>.txt: the family's packages and what converting needs, PyTorch or ONNX).
+
+[plugin]
+id = "kakapo.mlx-audio"
+name = "mlx-audio"
+version = "0.6.10"
+protocol = 1
+homepage = "https://github.com/Blaizzy/mlx-audio"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Runs the speech and transcription models added from Hugging Face whose family mlx-audio knows."
+zh = "运行从 Hugging Face 添加的、mlx-audio 支持其类型的语音合成和语音转写模型。"
+
+[licence]
+weights = "none: each model it runs has its own licence"
+url = "https://github.com/Blaizzy/mlx-audio/blob/main/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx.txt"
+entry = "worker.py"
+memory_gb = 0                  # the library alone; each model gives its own
+
+[runtime]
+families = "families.toml"
+convert = "convert.py"           # the converters of families.toml [<kind>.<family>.convert], run at set-up
+
+[[runtime.search]]
+task = "speech"
+pipeline_tag = "text-to-speech"
+library = "mlx"
+contract = "speak/1"
+
+[[runtime.search]]
+task = "listening"
+pipeline_tag = "automatic-speech-recognition"
+library = "mlx"
+contract = "transcribe/1"
+
+[runtime.match]
+config = ["model_type", "architecture"]   # as mlx-audio finds a family, then by the repository's name
+name = true
+weights = ["*.safetensors", "*.npz"]
+
+[runtime.locks]
+kokoro = "locks/kokoro.txt"
+kokoro-torch = "locks/kokoro-torch.txt"
+chatterbox-torch = "locks/chatterbox-torch.txt"
+voxcpm2-torch = "locks/voxcpm2-torch.txt"
+kitten-onnx = "locks/kitten-onnx.txt"

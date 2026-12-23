@@ -1,0 +1,61 @@
+{
+  "about": "The progress contract of a live activity step, shared by the backend that reports it (tests/test_assistant_activity.py feeds `executor` to tasks.ExecutorSteps) and the frontend that shows it (frontend/src/features/assistant/liveStatus.test.ts reads `progress`). total: items expected; done: items finished, failed ones included; failed: failed items among the finished; completed = done - failed; remaining = total - done. A count that was not measured is absent, and nothing is shown from it.",
+  "cases": [
+    {
+      "name": "a batch that finished with one failure",
+      "executor": {"state": "done", "items": 4, "failed_items": 1, "frac": 1.0},
+      "progress": {"done": 4, "total": 4, "failed": 1, "frac": 1.0},
+      "counts": {"completed": 3, "failed": 1, "remaining": 0},
+      "en": "3 completed · 1 failed · 0 remaining",
+      "zh": "已完成 3 · 失败 1 · 剩余 0"
+    },
+    {
+      "name": "a batch that finished without failures",
+      "executor": {"state": "done", "items": 3, "failed_items": 0, "frac": 1.0},
+      "progress": {"done": 3, "total": 3, "failed": 0, "frac": 1.0},
+      "counts": {"completed": 3, "failed": 0, "remaining": 0},
+      "en": "3 completed · 0 remaining",
+      "zh": "已完成 3 · 剩余 0"
+    },
+    {
+      "name": "a step in which every item failed",
+      "executor": {"state": "failed", "items": 2, "failed_items": 2, "frac": 1.0},
+      "progress": {"done": 2, "total": 2, "failed": 2, "frac": 1.0},
+      "counts": {"completed": 0, "failed": 2, "remaining": 0},
+      "en": "0 completed · 2 failed · 0 remaining",
+      "zh": "已完成 0 · 失败 2 · 剩余 0"
+    },
+    {
+      "name": "a step that stopped part way: how many items finished was not measured",
+      "executor": {"state": "failed", "items": 6, "failed_items": 2, "frac": 0.5},
+      "progress": {"total": 6, "failed": 2, "frac": 0.5},
+      "counts": null,
+      "en": "",
+      "zh": ""
+    },
+    {
+      "name": "a step that is running: a measured fraction, no item counts yet",
+      "executor": {"state": "running", "items": 4, "failed_items": 0, "frac": 0.5, "stage": "running"},
+      "progress": {"total": 4, "failed": 0, "frac": 0.5, "stage": "running"},
+      "counts": null,
+      "en": "",
+      "zh": ""
+    },
+    {
+      "name": "a cancelled step",
+      "executor": {"state": "cancelled", "items": 4, "failed_items": 0, "frac": 0.25, "stage": "running"},
+      "progress": {"total": 4, "failed": 0, "frac": 0.25, "stage": "running"},
+      "counts": null,
+      "en": "",
+      "zh": ""
+    },
+    {
+      "name": "a step whose items are not known yet: a stage started, its fraction measured from zero",
+      "executor": {"state": "running", "items": 0, "failed_items": 0, "frac": 0.0, "stage": "loading"},
+      "progress": {"frac": 0.0, "stage": "loading"},
+      "counts": null,
+      "en": "",
+      "zh": ""
+    }
+  ]
+}

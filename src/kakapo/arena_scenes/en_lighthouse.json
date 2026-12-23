@@ -1,0 +1,24 @@
+{
+ "id": "en_lighthouse",
+ "lang": "en",
+ "title": "The seal in the cellar",
+ "characters": {
+  "narrator": {"narrator": true, "say": "Daniel", "ref_text": "The library opens at nine in the morning and closes at six in the evening, except on public holidays."},
+  "mara": {"say": "Samantha", "ref_text": "I usually take the early train, read for a while, and get to the office a little before eight."},
+  "tobias": {"say": "Reed (English (US))", "ref_text": "The garden needs water twice a week in summer, and the tomatoes are almost ready to pick."}
+ },
+ "lines": [
+  {"id": "01", "who": "narrator", "mood": "neutral", "text": "The storm had passed by morning, and the lighthouse stood quiet above the grey water."},
+  {"id": "02", "who": "mara", "mood": "happy", "text": "Tobias, look! The supply boat is coming early, and it is carrying oranges!"},
+  {"id": "03", "who": "tobias", "mood": "disgusted", "text": "Oranges again? The last crate was rotten to the core, and it stank for a week."},
+  {"id": "04", "who": "narrator", "mood": "neutral", "text": "Mara set down her lantern and walked slowly to the edge of the rocks."},
+  {"id": "05", "who": "mara", "mood": "sad", "text": "My brother used to row that boat. I still wait for him every time it comes."},
+  {"id": "06", "who": "tobias", "mood": "angry", "text": "Then stop waiting! You cannot keep living for someone who chose to leave!"},
+  {"id": "07", "who": "narrator", "mood": "fearful", "text": "Then a sound rose from the cellar below, a slow scraping, like claws on stone."},
+  {"id": "08", "who": "mara", "mood": "fearful", "text": "Did you hear that? Something is down there, and it is moving toward the stairs."},
+  {"id": "09", "who": "tobias", "mood": "surprised", "text": "It is a seal! How on earth did a seal get into the cellar?"},
+  {"id": "10", "who": "mara", "mood": "happy", "text": "Oh, he is beautiful. Let us call him Captain and give him the oranges."},
+  {"id": "11", "who": "tobias", "mood": "angry", "text": "Absolutely not! That animal just chewed through my only pair of boots!"},
+  {"id": "12", "who": "narrator", "mood": "sad", "text": "Weeks later the seal swam away, and the cottage felt empty without him."}
+ ]
+}

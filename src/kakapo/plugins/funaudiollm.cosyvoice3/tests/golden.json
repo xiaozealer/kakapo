@@ -1,0 +1,7 @@
+{
+  "speak/1": [
+    {"text": "Hello there. This is the first golden line.", "lang": "en", "seed": 1},
+    {"text": "A second line, said the way the direction asks.", "lang": "en", "seed": 2, "direction": {"style_text": "tired, almost a whisper"}},
+    {"text": "第三句是中文，用来检查另一种语言。", "lang": "zh", "seed": 3, "direction": {"mood": {"primary": "happy", "intensity": 0.9}, "strength": 1.0}}
+  ]
+}

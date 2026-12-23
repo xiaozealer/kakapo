@@ -1,0 +1,30 @@
+[plugin]
+id = "example.split-stub"
+name = "Split stub (example)"
+version = "1.0.0"
+protocol = 1
+code_licence = "Apache-2.0"
+
+[about]
+en = "Pretends to separate: the speech stem is the input and the others are silence, each exactly as long as the input."
+zh = "假装分离：人声轨就是原音频，其余为静音，每轨都与原音频等长。"
+
+[licence]
+weights = "none"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "cpu"
+backend = "cpu"
+platforms = ["darwin-arm64", "darwin-x86_64", "linux-x86_64", "linux-aarch64", "windows-x86_64"]
+python = "3.13"
+lock = "locks/cpu-py313.txt"
+entry = "worker.py"
+memory_gb = 0.1
+
+[[op]]
+contract = "separate/1"
+stems = ["speech", "music", "other"]
+batch = 1

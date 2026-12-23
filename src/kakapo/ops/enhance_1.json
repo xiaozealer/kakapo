@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/enhance_1.json",
+  "title": "enhance/1",
+  "description": "Clean a recording (noise, room). The output keeps the input's length exactly. CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "item": {
+      "type": "object",
+      "required": ["key", "audio", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "audio": {"$ref": "#/$defs/path"},
+        "out": {"$ref": "#/$defs/path"}
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "audio"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "audio": {"$ref": "#/$defs/audio"},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

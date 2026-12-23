@@ -1,0 +1,70 @@
+# DeepFilterNet 3 (Hendrik Schröter, github.com/Rikorose/DeepFilterNet) as an enhance/1 plugin: the studio's Clean Up
+# a Recording. A small network (about 2 million parameters, an 8 MB download) that runs on the CPU faster than real time
+# at 48 kHz. It suppresses noise (fans, traffic, hiss, hum) by filtering the recording, so it does not re-synthesise
+# the voice: what it keeps sounds like the speaker did. It was not trained to take out a room's echo, and does so only
+# a little. Made with `kakapo plugins new`; nothing in the studio's own code knows about it.
+# Run for real on 2026-12-08 (M3 Max), in an environment made from its lock with the weights below: the conformance kit
+# passed with the model loaded, and a synthetic clip (macOS `say` speech, a small room, pink noise 10 dB and 50 Hz hum
+# 25 dB under it) came out with its pause noise 18 dB lower, the hum gone, and closer to the noise-free speech (SI-SDR
+# 9.0 -> 12.8 dB). Not judged by ear, and its set-up through the studio has not been run.
+#
+# Licence facts read on 2026-12-08 (docs/LICENCE_FACTS.md): the project's README says "All code and model weights in
+# this repository are dual-licensed under either: MIT License ... Apache License, Version 2.0 ... at your option" since
+# the author's commit of 2026-11-06 (before it: "All code"), and the repository holds LICENSE-MIT and LICENSE-APACHE.
+# Not verified by the registry maintainer (verified = false).
+#
+# The environment: the `deepfilternet` package (0.5.6, the latest, August 2023) declares numpy < 2, and its Rust
+# extension `deepfilterlib` was built against numpy 1, so this plugin locks numpy 1.26 and therefore not against the
+# studio's baseline (whose numpy is 2.x); torch is pinned by hand to the baseline's version so its files are shared.
+# torchaudio is not installed: worker.py says why.
+
+[plugin]
+id = "rikorose.deepfilternet3"
+name = "DeepFilterNet 3"
+version = "0.1.0"
+protocol = 1
+homepage = "https://github.com/Rikorose/DeepFilterNet"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Takes noise and hum out of a recording, and leaves the voice sounding as it was."
+zh = "去掉录音里的噪音和嗡嗡声，声音本身保持原样。"
+good_for = ["speech recorded with a fan, traffic, hiss or hum behind it", "phone and laptop recordings"]
+not_for = ["a strong room echo", "removing music (Remove the Music does that)", "restoring a muffled or clipped recording"]
+
+[licence]
+weights = "MIT OR Apache-2.0"
+url = "https://github.com/Rikorose/DeepFilterNet#license"
+text = "MODEL_LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "cpu"
+backend = "cpu"                  # the model is made for the CPU: faster than real time there, no GPU needed
+platforms = ["darwin-arm64"]     # the lock is for Apple silicon; another platform needs a variant and a lock of its own
+python = "3.13"
+lock = "locks/cpu-py313.txt"
+entry = "worker.py"
+memory_gb = 1.5                  # measured: 1.10 GB at its peak over a 156-second recording (M3 Max, 2026-12-08)
+measured = true
+measured_on = "M3 Max, 2026-12-08: 156 s cleaned in 2.5 s on the CPU"
+[[variant.weights]]
+name = "main"
+source = "url"
+[[variant.weights.files]]
+path = "DeepFilterNet3"          # the zip's one folder: config.ini and checkpoints/
+url = "https://github.com/Rikorose/DeepFilterNet/raw/7b14b895fe7fc42cab72b4a4c1e49c982bd6404b/models/DeepFilterNet3.zip"  # the same file as at v0.5.6
+sha256 = "31906cf698198f1edd763eca4df420cdcd73ad20174d9b9d45eb72ec803f6ccd"   # tree hash of what it unpacks to (the zip: 49c52edc…22284d2)
+size_mb = 8.0                    # 7,986,207 bytes (8.7 MB unpacked)
+unpack = "zip"
+
+[[op]]
+contract = "enhance/1"
+batch = 1
+# the network works at 48 kHz; every file comes out at the input's own rate and channels, exactly as long
+
+[op.options]
+atten_lim_db = {type = "number", default = 0.0, minimum = 0.0, maximum = 100.0, label = {en = "Most noise taken out (dB, 0 = all)", zh = "最多去除的噪音（分贝，0 = 全部）"}}
+post_filter = {scope = "load", type = "boolean", default = false, label = {en = "A little more noise out (post-filter)", zh = "再多去一点噪音（后置滤波）"}}

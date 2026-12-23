@@ -1,0 +1,8 @@
+# A recording or a video of your own to work on: an interview, a talk, a voice memo, a video in another language.
+id = "recording"
+order = 40
+icon = "sparkles"
+start = "timeline"
+title = {en = "From a Recording or Video", zh = "从录音或视频开始"}
+about = {en = "Bring in an interview, a talk, a voice memo or a video, then clean it up, take the music out, change a word or dub it into another language.", zh = "导入一段采访、讲座、语音备忘或视频，然后清理它、去掉音乐、改掉说错的词，或者配成另一种语言。"}
+next = {en = "Import the file. Then select it and choose a task under Improve: Clean Up a Recording, Remove the Music, Change the Words… or Dub into Another Language….", zh = "导入文件。然后选中它，在“改进”里选一个任务：“清理录音”、“去掉音乐”、“修改说的话…”或“配成另一种语言…”。"}

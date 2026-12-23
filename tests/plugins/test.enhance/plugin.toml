@@ -1,0 +1,37 @@
+# A stand-in for a clean-up model, for the tests: no model, standard library only. It serves enhance/1 by writing
+# the input at 0.9 of its level, the same length.
+
+[plugin]
+id = "test.enhance"
+name = "Test Enhance"
+version = "1.0.0"
+protocol = 1
+publisher = "kakapo tests"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Cleans up a recording by turning it down a little, for the tests only."
+zh = "把录音稍微调小来“清理”它，仅供测试。"
+
+[licence]
+weights = "Apache-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+acceptance = false
+verified = false
+
+[[variant]]
+name = "cpu"
+backend = "cpu"
+python = "3.13"
+lock = "lock.txt"
+entry = "worker.py"
+memory_gb = 0.3
+[[variant.weights]]
+name = "main"
+source = "script"
+size_mb = 0
+
+[[op]]
+contract = "enhance/1"
+batch = 1

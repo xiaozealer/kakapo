@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/score_quality_1.json",
+  "title": "score_quality/1",
+  "description": "A recording of speech in; one number for how well it sounds out. start and end pick a part of the recording (seconds; default the whole of it). The number is on the [[op]]'s scale (lowest, highest, and which way is better) and means what the [[op]]'s measure means: scores of two measures are never compared, and the host keeps its limits per measure. A part longer than the [[op]]'s max_s is scored on its first max_s seconds and flagged \"truncated\". A part with nothing to score fails that item with code invalid and error.data.reason \"too_short\" or \"silent\". CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "item": {
+      "type": "object",
+      "required": ["key", "audio"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "The request key; echoed back."},
+        "audio": {"$ref": "#/$defs/path"},
+        "start": {"type": "number", "minimum": 0, "description": "Seconds into the recording where the part starts. Default 0."},
+        "end": {"type": ["number", "null"], "minimum": 0, "description": "Seconds into the recording where the part ends; null: its end."}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object", "description": "For a part with nothing to score: {\"reason\": \"too_short\" | \"silent\", \"dur\": its seconds}."}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "score"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "score": {"type": "number", "description": "On the [[op]]'s scale, from its lowest to its highest."},
+        "flags": {"type": "array", "items": {"type": "string"}, "description": "e.g. \"truncated\"."}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

@@ -1,0 +1,102 @@
+# Intents that add something new to the timeline. The template language is described in recipes/__init__.py.
+group = "add"
+
+[[intent]]
+id = "add-speech"
+needs = "none"
+kinds = []
+title = {en = "Add Speech…", zh = "添加语音…"}
+about = {en = "Says the words you type, in a voice you choose or one chosen for you, on a new speech track.", zh = "把你输入的文字用你选的声音（或自动选的声音）说出来，放在新的语音轨道上。"}
+
+[[intent.param]]
+name = "text"
+label = {en = "Words", zh = "文字"}
+type = "longtext"
+required = true
+
+[[intent.param]]
+name = "lang"
+label = {en = "Language", zh = "语言"}
+type = "lang"
+default = "zh"
+
+[[intent.param]]
+name = "voice"
+label = {en = "Voice", zh = "声音"}
+type = "voice"
+
+[[intent.param]]
+name = "start_s"
+label = {en = "Starts at (seconds)", zh = "开始时间（秒）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "speak/1"
+args = {text = "$text", lang = "$lang", voice = {refs = ["$voice"]}, start_s = "$start_s"}
+what = {en = "Say the words", zh = "把文字说出来"}
+
+[[intent]]
+id = "add-music"
+needs = "none"
+kinds = []
+title = {en = "Add Music…", zh = "添加音乐…"}
+about = {en = "Makes music from a description, with sung words if you give them.", zh = "按你的描述生成音乐（给了歌词就唱出来）。"}
+
+[[intent.param]]
+name = "prompt"
+label = {en = "What it sounds like", zh = "听起来像什么"}
+type = "text"
+required = true
+
+[[intent.param]]
+name = "lyrics"
+label = {en = "Words to sing", zh = "歌词"}
+type = "longtext"
+
+[[intent.param]]
+name = "dur_s"
+label = {en = "Length (seconds)", zh = "长度（秒）"}
+type = "number"
+default = 30
+
+[[intent.param]]
+name = "start_s"
+label = {en = "Starts at (seconds)", zh = "开始时间（秒）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "music/1"
+args = {prompt = "$prompt", lyrics = "$lyrics", dur_s = "$dur_s", start_s = "$start_s"}
+what = {en = "Make {dur_s} seconds of music: “{prompt}”", zh = "生成 {dur_s} 秒的音乐：“{prompt}”"}
+
+[[intent]]
+id = "add-effect"
+needs = "none"
+kinds = []
+title = {en = "Add a Sound Effect…", zh = "添加音效…"}
+about = {en = "Makes a sound effect from a description.", zh = "按你的描述生成音效。"}
+
+[[intent.param]]
+name = "prompt"
+label = {en = "What is heard", zh = "听到的是什么"}
+type = "text"
+required = true
+
+[[intent.param]]
+name = "dur_s"
+label = {en = "Length (seconds)", zh = "长度（秒）"}
+type = "number"
+default = 2
+
+[[intent.param]]
+name = "start_s"
+label = {en = "Starts at (seconds)", zh = "开始时间（秒）"}
+type = "number"
+default = 0
+
+[[intent.step]]
+op = "sfx/1"
+args = {prompt = "$prompt", dur_s = "$dur_s", start_s = "$start_s"}
+what = {en = "Make {dur_s} seconds of “{prompt}”", zh = "生成 {dur_s} 秒的“{prompt}”"}

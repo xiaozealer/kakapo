@@ -1,0 +1,91 @@
+# dots.tts.edit (studio-dots-ai): edits a recording from a note. On a Mac sb1992's MLX port (dots-tts-mlx) with the
+# model code in dots_mlx/, elsewhere the makers' PyTorch runtime. A protocol-1 plugin that stands alone: worker.py serves
+# edit_speech/1 and runs the model in its own process (mlx_backend.py, torch_backend.py); lowering.py turns the edits
+# into the model's tagged instructions. The chapter's line editor (services/edit.py) and a project's Change the Words
+# step both use this worker. Facts from models.CATALOGUE and models.LICENCES.
+
+[plugin]
+id = "dots.tts-edit"
+name = "dots.tts.edit"
+version = "1.0.0"
+protocol = 1
+homepage = "https://github.com/studio-dots-ai/dots.tts"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Edits a recording from a note: emotion, pitch, speed, pauses or words, in the same voice."
+zh = "按说明编辑录音：情感、音调、语速、停顿或文字，声音不变。"
+good_for = ["changing how one line of a recording is said", "changing a few words of a recording in the same voice"]
+not_for = ["a recording longer than 40 s at once"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+hosted_service = "yes"
+verified = false
+
+[catalogue]
+id = "dots-edit"
+task = "editing"
+order = 40
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+env = "edit"
+entry = "worker.py"          # the model in MLX: mlx_backend.py, dots_mlx/
+memory_gb = 10
+measured = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "zealerx/dots.tts.edit-mlx"
+upstream = "dots-studio/dots.tts.edit"
+size_mb = 5160
+store = "dir"
+folder = "dots_mlx_weights"
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+env = "edit"
+entry = "worker.py"          # the makers' runtime: torch_backend.py
+memory_gb = 7
+measured = true
+measured_on = "RTX 3090"
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "dots-studio/dots.tts.edit"
+size_mb = 5164
+store = "cache"
+
+[[op]]
+contract = "edit_speech/1"
+languages = ["zh", "en"]
+batch = 1
+
+[op.direction]
+style_text = "native"      # the note
+mood = "native"
+pace = "native"
+pitch = "native"
+spans = "native"           # the words of the line that the edit covers
+
+# the model's own settings, sent as the run's options (the item carries the seed); the chapter's line editor sets them
+[op.options]
+num_steps = {type = "integer", default = 32, minimum = 1, maximum = 32, label = {en = "Steps", zh = "步数"}}
+guidance_scale = {type = "number", default = 1.0, minimum = 0.0, maximum = 3.0, label = {en = "Guidance", zh = "引导强度"}}
+speaker_scale = {type = "number", default = 1.5, minimum = 0.0, maximum = 3.0, label = {en = "Strength", zh = "强度"}}
+use_xvector = {default = true, enum = ["auto", true, false], label = {en = "Speaker guidance", zh = "说话人引导"}}
+ode_method = {type = "string", default = "euler", enum = ["euler", "midpoint", "rk4"], label = {en = "Solver", zh = "求解器"}}
+# instructions written by hand in the model's tags, one per pass, run as written instead of the item's edits
+instructions = {type = "array", default = [], label = {en = "Instructions", zh = "指令"}}
+enhance = {type = "boolean", default = false, label = {en = "Clean up the sound", zh = "清理声音"}}
+# recordings of the voice whose mean voice print speaker guidance keeps (default: the source's own); the makers'
+# PyTorch runtime has no such input, so only the variants named take it
+speaker_audio = {type = "array", default = [], variants = ["mlx"], label = {en = "Voice clips", zh = "声音片段"}}

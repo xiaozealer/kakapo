@@ -1,0 +1,90 @@
+<dialog id="tplsheet" aria-labelledby="tpltitle" style="width:min(560px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="tpltitle" data-i18n>Start from a Template</h2><p data-i18n>Each one opens filled in, ready to make your own: change the words, choose the voices, generate.</p></div>
+  <div class="sh-body"><div class="tpl-grid" id="tplgrid"></div></div>
+  <div class="sh-foot"><span class="status sp" id="tplstatus" role="status" aria-live="polite"></span><button class="btn" type="button" id="tplcancel" data-i18n>Cancel</button></div>
+</dialog>
+<dialog id="newprojsheet" aria-labelledby="nptitle" style="width:min(380px, calc(100vw - 32px))">
+  <form id="newprojform" style="display:contents">
+    <div class="sh-head"><h2 id="nptitle" data-i18n>New Project</h2><p data-i18n>A project holds speech, music and effects as clips on tracks, on one timeline. Import audio or video into it to begin.</p></div>
+    <div class="sh-body"><input class="field" id="newprojname" placeholder="Name" maxlength="80" required autocomplete="off" aria-label="Name of the new project" data-i18n-placeholder data-i18n-aria></div>
+    <div class="sh-foot"><button class="btn" type="button" id="openprojbtn" title="Open a project saved to a file as a new project" data-i18n-title data-i18n>Open Project File…</button><span class="sp"></span>
+      <button class="btn" type="button" id="newprojcancel" data-i18n>Cancel</button><button class="btn primary" type="submit" data-i18n>Create</button></div>
+  </form>
+  <input type="file" id="openprojfile" accept=".vsproj,application/zip" hidden>
+</dialog>
+<dialog id="chapter-mix" aria-labelledby="chapter-mix-title" aria-describedby="chapter-mix-info" style="width:min(460px, calc(100vw - 32px))">
+  <form method="dialog" style="display:contents">
+    <div class="sh-head">
+      <h2 id="chapter-mix-title" data-i18n>Export chapter as MP3</h2>
+      <p id="chapter-mix-info" data-i18n>The current mix includes your saved track settings. Narration only creates a separate file with centered voices and no music or effects. Playback solos are temporary.</p>
+    </div>
+    <div class="sh-foot" style="flex-wrap:wrap">
+      <button class="btn" value="cancel" data-i18n>Cancel</button><span class="sp"></span>
+      <button class="btn" value="narration" data-i18n>Narration only</button>
+      <button class="btn primary" value="current" data-i18n>Current mix</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="plansheet" aria-labelledby="plantitle" style="width:min(480px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="plantitle" data-i18n>The Plan</h2><p id="planhelp" data-i18n>What will happen when you press Run. Nothing changes before then, and what is made is added beside what you have, so nothing is lost.</p></div>
+  <div class="sh-body"><ol class="pj-plan" id="planlist"></ol><div id="planprog" hidden></div></div>
+  <div class="sh-foot"><span class="status" id="planstatus" role="status" aria-live="polite"></span><button class="btn" id="plancancel" data-i18n>Cancel</button><button class="btn primary" id="plango" data-i18n>Run</button>
+    <button class="btn" id="planclose" hidden title="The plan goes on running; its progress stays in the toolbar" data-i18n-title data-i18n>Close</button><button class="btn" id="planstop" hidden data-i18n>Stop</button><button class="btn primary" id="plandone" hidden data-i18n>Done</button></div>
+</dialog>
+<dialog id="splitsheet" aria-labelledby="splittitle" style="width:min(460px, calc(100vw - 32px))">
+  <form id="splitform" style="display:contents">
+    <div class="sh-head"><h2 id="splittitle" data-i18n>Separate into Tracks</h2><p data-i18n>Each part of the recording goes onto a track of its own, lined up with the original, so you can edit, mute or replace it.</p></div>
+    <div class="sh-body" id="splitbody"></div>
+    <div class="sh-foot"><span class="status sp" id="splitstatus" role="status" aria-live="polite"></span><button class="btn" type="button" id="splitcancel" data-i18n>Cancel</button><button class="btn primary" type="submit" id="splitgo" data-i18n>Separate</button></div>
+  </form>
+</dialog>
+<dialog id="voicepicker" aria-labelledby="voicepickertitle">
+  <div class="sh-head"><h2 id="voicepickertitle"></h2></div>
+  <div class="sh-body" id="voicepickerbody"></div>
+</dialog>
+<dialog id="intentsheet" aria-labelledby="intenttitle" style="width:min(440px, calc(100vw - 32px))">
+  <form id="intentform" style="display:contents">
+    <div class="sh-head"><h2 id="intenttitle"></h2><p id="intentabout"></p></div>
+    <div class="sh-body" id="intentbody"></div>
+    <div class="sh-foot"><span id="intentmodels"></span><span class="status sp" id="intentstatus" role="status" aria-live="polite"></span><button class="btn" type="button" id="intentcancel" data-i18n>Cancel</button><button class="btn primary" type="submit" id="intentgo" data-i18n>Continue</button></div>
+  </form>
+</dialog>
+<dialog id="licsheet" aria-labelledby="lictitle" style="width:min(560px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="lictitle" data-i18n>Licence and Rights</h2><p data-i18n>What this project's audio may be used for: the models that made it each have a licence, and every recording you brought in belongs to someone.</p></div>
+  <div class="sh-body" id="licbody"></div>
+  <div class="sh-foot"><span class="status sp" id="licstatus" role="status" aria-live="polite"></span><button class="btn primary" id="licdone" data-i18n>Done</button></div>
+</dialog>
+<dialog id="savesheet" aria-labelledby="savetitle" style="width:min(420px, calc(100vw - 32px))">
+  <div class="sh-head"><h2 id="savetitle" data-i18n>Save Project File</h2><p data-i18n>The project's tracks, clips and audio in one file, to keep or to open on another computer with Open Project File.</p></div>
+  <div class="sh-body"><div class="group" id="savetakes">
+    <div class="gr"><label class="glabel" for="save-all" data-i18n>Every take<span class="hint" data-i18n>Each clip keeps the takes it has, so you can still choose among them.</span></label><input type="radio" name="savetakes" id="save-all" value="all" checked></div>
+    <div class="gr"><label class="glabel" for="save-chosen" data-i18n>Only the takes in use<span class="hint" data-i18n>A smaller file: each clip keeps only the take it plays.</span></label><input type="radio" name="savetakes" id="save-chosen" value="chosen"></div>
+  </div></div>
+  <div class="sh-foot"><button class="btn" id="savecancel" data-i18n>Cancel</button><button class="btn primary" id="savego" data-i18n>Save</button></div>
+</dialog>
+<dialog id="clipedit" aria-labelledby="edtitle" style="width:min(680px, calc(100vw - 32px))"></dialog>  <!-- the line editor, on a project's clip -->
+<div id="edhold" hidden><section id="editsheet" class="ln-edit" aria-labelledby="edtitle" hidden>
+  <div class="le-head"><b id="edtitle" data-i18n>Edit Recording</b><span class="small" id="edsub"></span><span class="sp"></span>
+    <button class="ib sm" id="edx" title="Close (Esc)" aria-label="Close the editor" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sh-body" id="edbody"></div>
+  <div class="sh-foot"><button type="button" class="linkbtn" onclick="openSetup('editing')" data-i18n>Models…</button><div class="status" id="edstatus" role="status" aria-live="polite"></div>
+    <button class="btn" id="edclose" data-i18n>Done</button><button class="btn" id="edprev" title="Hear these edits now: a quick draft (10 steps), not put in the chapter until you keep it"></button><button class="btn primary" id="edgo"></button></div>
+</section></div>
+
+<dialog id="booksheet" aria-labelledby="bk-title" style="width:min(640px, calc(100vw - 32px))">
+  <div class="sh-head"><span id="bk-cover"></span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+    <input class="field" id="bk-title" aria-label="Title of the book" spellcheck="false" data-i18n-aria><p id="bk-meta" style="margin:0"></p></div></div>
+  <div class="sh-body">
+    <div class="bkup" id="bk-up" hidden><span id="bk-uptxt"></span><span class="bar"><i id="bk-upbar"></i></span></div>
+    <div class="group" id="bk-simp" hidden><div class="gr"><label class="glabel" for="bk-simpsw" data-i18n>Read in Simplified Chinese<span class="hint" data-i18n>This book is in Traditional characters. Splitting and casting work best in Simplified; the voices read either.</span></label>
+      <input class="switch" type="checkbox" role="switch" id="bk-simpsw"></div></div>
+    <div class="group"><div class="gr"><label class="glabel" for="bk-casting" data-i18n>Voices for new characters<span class="hint" id="bk-casthint"></span></label>
+      <select class="field" id="bk-casting" style="width:auto;max-width:260px"><option value="recorded" data-i18n>The bank's voices</option><option value="fit" data-i18n>Fitting voices, else designed</option><option value="design" data-i18n>Designed for main characters</option></select></div></div>
+    <div id="bk-listbox"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><div class="lbl-top" style="margin:0;flex:1" id="bk-count" data-i18n>Chapters</div>
+      <input class="field" id="bk-search" placeholder="Search chapters" aria-label="Search chapters" style="width:180px" data-i18n-placeholder data-i18n-aria></div>
+      <div class="group bklist" id="bk-list" role="listbox" aria-label="Chapters" data-i18n-aria></div>
+      <p class="small" style="margin:6px 2px 0;line-height:1.45" data-i18n>Unticked chapters are not read: the cover, title page, copyright, contents and notes are unticked when the book marks them. Rename a chapter in place; join a chapter that was split in two with the next one.</p>
+      <button class="btn" id="bk-comparisons" style="margin-top:12px" data-i18n>Saved comparisons</button></div>
+  </div>
+  <div class="sh-foot"><button class="btn" id="bk-del" data-i18n>Delete Book…</button><span class="small sp" id="bk-note" role="status"></span><button class="btn" id="bk-done" data-i18n>Done</button><button class="btn primary" id="bk-open" data-i18n>Open Chapter</button></div>
+</dialog>

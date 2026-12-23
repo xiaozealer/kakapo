@@ -1,0 +1,63 @@
+# This folder is both the repository and the data workspace. Only code and docs are tracked: everything else
+# (audio, transcripts, models, generated files, environments) stays local. Add new tracked top-level paths here.
+/*
+!/.gitignore
+!/.python-version
+!/.env.example
+!/.github/
+!/README.md
+!/README_zh-CN.md
+!/pyproject.toml
+!/ruff.toml
+!/src/
+!/tests/
+!/docs/
+!/LICENSE
+!/MANIFEST.in
+!/NOTICE
+!/requirements/
+!/scripts/
+!/ios/
+!/sdk/
+# Optional workers live outside this checkout.
+/external/
+
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+
+# the iPhone app (ios/): what Xcode and scripts/make_iphone.sh make
+/ios/build/
+xcuserdata/
+*.xcuserstate
+
+!/frontend/
+/frontend/node_modules/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/.vite/
+
+# Local models, private datasets and recordings do not belong in source folders.
+**/.env
+**/.env.local
+**/*.safetensors
+**/*.gguf
+**/*.ckpt
+**/*.pt
+**/*.wav
+**/*.flac
+**/*.m4a
+**/*.mp3
+**/*.sqlite3
+**/*.pem
+**/*.key
+**/*.p12
+/scripts/director/*
+!/scripts/director/scene_score_check.py
+!/scripts/director/registry_examples/
+/scripts/reviewer/
+/scripts/scene_lab/
+/scripts/assistant_benchmark/*
+!/scripts/assistant_benchmark/history_contract.json
+!/scripts/assistant_benchmark/model_server.py

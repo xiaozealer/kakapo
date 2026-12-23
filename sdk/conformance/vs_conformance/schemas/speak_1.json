@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/speak_1.json",
+  "title": "speak/1",
+  "description": "Text, a voice and a direction in; audio out. One item of run.params.items, and one item of run.result.items. CONTRACTS.md section 2.",
+  "$defs": {
+    "item": {
+      "type": "object",
+      "required": ["key", "text", "lang", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1, "description": "The request key; echoed back."},
+        "text": {"type": "string"},
+        "lang": {"type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$", "description": "BCP-47; the primary tag is what plugins match."},
+        "seed": {"type": "integer"},
+        "voice": {
+          "type": "object",
+          "properties": {
+            "refs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/clip"}, "description": "1..n clips; the first is the main one."},
+            "preset": {"type": "string", "minLength": 1, "description": "One of the plugin's own voices ([op.voice] presets), sent instead of clips to a plugin that speaks in its own voices."}
+          }
+        },
+        "direction": {"$ref": "#/$defs/direction"},
+        "out": {"$ref": "#/$defs/path"}
+      }
+    },
+    "direction": {
+      "type": "object",
+      "description": "Every field optional. A control the plugin does not support is listed under lowering.dropped, never an error. Unknown fields are ignored (and so reported as dropped).",
+      "properties": {
+        "style_text": {"type": "string", "description": "Free words: how it is said."},
+        "mood": {
+          "type": "object",
+          "properties": {
+            "primary": {"type": "string", "description": "neutral happy sad angry fear surprise disgust calm; a plugin maps or drops others."},
+            "intensity": {"type": "number", "minimum": 0, "maximum": 1},
+            "secondary": {"type": ["string", "null"]},
+            "mix": {"type": "number", "minimum": 0, "maximum": 1}
+          }
+        },
+        "exemplar": {"$ref": "#/$defs/clip", "description": "A clip whose manner to follow."},
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": {"type": "string", "minLength": 1},
+              "at": {"anyOf": [{"enum": ["start", "end"]}, {"type": "integer", "minimum": 0}], "description": "start, end, or a character offset."}
+            }
+          }
+        },
+        "strength": {"type": "number", "minimum": 0, "maximum": 1, "description": "How strongly the direction is applied."},
+        "takes": {"type": "integer", "minimum": 1},
+        "x": {
+          "type": "object",
+          "description": "Escape hatch, namespaced by plugin id.",
+          "propertyNames": {"pattern": "^[a-z0-9][a-z0-9.-]*$"},
+          "additionalProperties": {"type": "object"}
+        }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "required": ["audio"],
+      "properties": {
+        "audio": {"$ref": "#/$defs/path"},
+        "text": {"type": ["string", "null"], "description": "What the clip says."}
+      }
+    },
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "lowering": {
+      "type": "object",
+      "description": "What happened to each control: applied natively, approximated (and how), dropped; and what the model was actually given.",
+      "properties": {
+        "applied": {"type": "array", "items": {"type": "string"}},
+        "approximated": {"type": "object", "additionalProperties": {"type": "string"}},
+        "dropped": {"type": "array", "items": {"type": "string"}},
+        "native": {"type": "object"}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "audio", "lowering"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "audio": {"$ref": "#/$defs/audio"},
+        "lowering": {"$ref": "#/$defs/lowering"},
+        "flags": {"type": "array", "items": {"type": "string"}, "description": "For example split_long_line, retried_runaway."}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

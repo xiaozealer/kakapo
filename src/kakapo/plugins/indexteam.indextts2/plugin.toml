@@ -1,0 +1,120 @@
+# IndexTTS 2.0 (bilibili's IndexTeam). On a Mac the studio's MLX port (converted weights), elsewhere the official code.
+# A protocol-1 plugin whose worker and lowering live in the separately licensed package kakapo-indextts
+# (bilibili Model Use License). Only register this descriptor for an explicitly configured external package.
+
+[plugin]
+id = "indexteam.indextts2"
+name = "IndexTTS 2.0"
+version = "1.0.0"
+protocol = 1
+homepage = "https://github.com/index-tts/index-tts"
+code_licence = "bilibili Model Use License"
+
+[about]
+en = "Speaks the lines in a cloned voice, copying each delivery from a real clip of the voice (the director's \"clips\" mode). Chinese and English."
+zh = "用克隆的声音朗读句子，每句的演绎照着这个声音的一段真实片段来说（导演的“演绎片段”方式）。支持中文和英文。"
+good_for = ["a delivery copied from a recording", "Chinese and English"]
+not_for = ["directions in words"]
+
+[licence]
+weights = "bilibili Model Use License"
+url = "https://github.com/index-tts/index-tts/blob/main/LICENSE_ZH.txt"
+commercial_use = "conditional"
+outputs = "conditional"
+hosted_service = "conditional"
+train_on_outputs = "no"
+verified = false
+
+[catalogue]
+id = "indextts-2.0"
+accepted_as = "bilibili"
+task = "speech"
+speech = "2.0"
+commands = {convert = "vs_indextts.convert"}
+order = 30
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "speech"
+memory_gb = 8
+measured = true
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+entry = ["-m", "vs_indextts.speak_worker"]
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "zealerx/IndexTTS-2-mlx"
+upstream = "IndexTeam/IndexTTS-2"
+size_mb = 6040
+store = "dir"
+folder = ["speech_weights_dir", "2.0"]
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+entry = ["-m", "vs_indextts.speak_worker"]   # it drives vs_indextts.cuda_worker (the official code) as its child
+measured_on = "RTX 3090"
+[[variant.weights]]
+name = "main"              # the official repo, fetched by the maker's own downloader
+source = "script"
+repo = "IndexTeam/IndexTTS-2"
+size_mb = 5895
+store = "dir"
+folder = ["cuda_weights_dir", "2.0"]
+downloader = "vs_indextts.download"
+shared = "hf_cache"
+[[variant.weights]]
+name = "helpers"           # w2v-BERT 2.0, the MaskGCT semantic codec (twice), CAM++, BigVGAN v2 22 kHz
+source = "script"
+size_mb = 3150
+
+[[op]]
+contract = "speak/1"
+languages = ["zh", "en"]
+sample_rate = 22050        # model.SAMPLE_RATE
+batch = 8                  # the lines of one run share the token loop (model.speak_many, KAKAPO_GPT_BATCH slots): the
+                           # same audio as one at a time, so not coupled. A line with a target is made alone.
+
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 1, needs_text = false}
+ref_policy = {mood_matched = false}   # the mood is asked by name; the speaker clip stays the voice's own
+bank = "measured"          # the voice's measured clips (x.bank) give the energy axis
+
+[op.direction]
+style_text = "none"        # the model takes no words
+mood = "native"            # an emotion vector by name, a second mood mixed in (speak_lowering.mood_vector)
+exemplar = "native"        # the delivery of another clip (emo, emo_alpha = x.delivery_alpha times the strength)
+strength = "native"        # a share of the mood's strength or of the delivery clip's alpha
+takes = "none"             # the same request makes the same audio
+events = "none"
+pace = "none"              # not in speak/1 yet: x.speed (duration_factor = 1 / speed)
+pitch = "none"             # not in speak/1 yet: x.target, reached by steering inside the plugin
+conflicts = [["mood", "exemplar"]]   # a delivery clip sets the delivery: a mood beside it is not used
+
+# IndexTTS's own controls, per line, in direction.x["indexteam.indextts2"] (vs_indextts/speak_lowering.py). None is needed
+# for an ordinary line. The studio's speech service (services/speak.py) reads this table: it sends an audiobook argument of
+# the same name when it differs from the default here, the voice bank's measured clips as `bank` (with [op.voice]
+# bank = "measured") beside the controls its `for` names, and a pitch or volume target as `target` with `voice`.
+[op.options]
+speed = {type = "number", default = 1.0, minimum = 0.5, maximum = 2.0, label = {en = "Speed", zh = "语速"}, about = "> 1 faster: duration_factor = 1 / speed"}
+delivery_alpha = {type = "number", default = 0.5, minimum = 0.0, maximum = 1.0, label = {en = "Share of the delivery clip", zh = "演绎片段的比重"}, about = "how much of the exemplar's delivery, before the strength"}
+hold = {type = "number", default = 1.0, minimum = 1.0, maximum = 4.0, label = {en = "Hold the last syllable", zh = "拖长最后一个字"}, about = "> 1 draws out the line's last syllable this many times"}
+
+[op.x]
+speed = {type = "number", default = 1.0, minimum = 0.5, maximum = 2.0, label = {en = "Speed", zh = "语速"}, about = "> 1 faster: duration_factor = 1 / speed"}
+delivery_alpha = {type = "number", default = 0.5, minimum = 0.0, maximum = 1.0, label = {en = "Share of the delivery clip", zh = "演绎片段的比重"}, about = "how much of the exemplar's delivery, before the strength"}
+energy = {type = "number", default = 0.0, minimum = -1.5, maximum = 4.0, label = {en = "Energy", zh = "能量"}, about = "how far along the voice's energy axis, taken from x.bank; dropped without measured clips"}
+bank = {type = "object", for = ["energy", "target"], about = "{own: [clip], voices: [[clip]]}: the voice's clips and the bank's largest voices' (up to 6, largest first), each {audio, f0, loud, dur}"}
+features = {type = "array", items = {type = "number"}, about = "[log pitch ratio, level change / 10 dB] against the speaker clip, for the trained adapter; dropped when none is installed"}
+hold = {type = "number", default = 1.0, minimum = 1.0, maximum = 4.0, label = {en = "Hold the last syllable", zh = "拖长最后一个字"}, about = "> 1 draws out the line's last syllable this many times"}
+offset = {type = "array", items = {type = "number"}, about = "a vector added to the line's emotion vector (a composed delivery)"}
+offset_relative = {type = "boolean", default = false, about = "the offset is a share of that vector's own length"}
+target = {type = "object", about = "{pitch: % from the voice's usual, volume: dB from it}: reached by generating, measuring and correcting (at most 4 takes); the result's reached says how close, and its gain_db is the gain the host applies for the volume"}
+voice = {type = "string", about = "the voice's name, under which the steering loop remembers how its pitch answers (default: the speaker clip)"}
+usual = {type = "object", about = "{f0, level}: the voice's usual pitch and level when the host already knows them (else three plain sentences are made once and measured)"}

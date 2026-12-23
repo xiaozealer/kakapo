@@ -1,0 +1,143 @@
+# VoxCPM2 (OpenBMB). A protocol-1 plugin that lowers the direction itself (lowering.py, with voxcpm_text.py's guards).
+# On a Mac (mlx-bf16) the mlx-audio runtime's worker runs it with adapter.py, in the runtime's environment
+# (docs/design/ADAPTERS.md); on an NVIDIA GPU (cuda) worker.py runs OpenBMB's own package in the VoxCPM environment (env).
+# Facts from models.CATALOGUE and models.LICENCES.
+
+[plugin]
+id = "openbmb.voxcpm2"
+name = "VoxCPM2"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/openbmb/VoxCPM2"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Speaks the lines in a cloned voice, in Chinese or English. It is given the director's description of each delivery in words, but when measured it rarely followed a mood. The default where Drama 3 does not fit (Macs under 48 GB, NVIDIA GPUs)."
+zh = "用克隆的声音朗读句子，支持中文或英文。导演对每句演绎的描述会以文字交给它，但实测它很少按所选情绪来说。在放不下 Drama 3 的电脑上（内存小于 48 GB 的 Mac、NVIDIA 显卡）是默认的语音模型。"
+good_for = ["long narration", "Chinese and English", "machines with 16 GB"]
+not_for = ["an exact pitch or pace", "a line's mood: measured, a mood asked in words was heard no more often than in plain takes (docs/VERIFIED.md, 2026-12-07)"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+hosted_service = "yes"
+verified = false
+
+[catalogue]
+id = "voxcpm2"
+task = "speech"
+repo_env = "KAKAPO_VOXCPM_MODEL"
+speech = "voxcpm2"
+default = true
+order = 20
+
+[[variant]]
+name = "mlx-bf16"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+runtime = "kakapo.mlx-audio"
+family = "voxcpm2"
+adapter = "adapter.py"
+memory_gb = 8
+measured = false
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "mlx-community/VoxCPM2-bf16"
+upstream = "openbmb/VoxCPM2"
+size_mb = 4960
+store = "cache"
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+env = "voxcpm"
+entry = "worker.py"         # OpenBMB's own package (worker.py, _CudaModel)
+memory_gb = 7
+measured = true
+measured_on = "RTX 3090"
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "openbmb/VoxCPM2"
+size_mb = 4960
+store = "cache"
+
+[[op]]
+contract = "speak/1"
+languages = ["zh", "en"]
+sample_rate = 48000
+batch = 1
+self_guards = ["runaway", "trim_silence", "long_text"]
+
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 1, needs_text = false, seconds = [3, 15]}
+ref_policy = {mood_matched = true}
+
+[op.direction]
+style_text = "native"      # the words in brackets (instruct)
+mood = "emulated"          # a mood in words (mood_words), when there are no words; measured: the voice clip wins and the mood is
+                           # rarely heard (docs/VERIFIED.md, 2026-12-07), so the studio says so at the mood control
+exemplar = "native"        # continuation from a clip and its words (prompt_wav, prompt_text)
+strength = "emulated"      # a degree in the words (degree.soften)
+takes = "native"           # another seed per take (seed + 7919 k); the first that does not run on is kept
+events = {support = "native", vocab = ["laughing", "sigh", "Uhm", "Shh", "Surprise-wa", "Surprise-yo", "Dissatisfaction-hnn", "Question-ah", "Question-ei", "Question-en", "Question-oh"]}
+# continuing from a clip, the model reads words in brackets aloud (measured 2026-12-07, docs/VERIFIED.md), so the mood and
+# the strength, which are words, go too; the style
+# text says how, so a mood beside it is not used
+conflicts = [["style_text", "exemplar"], ["mood", "exemplar"], ["strength", "exemplar"], ["mood", "style_text"]]
+
+[op.direction.prompting]
+form = "two to four short phrases separated by commas, in the line's language, the feeling first"
+avoid = ["the voice itself", "pauses", "timings", "numbers", "quotation marks", "a word to stress"]
+examples = ["remorseful, soft voice", "excited, loud, slightly faster", "带着歉意，声音低沉", "紧张，压低声音，语速稍快"]
+
+# The words this model understands for a degree (tts/degree.py soften: the Strength setting turns them down a step).
+[op.direction.vocabulary.degree.zh]
+slight = ["稍", "略", "微微", "轻微", "有点", "有些", "一点", "一些", "淡淡", "隐隐"]
+very = ["非常", "极其", "极度", "极为", "十分", "特别", "格外", "相当", "异常"]
+very_short = ["很", "极", "太"]     # only right after a head (or at the start): not the 极 of 积极, the 太 of 太极
+heads = ["语速", "语气", "语调", "声音", "音调", "音量", "节奏"]
+calm = ["平静", "平稳", "平淡", "平缓", "平和", "冷静", "沉稳", "客观", "中性", "自然", "正常", "如常", "叙述", "陈述", "独白"]
+slight_prefix = "稍微"
+slight_after_head = "稍"            # "语速缓慢" -> "语速稍缓慢"
+with = ["带着", "带有", "带点", "带"]
+slight_with = "略带"                # "带着歉意" -> "略带歉意"
+
+[op.direction.vocabulary.degree.en]
+slight = ["slightly", "a little", "a bit", "a touch", "a hint", "somewhat", "mildly", "faintly", "subtly"]
+very = ["very", "extremely", "really", "highly", "intensely", "utterly"]
+calm = ["calm", "calmly", "neutral", "even", "steady", "plain", "matter-of-fact", "normal", "narration", "narrating"]
+slight_prefix = "slightly "
+
+[op.options]
+steps = {type = "integer", default = 10, minimum = 4, maximum = 32, label = {en = "Steps", zh = "步数"}}
+cfg = {type = "number", default = 2.0, minimum = 1.0, maximum = 4.0, label = {en = "Guidance", zh = "引导强度"}}
+
+# what the studio says at the line's Mood and under its Words ("What works (measured)"): docs/VERIFIED.md, 2026-12-07.
+# <b>...</b> is the one markup the page keeps
+[op.notes]
+mood = {en = "VoxCPM2 rarely follows a mood: in our test a mood was heard no more often than in plain lines. IndexTTS 2.0 follows moods more closely.", zh = "VoxCPM2 很少按所选情绪来说：在我们的测试中，听出情绪的次数并不比普通句子多。IndexTTS 2.0 更能按情绪来说。"}
+style_text = {en = "<b>Clear:</b> whisper, angry or loud (louder, higher), happy (higher), sad (a little quieter and lower), low pitch. <b>Weak:</b> high pitch, soft voice, faster (a little shorter). <b>Not:</b> slower, accent, age, gender. How much any of it shows depends on the voice: in one character's voice the words moved loudness and pitch clearly; in “random” (a calm talking clip) hardly at all. The clip pulls the line toward itself.", zh = "<b>明显：</b>耳语，愤怒或大声（更响、更高），高兴（更高），悲伤（稍轻、稍低），低音调。 <b>微弱：</b>高音调，轻声，加快（稍短一些）。<b>无效：</b>放慢，口音，年龄，性别。 效果有多明显取决于声音：在某个角色的声音里，提示词明显改变了音量和音调；在“random”（一段平静说话的片段）里几乎没有变化。片段会把句子往它自己的样子拉。"}
+
+# A new voice from a description of it, with no clip (the model's voice design): the starter voices of an empty voice
+# bank (casting/starter.py). Kept after speak/1, the model's first operation. auto = false: it is used when named, so Design a Voice… stays Breeze TTS 2's, whose takes the
+# studio hears, scores and chooses among; here one take is made and nothing judges it.
+[[op]]
+contract = "design_voice/1"
+languages = ["zh", "en"]
+sample_rate = 48000
+batch = 1
+self_guards = ["runaway", "trim_silence"]
+auto = false
+
+[op.direction]
+style_text = "emulated"    # how the take is said: joined to the description, in the model's one place for words
+
+[op.options]
+steps = {type = "integer", default = 10, minimum = 4, maximum = 32, label = {en = "Steps", zh = "步数"}}
+cfg = {type = "number", default = 2.0, minimum = 1.0, maximum = 4.0, label = {en = "Guidance", zh = "引导强度"}}

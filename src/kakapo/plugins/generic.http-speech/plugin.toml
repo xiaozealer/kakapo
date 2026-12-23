@@ -1,0 +1,59 @@
+# A speech service that runs somewhere else, reached over HTTP: POST {base}/audio/speech with JSON {model, input, voice,
+# response_format, speed, instructions?} and a bearer key, audio bytes back. Several hosted services and several local
+# servers speak this shape. The worker is standard library only and runs with the studio's own Python.
+#
+# It does nothing until it is set up in <workspace>/work/remote.json (the address, the NAME of the environment variable
+# holding the key, options), and the studio gives it a step only in a project whose `remote` setting is on.
+# What it makes is under the terms of the service you configure, which this file cannot know: hence `conditional`.
+
+[plugin]
+id = "generic.http-speech"
+name = "Speech service (HTTP)"
+version = "1.0.0"
+protocol = 1
+code_licence = "Apache-2.0"
+
+[about]
+en = "Speaks with a speech service you set up, on another machine or online, in one of its preset voices; the text leaves this computer."
+zh = "用你设置的语音服务（在另一台机器上或在线）以它的预设声音朗读；文字会离开这台电脑。"
+good_for = ["a voice or language no model on this computer has"]
+not_for = ["cloning a voice from a clip", "anything that must stay on this computer"]
+
+[licence]
+weights = "the terms of the service you configure"
+commercial_use = "conditional"
+outputs = "conditional"
+hosted_service = "conditional"
+verified = false
+conditions = ["the terms of the service you configure"]
+
+[[variant]]
+name = "remote"
+backend = "remote"
+platforms = []                 # runs anywhere: the model is somewhere else
+python = "3.13"                # not used: a remote worker runs with the studio's own Python
+lock = "locks/remote.txt"      # empty: standard library only
+entry = "worker.py"
+memory_gb = 0.05               # the small local process that makes the calls
+network = "run"
+
+[[op]]
+contract = "speak/1"
+languages = ["en", "zh", "ja", "ko", "de", "fr", "es", "it", "pt", "ru"]
+sample_rate = 24000            # the usual rate of this shape's WAV answers; each result reports the file's own
+batch = 1
+[op.voice]
+modes = ["preset"]             # the service's own voices; it cannot clone a voice from a clip
+[op.direction]                 # each control: native | emulated | none
+style_text = "native"          # sent as `instructions` when the options say the endpoint takes them, else dropped
+mood = "none"
+exemplar = "none"
+events = "none"
+strength = "none"
+takes = "none"
+[op.options]                   # defaults; work/remote.json's options for this plugin override them
+model = {default = "tts-1", about = "the model name the service expects"}
+voice = {default = "alloy", about = "the preset voice, unless an item names one in its direction.x, under this plugin id"}
+speed = {default = 1.0, about = "0.25 to 4.0"}
+instructions = {default = true, about = "whether the endpoint takes `instructions` (style_text is dropped when false)"}
+timeout_s = {default = 60, about = "seconds to wait for one answer"}

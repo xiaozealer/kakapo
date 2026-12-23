@@ -1,0 +1,80 @@
+# Fun-CosyVoice3 0.5B (FunAudioLLM, Alibaba) as a speak/1 plugin, run in MLX on Apple silicon with the mlx-community
+# 8-bit weights through mlx-audio-plus 0.1.8. Made from sdk/template; nothing in the studio's own code knows about it.
+# Run for real on 2026-12-05 (M3 Max): the conformance kit passed with the model loaded, and three lines were heard
+# back word for word by Qwen3-ASR. Not judged by ear, and its set-up (environment and downloads) has not been run.
+#
+# Licence facts: Apache-2.0 is what the project's own survey of model licences recorded for CosyVoice3; the model
+# card itself was not read when this was written, so they are not verified (verified = false).
+
+[plugin]
+id = "funaudiollm.cosyvoice3"
+name = "CosyVoice3 0.5B"
+version = "0.1.0"
+protocol = 1
+homepage = "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Speaks in a cloned voice in nine languages, and follows a short instruction on how to say each line."
+zh = "用克隆的声音说九种语言，并按简短的指令调整每句的说法。"
+
+[licence]
+weights = "Apache-2.0"
+url = "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx-8bit"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/mlx-py313.txt"
+no_deps = ["mlx-audio-plus==0.1.8"]   # the model's runtime; why without its dependencies: locks/mlx-py313.txt
+entry = "worker.py"
+memory_gb = 4                # measured: 3.3 GB at its peak over three lines (M3 Max, 2026-12-05)
+[[variant.weights]]
+name = "main"                # the worker's load() gets this folder as weights["main"]
+source = "huggingface"
+repo = "mlx-community/Fun-CosyVoice3-0.5B-2512-8bit"
+size_mb = 1330
+[[variant.weights]]
+name = "tokenizer"           # the speech tokenizer that reads the voice's clip
+source = "huggingface"
+repo = "mlx-community/S3TokenizerV3"
+size_mb = 925
+
+[[op]]
+contract = "speak/1"
+languages = ["zh", "en", "ja", "ko", "de", "fr", "ru", "it", "es"]
+sample_rate = 24000
+batch = 1
+[op.voice]
+modes = ["clone"]
+refs = {min = 1, max = 1, needs_text = false}   # the clip's words make the voice closer, but are not needed
+[op.direction]               # each control: native | emulated | none
+style_text = "native"        # the model's instruct mode
+mood = "emulated"            # a mood becomes an instruction ("say it very happily")
+exemplar = "none"
+events = "none"
+strength = "emulated"        # with a mood: the words "slightly" / "very"
+takes = "none"
+
+# The words this model understands for a degree (tts/degree.py soften: the Strength setting turns them down a step).
+[op.direction.vocabulary.degree.zh]
+slight = ["稍", "略", "微微", "轻微", "有点", "有些", "一点", "一些", "淡淡", "隐隐"]
+very = ["非常", "极其", "极度", "极为", "十分", "特别", "格外", "相当", "异常"]
+very_short = ["很", "极", "太"]     # only right after a head (or at the start): not the 极 of 积极, the 太 of 太极
+heads = ["语速", "语气", "语调", "声音", "音调", "音量", "节奏"]
+calm = ["平静", "平稳", "平淡", "平缓", "平和", "冷静", "沉稳", "客观", "中性", "自然", "正常", "如常", "叙述", "陈述", "独白"]
+slight_prefix = "稍微"
+slight_after_head = "稍"            # "语速缓慢" -> "语速稍缓慢"
+with = ["带着", "带有", "带点", "带"]
+slight_with = "略带"                # "带着歉意" -> "略带歉意"
+
+[op.direction.vocabulary.degree.en]
+slight = ["slightly", "a little", "a bit", "a touch", "a hint", "somewhat", "mildly", "faintly", "subtly"]
+very = ["very", "extremely", "really", "highly", "intensely", "utterly"]
+calm = ["calm", "calmly", "neutral", "even", "steady", "plain", "matter-of-fact", "normal", "narration", "narrating"]
+slight_prefix = "slightly "

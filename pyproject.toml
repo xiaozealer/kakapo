@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kakapo"
+version = "0.4.0"
+description = "Kakapo is a local AI audio studio for voice design, audiobook direction, podcast editing and music production."
+readme = "README.md"
+requires-python = "==3.13.*"
+# One distribution includes Studio, the Apache SDK and separately licensed components.
+license = "AGPL-3.0-only AND Apache-2.0 AND MIT AND ISC"
+license-files = ["LICENSE", "NOTICE", "sdk/LICENSE", "docs/LICENSING-SCOPE.md", "src/kakapo/studio/web/licenses.txt"]
+classifiers = ["Programming Language :: Python :: 3", "Operating System :: MacOS",
+               "Operating System :: POSIX :: Linux", "Environment :: GPU :: NVIDIA CUDA"]
+dependencies = ["numpy", "soundfile"]
+
+[project.optional-dependencies]
+# The steps need different heavy libraries; install the group(s) for the environment at hand (see README, "Setup").
+pipeline = ["funasr", "torch", "torchaudio", "librosa", "scikit-learn", "pypinyin", "transformers>=5.20", "mlx; sys_platform == 'darwin' and platform_machine == 'arm64'"]
+studio = ["fastapi", "uvicorn", "pydantic>=2", "pocketflow==0.0.3", "python-multipart", "huggingface_hub", "imageio-ffmpeg"]  # ffmpeg when the system has none
+# books in the studio: Traditional -> Simplified (OpenCC), text-file encodings, Kindle books (mobi, GPL-3.0); all optional
+books = ["opencc", "charset-normalizer", "mobi"]
+# the chat model the studio runs itself (llm_builtin.py): managed MLX workers on Apple silicon, transformers on PyTorch elsewhere;
+# xgrammar keeps its answers to their JSON schema (it brings PyTorch and transformers with it)
+llm = ["xgrammar", "transformers>=5.20"]
+dev = ["PyYAML==6.0.3", "pytest", "pytest-xdist", "ruff", "httpx", "librosa", "pypinyin", "soxr"]
+
+[project.scripts]
+kakapo = "kakapo.cli:main"
+
+[tool.setuptools.packages.find]
+# the studio, and beside it the plugin SDK (the worker shim) and the conformance kit, so an installed studio has both:
+# `kakapo plugins new` and `plugins shim` copy that shim, `plugins check --run` runs that kit
+where = ["src", "sdk", "sdk/conformance"]
+include = ["kakapo", "kakapo.*", "kakapo_plugin", "kakapo_plugin.*", "vs_conformance", "vs_conformance.*"]
+
+[tool.setuptools.package-data]
+kakapo = ["runtime/locks/*.txt", "runtime/locks/*.toml", "studio/*.html", "studio/editor/*.html", "studio/editor/*.js", "studio/editor/*.css", "studio/web/*.html", "studio/web/assets/*", "studio/web/*.txt", "studio/*.svg", "tools/*.html", "edit_schema.json", "arena_scenes/*.json", "plugins/*/plugin.toml", "plugins/*/*.py", "plugins/*/*/*.py", "plugins/*/*/*/*.py", "plugins/*/*/*/*/*.py", "plugins/*/LICENSE", "plugins/*/MODEL_LICENSE", "plugins/*/locks/*", "plugins/*/tests/*.json", "ops/*.json", "recipes/*.toml", "hub/tasks/*.toml", "templates/*.toml", "plugins/*/families.toml", "skills/*.md", "plugins/*/skills/*.md"]
+kakapo_plugin = ["LICENSE", "helpers/README.md"]
+vs_conformance = ["schemas/*.json", "baseline/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "sdk", "."]

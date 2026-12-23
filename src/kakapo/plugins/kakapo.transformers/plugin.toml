@@ -1,0 +1,72 @@
+# Hugging Face's transformers as a runtime (docs/design/RUNTIMES.md): the models on Hugging Face with PyTorch weights
+# (.safetensors) whose family transformers knows and whose pipeline does the work: transcription (Whisper, wav2vec2,
+# HuBERT, WavLM, Moonshine, ...), speech in the model's own voice (VITS and Meta's MMS-TTS in 1,100 languages, Bark)
+# and music (MusicGen). It does no work of its own: a model added from there is a folder of data ([model] runtime =
+# this id), run by this folder's worker in this folder's environment. On a Mac PyTorch runs on its GPU (MPS); on Linux
+# with an NVIDIA GPU, on CUDA. Slower than an MLX build of the same model on a Mac, but it runs what has none.
+# families.toml is what each family is, written by scripts/hub_families_transformers.py from the library's own tables.
+
+[plugin]
+id = "kakapo.transformers"
+name = "transformers"
+version = "5.27.0"
+protocol = 1
+homepage = "https://github.com/huggingface/transformers"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Runs the transcription, speech and music models with PyTorch weights added from Hugging Face, on a Mac's GPU or an NVIDIA GPU."
+zh = "运行从 Hugging Face 添加的 PyTorch 权重的语音转写、语音合成和音乐模型，可用 Mac 的 GPU 或 NVIDIA GPU。"
+
+[licence]
+weights = "none: each model it runs has its own licence"
+url = "https://github.com/huggingface/transformers/blob/main/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+python = "3.13"
+lock = "locks/cuda.txt"
+entry = "worker.py"
+memory_gb = 0                  # the library alone; each model gives its own
+
+[[variant]]
+name = "cpu"                   # on a Mac PyTorch uses its GPU (MPS), falling back to the CPU for what MPS lacks
+backend = "cpu"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/cpu.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[runtime]
+families = "families.toml"
+
+[[runtime.search]]
+task = "listening"
+pipeline_tag = "automatic-speech-recognition"
+library = "transformers"
+contract = "transcribe/1"
+
+[[runtime.search]]
+task = "speech"
+pipeline_tag = "text-to-speech"
+library = "transformers"
+contract = "speak/1"
+
+[[runtime.search]]
+task = "music"
+pipeline_tag = "text-to-audio"
+library = "transformers"
+contract = "music/1"
+
+[runtime.match]
+config = ["model_type"]        # transformers loads a model by its config's model_type, whatever the repository is called
+name = false
+weights = ["*.safetensors", "pytorch_model*.bin"]   # in this order: a repo's .safetensors, else its .bin, loaded
+                                                    # with torch's weights_only (tensors only: a pickle's code is refused)
+skip = ["*.bin", "*.pt", "*.pth", "*.ckpt", "*.h5", "*.msgpack", "*.onnx", "*.onnx_data", "onnx/*", "*.gguf", "*.mlmodelc/*", "*.mlpackage/*", "coreml/*", "openvino/*", "*.tflite", "*.nemo"]

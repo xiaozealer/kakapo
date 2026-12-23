@@ -1,0 +1,68 @@
+# Kakapo Director 0.8B, the studio's own chat model (fine-tuned from Qwen3.5 on its text steps), run by
+# kakapo/llm_builtin.py as the studio runs it: mlx-lm on a Mac, transformers on PyTorch elsewhere, xgrammar keeping
+# each answer to the item's JSON schema, temperature 0, no thinking. The same weights serve both backends (models.py), so
+# both variants download the same repo into the same folder, config.llm_download_dir("director-0.8b"), where the studio
+# keeps it today. It runs in the pipeline's "main" environment. Facts from models.CATALOGUE (the "director-0.8b" entry,
+# "apache"); not verified against the model's own page. worker.py is the same file in kakapo.director-2b.
+#
+# A schema xgrammar cannot express is answered without the constraint (llm_builtin._grammar), and an answer cut off by
+# max_tokens may not be whole JSON (flagged "cut_off"). With no schema the answer is free text.
+
+[plugin]
+id = "kakapo.director-0.8b"
+name = "Kakapo Director 0.8B"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/zealerx/kakapo-director-0.8b"
+code_licence = "AGPL-3.0-only"
+
+[about]
+en = "Reads the text: who says each line and how, casting, the director's words and edit plans. The small, fast one: it stays loaded beside any speech model."
+zh = "阅读文本：每句话由谁说、怎么说，选配声音，导演的提示词和改动规划。小而快：可以和任何语音模型同时加载。"
+good_for = ["the studio's text steps", "answers that must fit a JSON schema", "staying loaded beside a speech model"]
+not_for = ["open conversation", "long free writing", "naming the speaker of a quoted line as often as the 2B does"]
+
+[licence]
+weights = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "director-0.8b"
+task = "llm"
+default = true
+order = 110
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "main"
+python = "3.13"
+entry = "worker.py"
+memory_gb = 2.6
+measured = true
+[[variant_defaults.weights]]
+name = "main"
+source = "huggingface"
+repo = "zealerx/kakapo-director-0.8b"
+store = "dir"
+folder = ["llm_download_dir", "director-0.8b"]
+size_mb = 2235
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+measured_on = "M3 Max"
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+
+[[op]]
+contract = "chat/1"
+batch = 1
+json_schema = "constrained"   # xgrammar rules out every token the schema does not allow next

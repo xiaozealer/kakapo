@@ -1,0 +1,38 @@
+# One voice reading a short piece: an advert, an explainer, a product video. Prose, so the narrator reads all of it.
+id = "voiceover"
+order = 30
+icon = "speaker"
+start = "script"
+title = {en = "Voiceover", zh = "配音旁白"}
+about = {en = "One voice reads a 30-second advert, an explainer or a product video, with a music bed set up under the whole of it. The timeline shows how close the reading is to 30 seconds.", zh = "一个声音读一段 30 秒的广告、讲解或者产品视频，整段下面已经安排好一段垫乐。时间线会显示朗读离 30 秒还差多少。"}
+next = {en = "Paste your own copy over this one and press Generate All: it makes the reading, then offers the music bed. Fit on the timeline sets the pace to 30 seconds.", zh = "把你自己的文稿贴进来替换这段，按“全部生成”：先生成朗读，再给你垫乐的计划。时间线上的“对齐”能把语速调到正好 30 秒。"}
+script.en = """
+Every morning starts the same way. The alarm, the rush, the cold coffee you forgot on the counter.
+
+What if it didn't?
+
+Meet Ember, the mug that keeps your coffee at exactly the temperature you like, from the first sip to the last. Set it once on your phone, and forget about it.
+
+It charges on its own little saucer, it lasts all morning, and it goes in the dishwasher when the day is done. No more trips to the microwave, no more lukewarm meetings.
+
+Ember. Your morning, warmer.
+"""
+script.zh = """
+每个早晨都一样。闹钟、匆忙，还有忘在桌上早就凉了的咖啡。
+
+如果不是这样呢？
+
+认识一下暖芯杯。从第一口到最后一口，它都让咖啡保持在你最喜欢的温度。在手机上设一次，就不用再管了。
+
+放在小杯垫上就能充电，还能放进洗碗机。再也不用跑去微波炉了。
+
+暖芯杯，让早晨暖一点。
+"""
+
+target_s = 30
+
+[[make]]
+task = "add-music"
+at = "under"
+prompt = {en = "Soft, hopeful background music for a short advert: light piano and strings, no vocals.", zh = "柔和、充满希望的短广告背景音乐：轻柔的钢琴和弦乐，无人声。"}
+dur_s = 30

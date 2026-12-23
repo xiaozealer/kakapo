@@ -1,0 +1,2 @@
+# The same packages as locks/cpu.in, compiled for Linux with an NVIDIA GPU (PyTorch's Linux wheels on PyPI are its CUDA build).
+-r cpu.in

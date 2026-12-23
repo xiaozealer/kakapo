@@ -1,0 +1,90 @@
+# audio.cpp as a runtime (docs/design/RUNTIMES.md): a C++ program, built on ggml, that runs some 165 audio models from
+# their GGUF files: speech (Kokoro, XTTS-v2, F5-TTS, CosyVoice3, VoxCPM2, Piper, ...), transcription (Qwen3-ASR,
+# Parakeet, Canary, ...), music (ACE-Step 1.5, HeartMuLa, MiniMax Music3, Stable Audio 3) and sound effects (MOSS
+# SoundEffect v2, Stable Audio 3), singing (Vevo2's text to singing) and singing voice conversion (Seed-VC, SoulX-Singer
+# SVC, Vevo2). Its own model specs say what each family is and which files on Hugging Face make it,
+# so it lists its models itself (families.toml, written by scripts/hub_families_audiocpp.py) rather than searching.
+# A model added from it is a folder of data ([model] runtime = this id) with its files on Hugging Face; the program is
+# this runtime's own download, fetched once from audio.cpp's release and kept for all its models. The worker starts the
+# program's server for its model and sends it each item. On a Mac it runs on the GPU (Metal).
+
+[plugin]
+id = "kakapo.audio-cpp"
+name = "audio.cpp"
+version = "0.9.8"
+protocol = 1
+homepage = "https://github.com/0xShug0/audio.cpp"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Runs the speech, singing, transcription, music, sound-effect and singing voice conversion models audio.cpp knows, from their GGUF files on Hugging Face, on a Mac's GPU."
+zh = "运行 audio.cpp 支持的语音合成、歌唱合成、语音转写、音乐、音效和歌声转换模型（来自 Hugging Face 上的 GGUF 文件），使用 Mac 的 GPU。"
+
+[licence]
+weights = "none: each model it runs has its own licence"
+url = "https://github.com/0xShug0/audio.cpp/blob/main/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "metal"                 # the program's build for Apple silicon, on the GPU through Metal
+backend = "cpu"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/metal.txt"       # the worker's: numpy, scipy, soundfile; the program does the work
+entry = "worker.py"
+memory_gb = 0                  # the program alone; each model gives its own
+[[variant.weights]]
+name = "program"               # audiocpp_server and audiocpp_cli, v0.9.8, from audio.cpp's GitHub release
+source = "url"
+[[variant.weights.files]]
+path = "audio.cpp"
+url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-bin-macos-arm64-metal.tar.gz"
+# what the archive unpacks to (files.tree_hash); the archive itself is sha256 1382a6e0f0127e252b6fd2a9ceb1c7456d631b302b2c99ce7e1ef4183bb4b371, as GitHub gives it
+sha256 = "52070bf48964a894e87434d92d024283790691fb52978825e65b41eadcf93f09"
+size_mb = 45
+unpack = "tar.gz"
+
+[runtime]
+families = "families.toml"
+
+[[runtime.search]]
+task = "speech"
+pipeline_tag = "text-to-speech"
+library = "audio.cpp"
+contract = "speak/1"
+listed = true
+
+[[runtime.search]]
+task = "listening"
+pipeline_tag = "automatic-speech-recognition"
+library = "audio.cpp"
+contract = "transcribe/1"
+listed = true
+
+[[runtime.search]]
+task = "music"
+pipeline_tag = "text-to-audio"
+library = "audio.cpp"
+contract = "music/1"
+listed = true
+
+[[runtime.search]]
+task = "sfx"
+pipeline_tag = "text-to-audio"
+library = "audio.cpp"
+contract = "sfx/1"
+listed = true
+
+[[runtime.search]]
+task = "convert"
+pipeline_tag = "audio-to-audio"
+library = "audio.cpp"
+contract = "convert_voice/1"
+listed = true
+
+[runtime.match]
+config = []
+name = false
+weights = ["*.gguf"]

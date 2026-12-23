@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "kakapo:ops/edit_speech_1.json",
+  "title": "edit_speech/1",
+  "description": "Change a recording of speech in the same voice: how some of its words are said, or the words themselves. `text` is what the recording says; each edit names a span of it by character offsets (start, end; a place between words has start == end). CONTRACTS.md section 8.",
+  "$defs": {
+    "path": {"type": "string", "minLength": 1, "description": "A file:// URI or an absolute path; the worker accepts both."},
+    "edit": {
+      "type": "object",
+      "required": ["kind", "start", "end"],
+      "properties": {
+        "kind": {"enum": ["emotion", "pitch", "rate", "replace", "insert", "pause", "delete"]},
+        "start": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 0},
+        "desc": {"type": "string", "description": "emotion: how the words should be said, in words (instead of type and level)"},
+        "type": {"type": "string", "description": "emotion: one of the model's emotions"},
+        "level": {"type": "integer", "minimum": 1, "maximum": 3},
+        "semitones": {"type": "integer"},
+        "factor": {"type": "number", "exclusiveMinimum": 0},
+        "text": {"type": "string", "description": "replace and insert: the new words"},
+        "act": {"enum": ["ins", "red"], "description": "pause: add one or shorten the one there"},
+        "say": {"type": "object", "description": "replace and insert: how the new words are said (an emotion, a description, a pitch or a speed)"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["key", "audio", "text", "edits", "out"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "audio": {"$ref": "#/$defs/path"},
+        "text": {"type": "string", "minLength": 1, "description": "the words the recording says, exactly"},
+        "edits": {"type": "array", "items": {"$ref": "#/$defs/edit"}, "description": "May be empty: then the run's options say what to do, the model's instruction written by hand (instructions) or a clean-up of the whole recording (enhance); with neither there is nothing to do and the item fails as invalid."},
+        "seed": {"type": "integer"},
+        "out": {"$ref": "#/$defs/path"}
+      }
+    },
+    "audio": {
+      "type": "object",
+      "required": ["uri", "sample_rate", "channels", "dur"],
+      "properties": {
+        "uri": {"$ref": "#/$defs/path"},
+        "sample_rate": {"type": "integer", "exclusiveMinimum": 0},
+        "channels": {"type": "integer", "minimum": 1},
+        "dur": {"type": "number", "minimum": 0}
+      }
+    },
+    "lowering": {
+      "type": "object",
+      "description": "What happened to each edit: the kinds applied, approximated (and how), dropped; and what the model was actually given (native: for example its instruction, one per pass).",
+      "properties": {
+        "applied": {"type": "array", "items": {"type": "string"}},
+        "approximated": {"type": "object", "additionalProperties": {"type": "string"}},
+        "dropped": {"type": "array", "items": {"type": "string"}},
+        "native": {"type": "object"}
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["cancelled", "out_of_memory", "invalid", "unsupported", "failed"]},
+        "message": {"type": "string"},
+        "data": {"type": "object"}
+      }
+    },
+    "result_ok": {
+      "type": "object",
+      "required": ["ok", "key", "audio"],
+      "properties": {
+        "ok": {"const": true},
+        "key": {"type": "string"},
+        "audio": {"$ref": "#/$defs/audio"},
+        "said": {"type": "string", "description": "the words the new recording says"},
+        "lowering": {"$ref": "#/$defs/lowering"},
+        "flags": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "result_failed": {
+      "type": "object",
+      "required": ["ok", "error"],
+      "properties": {
+        "ok": {"const": false},
+        "key": {"type": ["string", "null"]},
+        "error": {"$ref": "#/$defs/error"}
+      }
+    },
+    "result": {"oneOf": [{"$ref": "#/$defs/result_ok"}, {"$ref": "#/$defs/result_failed"}]}
+  }
+}

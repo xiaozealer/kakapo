@@ -1,0 +1,97 @@
+# UTMOS22 strong learner (the UTokyo SaruLab system for the VoiceMOS Challenge 2022), as tarepan's SpeechMOS v1.2.0
+# re-implements it: the predicted MOS the studio gives the voice bank's clips (`kakapo quality`), added voices'
+# clips (pipeline/addvoice.py), raw turns (pipeline/voices.py --bank_per_voice) and designed takes (casting/design.py),
+# all through speech_models.load_utmos. PyTorch on KAKAPO_DEVICE, else the Apple GPU, else CUDA, else the CPU, in
+# the pipeline's "main" environment of each backend. The worker imports nothing of the studio's.
+#
+# Where its code and weights come from: torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong") fetches the code
+# from GitHub (the v1.2.0 tag of github.com/tarepan/SpeechMOS, as an archive torch.hub unpacks into
+# <hub>/tarepan_SpeechMOS_v1.2.0) and the checkpoint from that repo's v1.0.0 release (utmos22_strong_step7459_v1.pt,
+# 411 MB, into <hub>/checkpoints). The weights entry below names both files by their address and sha256, kept in
+# PyTorch's hub cache (store = "torch_hub": <models>/torch/hub, which the studio makes TORCH_HOME for itself and every
+# worker, config.torch_dir), laid out as torch.hub lays them out. Files torch.hub already put there (the studio's own
+# call did, before this worker) are checked once against these hashes and kept (the code by the hash of its unpacked
+# tree), with no set-up and nothing fetched again; set-up fetches and checks what is missing.
+# The worker finds both in the folder it is given and never fetches them; when they are not there its load fails and
+# the studio says that scoring needs UTMOS22 set up under Models.
+
+# Licence facts were read from the files torch.hub keeps (SpeechMOS's LICENSE and hubconf.py), not from the makers'
+# pages: the code is MIT (Copyright 2023 tarepan); hubconf.py says the checkpoint is converted from the official
+# sarulab-speech/UTMOS22 "UTMOS strong learner" checkpoint, which it names as MIT (Copyright 2022 Saruwatari & Koyama
+# laboratory, The University of Tokyo). Neither the UTMOS22 repo's licence nor the wav2vec 2.0 weights inside the
+# checkpoint were read. Not verified.
+#
+# What it gives: one number per recording, the mean over its frames of the model's per-frame score, times 2, plus 3
+# (UTMOS22Strong.forward): MOS-like, 1 (bad) to 5 (excellent), higher is better. It is not clamped, so a clip can score
+# a little outside that range, as it always could. The recording is read as 16 kHz mono (librosa, as
+# speech_models.Scorer reads it) and heard whole: the model has no longest clip. A part shorter than 400 samples at
+# 16 kHz (25 ms) gives wav2vec 2.0's feature encoder no frame: it fails with reason "too_short" (the model raises).
+# Silence is scored, as the model scores it.
+
+[plugin]
+id = "sarulab.utmos22-strong"
+name = "UTMOS22"
+version = "1.0.0"
+protocol = 1
+homepage = "https://github.com/tarepan/SpeechMOS"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Scores how clean each clip of speech sounds, so the cleanest clips of a voice are used and broken designed takes are dropped."
+zh = "为每段语音的音质打分，用于挑选声音中最干净的片段，并剔除设计失败的试音。"
+good_for = ["ranking the clips of one voice by recording quality", "telling a broken take from a usable one"]
+not_for = ["judging whether speech says its text, or whose voice it is", "comparing with scores of another quality model"]
+
+[licence]
+weights = "MIT"
+url = "https://github.com/sarulab-speech/UTMOS22/blob/master/LICENSE"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+# Its row in the Models sheet: the short id (`kakapo models install <id>`), its group and its place there.
+[catalogue]
+id = "quality"
+task = "listening"
+order = 85
+
+# Every [[variant]] below inherits these keys; a variant that gives one again has its own.
+[variant_defaults]
+env = "main"
+python = "3.13"
+entry = "worker.py"
+memory_gb = 1.5             # not measured: 411 MB of float32 weights and wav2vec 2.0 base's activations for one clip
+[[variant_defaults.weights]]
+name = "main"
+source = "url"
+store = "torch_hub"         # PyTorch's hub cache, where torch.hub keeps and finds these files
+[[variant_defaults.weights.files]]
+path = "tarepan_SpeechMOS_v1.2.0"   # the code at tag v1.2.0, where torch.hub puts "tarepan/SpeechMOS:v1.2.0"
+url = "https://github.com/tarepan/SpeechMOS/zipball/v1.2.0"
+unpack = "zip"              # GitHub's archive of the tag, one top folder: its contents become the path
+# the tree hash of the unpacked code, not of the archive (GitHub may zip it again), computed 2026-12-08 from a copy
+# torch.hub had unpacked: `python -m kakapo.runtime.files --tree-hash <models>/torch/hub/tarepan_SpeechMOS_v1.2.0`
+sha256 = "d49051c2921753eb208e58250729f08e26f7fb422c2e0b648811e89e375ab0fd"
+size_mb = 0.1               # not measured
+[[variant_defaults.weights.files]]
+path = "checkpoints/utmos22_strong_step7459_v1.pt"   # where SpeechMOS's hubconf loads it from (load_state_dict_from_url)
+url = "https://github.com/tarepan/SpeechMOS/releases/download/v1.0.0/utmos22_strong_step7459_v1.pt"
+sha256 = "38aa51ab79e2a4e09a1449758a4b37e9cbb2e8235a49662a732d33a9ba1e9bff"   # of the real file, 411179119 bytes
+size_mb = 411
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+
+[[variant]]
+name = "cuda"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+
+[[op]]
+contract = "score_quality/1"
+batch = 1
+measure = "utmos22-strong"  # UTMOS22 strong learner's predicted MOS: the studio's limits (a broken take below 1.2) are this measure's
+scale = {lowest = 1, highest = 5, better = "higher"}
+sample_rate = 16000         # what it hears; any WAV is read as 16 kHz mono

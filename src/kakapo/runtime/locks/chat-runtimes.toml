@@ -1,0 +1,8 @@
+# Reviewed text-only checkpoint layouts supported by isolated workers.
+# Never import a module named by a Hub repository. A family can span repositories.
+[[mlx-vlm]]
+model_type = "minicpm5_moe"
+example = "openbmb/MiniCPM5-15B-A2.5B-MLX (4-bit)"
+requires = {use_gated_attention=true, tie_word_embeddings=false, hidden_act="silu", quantization={bits=4, group_size=128, mode="affine"}}
+positive = ["hidden_size", "intermediate_size", "moe_intermediate_size", "vocab_size", "num_hidden_layers", "num_attention_heads", "num_key_value_heads", "head_dim", "n_routed_experts", "n_shared_experts", "num_experts_per_tok"]
+nonnegative = ["first_k_dense_replace"]

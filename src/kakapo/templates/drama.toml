@@ -1,0 +1,49 @@
+# A short scene for several voices: a narrator, characters, and directions in brackets for the sounds under it.
+id = "drama"
+order = 20
+icon = "people"
+start = "script"
+title = {en = "Audio Drama", zh = "广播剧"}
+about = {en = "A scene for a narrator and a cast. Each character gets a voice of their own, and every cue in brackets is set up as a sound effect under the line it comes before.", zh = "一场有旁白和几个角色的戏。每个角色有自己的声音；方括号里的每条提示都已经安排成一个音效，放在它后面那一句的下面。"}
+next = {en = "Press Generate All: Ada and Tom get fitting voices, the lines are made, and the rain, the knocks and the door follow as one plan.", zh = "按“全部生成”：阿兰和小汤会自动配上合适的声音，台词生成之后，雨声、敲门声和关门声会作为一份计划给你。"}
+script.en = """
+[Rain on a tin roof. A clock ticks.]
+Narrator: The lighthouse keeper had not had a visitor in eleven years. So when the knock came, a little after midnight, she did not move at first.
+[Three slow knocks.]
+Ada: Who's there? This isn't a hotel.
+Tom: Please. My boat is on the rocks below. I saw your light.
+Narrator: She opened the door a hand's width. The man on the step was soaked through, and younger than his voice.
+Ada: You saw my light. Everyone sees my light. That's the point of it.
+Tom: Then you'll understand why I came to it.
+Narrator: She looked at him for a long moment. Then she stepped back, and the wind came in with him.
+Ada: Boots off. Sit by the stove. And don't touch the lamp.
+[The door shuts. The rain is quieter.]
+"""
+script.zh = """
+[雨打在铁皮屋顶上，钟在滴答作响。]
+旁白：灯塔看守人已经十一年没有客人了。所以午夜刚过，敲门声响起的时候，她一开始没有动。
+[三下缓慢的敲门声。]
+阿兰：谁？这里不是旅馆。
+小汤：求求你。我的船撞在下面的礁石上了。我看见了你的灯。
+旁白：她把门开了一掌宽。台阶上的男人浑身湿透，比他的声音听起来年轻。
+阿兰：你看见了我的灯。谁都看得见我的灯，它就是干这个的。
+小汤：那你就明白我为什么朝它来了。
+旁白：她看了他很久。然后退后一步，风跟着他一起进了屋。
+阿兰：把靴子脱了，坐到炉子边去。别碰那盏灯。
+[门关上了，雨声小了下去。]
+"""
+
+[[cast]]
+name = {en = "Ada", zh = "阿兰"}
+gender = "female"
+age = "middle-aged"
+
+[[cast]]
+name = {en = "Tom", zh = "小汤"}
+gender = "male"
+age = "young"
+
+[[make]]
+task = "add-effect"
+at = "cues"
+dur_s = 5

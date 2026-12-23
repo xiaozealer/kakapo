@@ -1,0 +1,41 @@
+[plugin]
+id = "kakapo.demucs-mlx"
+name = "Demucs MLX"
+version = "1.6.1"
+protocol = 1
+homepage = "https://github.com/ssmall256/demucs-mlx"
+code_licence = "MIT"
+
+[about]
+en = "Separates recordings into instruments and vocals on Apple silicon."
+zh = "在 Apple 芯片上将录音分离为乐器和人声音轨。"
+
+[licence]
+weights = "none: each model has its own licence"
+url = "https://github.com/ssmall256/demucs-mlx"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "mlx"
+backend = "mlx"
+platforms = ["darwin-arm64"]
+python = "3.13"
+lock = "locks/metal.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[runtime]
+families = "families.toml"
+
+[[runtime.search]]
+task = "cleaning"
+pipeline_tag = "audio-to-audio"
+contract = "separate/1"
+listed = true
+
+[runtime.match]
+config = []
+name = false
+weights = ["*.safetensors"]
