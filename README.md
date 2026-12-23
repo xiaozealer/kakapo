@@ -31,6 +31,8 @@ Kakapo split the EPUB into lines for four voices. After directing the cast, we a
 
 [![AI Kakapo shows the timing of five effects and a follow-up request for a cello score beside the chapter script and multitrack timeline.](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
 
+The five effects shown here used a separate Sony Woosh plugin marked for noncommercial use. Kakapo does not include that plugin.
+
 <details>
 <summary>Read the chat up close · Five timed effects and a 32-second score</summary>
 
@@ -43,6 +45,8 @@ Kakapo split the EPUB into lines for four voices. After directing the cast, we a
 Choose your installer in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases). On Apple silicon, download just the editor at first launch or include the AI tools. You can add them later from **Kakapo → Download AI Tools…**. Choose individual models in the studio.
 
 The Linux x86-64 and Windows x64 (WSL2) installers are experimental. They require NVIDIA hardware and download about 6 GB of dependencies on first install. [Requirements](docs/USAGE.md#requirements)
+
+The Mac preview has not been notarized and the Windows installer is unsigned. Check the SHA-256 files on the release page before installing.
 
 **Run from source**
 

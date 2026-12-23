@@ -16,6 +16,8 @@ The source preview was tested on Apple silicon. Fresh Linux and WSL2 installs st
 
 ## Setup
 
+**Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, use the source instructions below. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+
 **Mac preview builds** · On Apple silicon, open the DMG and drag Kakapo to Applications. At first launch, choose **Download Editor** (about 80 MB) or **Editor + AI Tools**. To add AI tools later, choose **Kakapo → Download AI Tools…**, then reopen the app. Use **Models** to download the models you want. Once installed, the editor starts offline. To try a project, download [Last Train Home](media/last-train.vsproj) separately. The app stores your workspace in `~/.local/share/kakapo` by default.
 
 <details>
@@ -44,7 +46,7 @@ Both installers use `~/.local/share/kakapo` inside Linux. Projects and models li
 <details>
 <summary>Build both setup programs locally</summary>
 
-With Git, Bash and Go installed, run `bash scripts/make_installers.sh`. It packages the tracked application from the current Git commit and cross-compiles the installers using the Go standard library. Find both files and a shared SHA-256 list in `dist/`. Pass `--verify` to either executable to check its embedded archive without installing anything.
+With Git, Bash and Go 1.27.5 installed, run `bash scripts/make_installers.sh`. It packages the tracked application from the current Git commit and cross-compiles the installers using the Go standard library. Find both files and a shared SHA-256 list in `dist/`. Pass `--verify` to either executable to check its embedded archive without installing anything.
 
 </details>
 

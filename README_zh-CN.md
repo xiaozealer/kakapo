@@ -31,6 +31,8 @@ Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI 
 
 [![AI Kakapo 对话展示五个音效的时间点和追加大提琴配乐的要求，旁边是剧本和多轨时间线。](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
 
+截图中的五个音效由单独安装的 Sony Woosh 插件生成。该插件仅限非商业用途，未随 Kakapo 一起提供。
+
 <details>
 <summary>放大查看对话 · 五处定时音效和 32 秒配乐</summary>
 
@@ -43,6 +45,8 @@ Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI 
 在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 选择适合你设备的安装包。Mac（Apple 芯片）首次启动时可仅下载编辑器，之后再通过 **Kakapo → 下载 AI 工具…** 添加 AI 功能。模型在工作室内按需下载。
 
 Linux x86-64 和 Windows x64（需 WSL2）安装包仍处于实验阶段，需要 NVIDIA 显卡。首次安装会下载约 6 GB 的依赖。[环境要求](docs/USAGE.md#requirements)
+
+预览版尚未通过 Apple 公证，Windows 安装包未签名。安装前请对照发布页提供的 SHA-256 校验文件核对下载内容。
 
 **从源码运行**
 

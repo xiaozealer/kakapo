@@ -2,6 +2,10 @@
 # Local Apple silicon preview. This produces an ad hoc signature, not a notarized release.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+git diff --quiet HEAD -- scripts requirements src sdk pyproject.toml LICENSE NOTICE docs/LICENSING-SCOPE.md || {
+  echo "Commit packaging inputs before building a release." >&2
+  exit 1
+}
 [ "$(uname -sm)" = "Darwin arm64" ] || { echo "Build on an Apple silicon Mac." >&2; exit 1; }
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 TAG="${1:-v$VERSION-preview}"
@@ -27,7 +31,8 @@ KAKAPO_APPLET='' bash scripts/make_app.sh "$PWD" "$APP"
 test -x "$APP/Contents/MacOS/Kakapo"
 mkdir -p "$STUDIO/scripts"
 cp scripts/launch.sh scripts/mac/setup_runtime.sh "$STUDIO/scripts/"
-cp "$TMP/source/README.md" "$TMP/wheels"/kakapo-*.whl requirements/macos-{app,editor}-py313.txt "$STUDIO/"
+bash scripts/installer_docs.sh "$STUDIO"
+cp "$TMP/wheels"/kakapo-*.whl requirements/macos-{app,editor}-py313.txt "$STUDIO/"
 # Reuse completed downloads across launches, but isolate incompatible versions.
 key=$(cd "$STUDIO" && shasum -a 256 *.whl *.txt scripts/setup_runtime.sh | shasum -a 256 | cut -c1-20)
 PLIST="$APP/Contents/Info.plist"

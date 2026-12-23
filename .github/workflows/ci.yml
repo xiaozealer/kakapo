@@ -100,7 +100,7 @@ jobs:
         run: python -m pytest -q tests/test_desktop.py
 
   mac-install:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
@@ -122,6 +122,8 @@ jobs:
           python -m pip install uv==0.13.10
           /bin/bash scripts/install.sh  # the Mac's own Bash 3.2, whatever else the runner has
           uv pip check --python .venv/bin/python
+      - name: Build and verify the native Mac disk image
+        run: bash scripts/make_dmg.sh
       - name: Start the editor and check the packaged UI
         run: |
           unset KAKAPO_MODELS

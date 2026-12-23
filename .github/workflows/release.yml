@@ -15,7 +15,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main' && github.ref_protected
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     environment: release
     permissions:
@@ -53,8 +53,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -I .github/scripts/release_guard.py
+          preview=()
+          if [[ "$TAG" == *-* ]]; then preview=(--prerelease); fi
           gh release create "$TAG" "dist/Install-Kakapo-$TAG.zip" \
             "dist/Kakapo-$TAG-macOS-arm64.dmg" "dist/Kakapo-$TAG-macOS-arm64.dmg.sha256" \
             "dist/Kakapo-$TAG-Linux-x86_64-Setup" "dist/Kakapo-$TAG-Windows-x64-WSL2-Setup.exe" \
             "dist/Kakapo-$TAG-Setup.sha256" \
-            --draft --verify-tag --title "Kakapo $TAG" --generate-notes
+            --draft "${preview[@]}" --verify-tag --title "Kakapo $TAG" --generate-notes
