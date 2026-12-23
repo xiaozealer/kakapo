@@ -3,7 +3,7 @@
 <p align="center"><strong>Design voices, direct a cast and score a scene. Ask AI Kakapo to edit the mix in your own words.</strong></p>
 
 <p align="center">
-<a href="https://github.com/xiaozealer/kakapo/releases"><img width="32%" src="docs/media/readme/download.svg" alt="Download · Desktop preview"></a> <a href="docs/PROJECTS.md"><img width="32%" src="docs/media/readme/walkthrough.svg" alt="Studio tour · 3 projects"></a> <a href="#try-the-scene"><img width="32%" src="docs/media/readme/try-mix.svg" alt="Try a mix · 16 seconds"></a>
+<a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4"><img width="32%" src="docs/media/readme/trailer.svg" alt="Trailer · 1:28"></a> <a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4"><img width="32%" src="docs/media/readme/tour.svg" alt="Full studio tour · 10:17"></a> <a href="#audio-gallery"><img width="32%" src="docs/media/readme/gallery.svg" alt="Audio gallery · 6 examples"></a>
 </p>
 
 <table>
@@ -17,11 +17,13 @@
 </tr>
 </table>
 
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="#what-you-can-do">Examples</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>Download Kakapo</strong></a> · <a href="#quick-start">Quick start</a> · <a href="#audio-gallery">Audio gallery</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
 
 ## The Lighthouse · From EPUB to audio drama
 
-In Chapter 2, *Three Knocks*, Mother speaks through the radio. At 32 seconds, the score falls silent. Three knocks fill the gap.
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/three-knocks.wav"><img width="100%" src="docs/media/readme/three-knocks.svg" alt="Play Chapter 2 · Three Knocks · Full stereo mix · 0:56"><br><strong>Play Chapter 2 · Three Knocks · Full stereo mix · 0:56</strong></a></p>
+
+At **0:16**, Mother speaks through the radio. At **0:32**, the music cuts out. Three knocks. At **0:50**, listen to where her voice comes from.
 
 ### AI Kakapo
 
@@ -39,6 +41,36 @@ The five effects shown here used a separate Sony Woosh plugin marked for noncomm
 <a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="Request and preview five sound effects"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="Applied effects and follow-up score request"></a>
 
 </details>
+
+## Audio gallery
+
+**[Download the interactive gallery · 6 examples · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip)** · [Trailer · 1:28](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4) · [Full studio tour · 10:17](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4)
+
+### Voice direction
+
+Elias says “Turn that thing off!” Then Mara says “But you’re dead.” Listen for how their delivery changes.
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-before.wav"><img width="100%" src="docs/media/readme/director-before.svg" alt="Before · Original takes"><br><strong>Before · Original takes</strong></a></td>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-after.wav"><img width="100%" src="docs/media/readme/director-after.svg" alt="After · Shout and whisper"><br><strong>After · Shout and whisper</strong></a></td>
+</tr>
+</table>
+
+### Singing voice conversion
+
+Hear the original singer, then Zealer one octave lower over the same backing track.
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-before.wav"><img width="100%" src="docs/media/readme/singer-before.svg" alt="Before · Original singer"><br><strong>Before · Original singer</strong></a></td>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-after.wav"><img width="100%" src="docs/media/readme/singer-after.svg" alt="After · Zealer"><br><strong>After · Zealer</strong></a></td>
+</tr>
+</table>
+
+[▶ Field Notes · Podcast](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/field-notes.mp3) · [▶ After Hours · Original song](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/song.mp3) · [▶ Nightfall · Plugin effects](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/nightfall.mp3)
+
+Unzip the gallery and open `index.html` in your browser to play all eight clips and jump to the related scenes in the tour. [Trailer captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [Tour captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
 
 ## Quick start
 

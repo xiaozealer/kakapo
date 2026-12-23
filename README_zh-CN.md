@@ -3,7 +3,7 @@
 <p align="center"><strong>设计声音、指导表演、为场景配乐。用自然语言告诉 AI Kakapo 你想怎么混音。</strong></p>
 
 <p align="center">
-<a href="https://github.com/xiaozealer/kakapo/releases"><img width="32%" src="docs/media/readme/download-zh.svg" alt="下载安装 · 桌面预览版"></a> <a href="docs/PROJECTS_zh-CN.md"><img width="32%" src="docs/media/readme/walkthrough-zh.svg" alt="工作室导览 · 3 个项目"></a> <a href="#试着混一段"><img width="32%" src="docs/media/readme/try-mix-zh.svg" alt="试试混音 · 16 秒示例"></a>
+<a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4"><img width="32%" src="docs/media/readme/trailer-zh.svg" alt="预告片 · 1:28"></a> <a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4"><img width="32%" src="docs/media/readme/tour-zh.svg" alt="完整演示 · 10:17"></a> <a href="#音频试听"><img width="32%" src="docs/media/readme/gallery-zh.svg" alt="音频试听 · 6 个示例"></a>
 </p>
 
 <table>
@@ -17,11 +17,13 @@
 </tr>
 </table>
 
-<p align="center"><a href="#快速开始">快速开始</a> · <a href="#你想做什么">使用示例</a> · <a href="docs/USAGE.md">使用指南</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>下载安装包</strong></a> · <a href="#快速开始">快速开始</a> · <a href="#音频试听">音频试听</a> · <a href="docs/USAGE.md">使用指南</a> · <a href="README.md">English</a></p>
 
 ## 《灯塔》· 从 EPUB 到广播剧
 
-在第二章《三声敲门声》中，母亲的声音从收音机里传来。让配乐在第 32 秒停下，只留下三声敲门声。
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/three-knocks.wav"><img width="100%" src="docs/media/readme/three-knocks.svg" alt="播放第二章 · 三声敲门声 · 完整立体声混音 · 0:56"><br><strong>播放第二章 · 三声敲门声 · 完整立体声混音 · 0:56</strong></a></p>
+
+**0:16**，收音机里传来母亲的声音。**0:32**，音乐停了，响起三声敲门声。到 **0:50**，听听她的声音从哪里传来。
 
 ### AI Kakapo
 
@@ -39,6 +41,36 @@ Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI 
 <a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="请求并预览五处音效"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="已应用的音效与配乐要求"></a>
 
 </details>
+
+## 音频试听
+
+**[下载互动试听室 · 6 个示例 · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip)** · [预告片 · 1:28](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4) · [完整工作室演示 · 10:17](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4)
+
+### 指导表演
+
+伊莱亚斯先说“把那东西关掉！”，玛拉接着说“可你已经死了。”听听两人的语气有什么变化。
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-before.wav"><img width="100%" src="docs/media/readme/director-before.svg" alt="处理前 · 原始台词"><br><strong>处理前 · 原始台词</strong></a></td>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-after.wav"><img width="100%" src="docs/media/readme/director-after.svg" alt="处理后 · 喊声与耳语"><br><strong>处理后 · 喊声与耳语</strong></a></td>
+</tr>
+</table>
+
+### 歌声转换
+
+先听原唱，再听 Zealer 在同一段伴奏下降低一个八度演唱。
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-before.wav"><img width="100%" src="docs/media/readme/singer-before.svg" alt="转换前 · 原唱"><br><strong>转换前 · 原唱</strong></a></td>
+<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-after.wav"><img width="100%" src="docs/media/readme/singer-after.svg" alt="转换后 · Zealer"><br><strong>转换后 · Zealer</strong></a></td>
+</tr>
+</table>
+
+[▶ Field Notes · 播客](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/field-notes.mp3) · [▶ After Hours · 原创歌曲](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/song.mp3) · [▶ Nightfall · 插件音效](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/nightfall.mp3)
+
+解压后用浏览器打开 `index.html`，即可播放八段音频，跳转到演示视频中的对应片段。 [预告片字幕](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [完整演示字幕](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
 
 ## 快速开始
 
