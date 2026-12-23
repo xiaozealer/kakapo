@@ -180,11 +180,15 @@ class StopTest(Case):
         t = threading.Thread(target=run)
         t0 = time.time()
         t.start()
+        # Loading also reports positive progress. Only an edit pass has an item index.
         for _ in range(200):
-            if ed.progress and ed.progress["frac"] > 0:
+            progress = ed.progress
+            if progress and progress.get("item") == 0 and progress["frac"] > 0:
                 break
             time.sleep(0.02)
-        self.assertEqual(ed.progress["job"], "j1")
+        else:
+            self.fail("The worker never reported progress on the first edit")
+        self.assertEqual(progress["job"], "j1")
         self.assertTrue(ed.cancel())
         t.join(10)
         self.assertIn("e", out)
