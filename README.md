@@ -130,15 +130,13 @@ https://github.com/user-attachments/assets/01e5f274-09d3-4851-b46a-ea87a7dca1cb
 
 </details>
 
-**Downloads** &nbsp; [Offline gallery · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip) · [Full tour · 1080p](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4) · [Trailer captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [Tour captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
-
 ## Quick start
 
 Choose your installer in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases). On Apple silicon, download just the editor at first launch or include the AI tools. You can add them later from **Kakapo → Download AI Tools…**. Choose individual models in the studio.
 
 The Linux x86-64 and Windows x64 (WSL2) installers are experimental. They require NVIDIA hardware and download about 6 GB of dependencies on first install. [Requirements](docs/USAGE.md#requirements)
 
-The Mac preview has not been notarized and the Windows installer is unsigned. Check the SHA-256 files on the release page before installing.
+The Mac preview has not been notarized and the Windows installer is unsigned. Before installing, compare your download’s SHA-256 checksum with the digest shown next to the installer on GitHub.
 
 **Run from source**
 

@@ -130,15 +130,13 @@ https://github.com/user-attachments/assets/01e5f274-09d3-4851-b46a-ea87a7dca1cb
 
 </details>
 
-**下载** &nbsp; [离线试听室 · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip) · [完整演示 · 1080p](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4) · [预告片字幕](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [完整演示字幕](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
-
 ## 快速开始
 
 在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 选择适合你设备的安装包。Mac（Apple 芯片）首次启动时可仅下载编辑器，之后再通过 **Kakapo → 下载 AI 工具…** 添加 AI 功能。模型在工作室内按需下载。
 
 Linux x86-64 和 Windows x64（需 WSL2）安装包仍处于实验阶段，需要 NVIDIA 显卡。首次安装会下载约 6 GB 的依赖。[环境要求](docs/USAGE.md#requirements)
 
-预览版尚未通过 Apple 公证，Windows 安装包未签名。安装前请对照发布页提供的 SHA-256 校验文件核对下载内容。
+预览版尚未通过 Apple 公证，Windows 安装包未签名。安装前，请核对下载文件的 SHA-256 校验值是否与 GitHub 发布页上安装包旁的值一致。
 
 **从源码运行**
 
