@@ -3,7 +3,7 @@
 <p align="center"><strong>Design voices, direct a cast and score a scene. Ask AI Kakapo to edit the mix in your own words.</strong></p>
 
 <p align="center">
-<a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4"><img width="32%" src="docs/media/readme/trailer.svg" alt="Trailer · 1:28"></a> <a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4"><img width="32%" src="docs/media/readme/tour.svg" alt="Full studio tour · 10:17"></a> <a href="#audio-gallery"><img width="32%" src="docs/media/readme/gallery.svg" alt="Audio gallery · 6 examples"></a>
+<a href="#trailer"><img width="32%" src="docs/media/readme/trailer.svg" alt="Trailer · 1:28"></a> <a href="#studio-tour"><img width="32%" src="docs/media/readme/tour.svg" alt="Full studio tour · 10:17"></a> <a href="#audio-gallery"><img width="32%" src="docs/media/readme/gallery.svg" alt="Audio gallery · 6 examples"></a>
 </p>
 
 <table>
@@ -19,9 +19,17 @@
 
 <p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>Download Kakapo</strong></a> · <a href="#quick-start">Quick start</a> · <a href="#audio-gallery">Audio gallery</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
 
+## Trailer
+
+Turn on sound in each player. GitHub starts videos muted.
+
+https://github.com/user-attachments/assets/f37fc869-33f9-4001-882c-d0805d5d6d2b
+
 ## The Lighthouse · From EPUB to audio drama
 
-<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/three-knocks.wav"><img width="100%" src="docs/media/readme/three-knocks.svg" alt="Play Chapter 2 · Three Knocks · Full stereo mix · 0:56"><br><strong>Play Chapter 2 · Three Knocks · Full stereo mix · 0:56</strong></a></p>
+**Three Knocks** · Chapter 2 · Full stereo mix · 0:56
+
+https://github.com/user-attachments/assets/28642ef9-dfe9-47ec-ae7c-d142fe73bb11
 
 At **0:16**, Mother speaks through the radio. At **0:32**, the music cuts out. Three knocks. At **0:50**, listen to where her voice comes from.
 
@@ -42,35 +50,87 @@ The five effects shown here used a separate Sony Woosh plugin marked for noncomm
 
 </details>
 
+## Studio tour
+
+Watch the full 10:17 tour in three parts. Expand a chapter and turn on sound.
+
+<details>
+<summary><strong>1 · Edit and score a podcast with AI Kakapo · 3:24</strong></summary>
+
+https://github.com/user-attachments/assets/69f4e879-5b94-4da0-bb86-fd9529816d28
+
+</details>
+
+<details>
+<summary><strong>2 · Cast an EPUB, direct the voices and mix Three Knocks · 3:54</strong></summary>
+
+https://github.com/user-attachments/assets/7e1a71e7-b1f2-45dc-9bcd-366c53ea7886
+
+</details>
+
+<details>
+<summary><strong>3 · Generate a song, change the singer and explore plugins and models · 2:59</strong></summary>
+
+https://github.com/user-attachments/assets/c79525f4-3f06-43fa-9194-6a06c23ea8ad
+
+</details>
+
 ## Audio gallery
 
-**[Download the interactive gallery · 6 examples · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip)** · [Trailer · 1:28](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.mp4) · [Full studio tour · 10:17](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4)
+Open a sample and unmute the player. For the full audio drama, [listen to Three Knocks](#the-lighthouse--from-epub-to-audio-drama).
 
-### Voice direction
+<details>
+<summary><strong>Voice direction · Original vs. directed</strong></summary>
 
 Elias says “Turn that thing off!” Then Mara says “But you’re dead.” Listen for how their delivery changes.
 
-<table>
-<tr>
-<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-before.wav"><img width="100%" src="docs/media/readme/director-before.svg" alt="Before · Original takes"><br><strong>Before · Original takes</strong></a></td>
-<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/director-after.wav"><img width="100%" src="docs/media/readme/director-after.svg" alt="After · Shout and whisper"><br><strong>After · Shout and whisper</strong></a></td>
-</tr>
-</table>
+**Before · Original takes**
 
-### Singing voice conversion
+https://github.com/user-attachments/assets/5fdf92cb-acec-4236-baf6-f86870fdd1db
+
+**After · Shout and whisper**
+
+https://github.com/user-attachments/assets/6e2af2b3-1396-47b0-b3f0-ab6590cae50d
+
+</details>
+
+<details>
+<summary><strong>Singing voice conversion · Original vs. Zealer</strong></summary>
 
 Hear the original singer, then Zealer one octave lower over the same backing track.
 
-<table>
-<tr>
-<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-before.wav"><img width="100%" src="docs/media/readme/singer-before.svg" alt="Before · Original singer"><br><strong>Before · Original singer</strong></a></td>
-<td width="50%" align="center"><a href="https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/singer-after.wav"><img width="100%" src="docs/media/readme/singer-after.svg" alt="After · Zealer"><br><strong>After · Zealer</strong></a></td>
-</tr>
-</table>
+**Before · Original singer**
 
-[▶ Field Notes · Podcast](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/field-notes.mp3) · [▶ After Hours · Original song](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/song.mp3) · [▶ Nightfall · Plugin effects](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/nightfall.mp3)
+https://github.com/user-attachments/assets/a4009005-a81e-462f-8fa1-7f68691b1c25
 
-Unzip the gallery and open `index.html` in your browser to play all eight clips and jump to the related scenes in the tour. [Trailer captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [Tour captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
+**After · Zealer**
+
+https://github.com/user-attachments/assets/840e54a1-a50a-4084-b3b8-2cae4f759f63
+
+</details>
+
+<details>
+<summary><strong>Field Notes · Podcast · 0:32</strong></summary>
+
+https://github.com/user-attachments/assets/b8ba3868-80d7-470a-babd-2b00841f2a0c
+
+</details>
+
+<details>
+<summary><strong>After Hours · Original song · 0:19</strong></summary>
+
+https://github.com/user-attachments/assets/af6cff22-c0a8-4b3c-ae8d-e27de92f0468
+
+</details>
+
+<details>
+<summary><strong>Nightfall · Plugin effects · 0:13</strong></summary>
+
+https://github.com/user-attachments/assets/01e5f274-09d3-4851-b46a-ea87a7dca1cb
+
+</details>
+
+**Downloads** &nbsp; [Offline gallery · 79 MB ZIP](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Gallery.zip) · [Full tour · 1080p](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.mp4) · [Trailer captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Trailer.srt) · [Tour captions](https://github.com/xiaozealer/kakapo/releases/download/v0.4.0-preview/Kakapo-Tour.srt)
 
 ## Quick start
 
