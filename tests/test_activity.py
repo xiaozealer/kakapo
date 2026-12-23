@@ -107,6 +107,7 @@ def test_streamed_text_is_coalesced(monkeypatch):
 def test_progress_is_throttled_but_the_last_value_is_kept(monkeypatch):
     run = activity.Run("r-throttle")
     monkeypatch.setattr(activity, "PROGRESS_S", 3600)
+    monkeypatch.setattr(activity.time, "monotonic", lambda: 0.0)  # a freshly booted runner
     with activity.running(run), activity.step("job", "render") as s:
         for i in range(50):
             s.progress(done=i, total=100)

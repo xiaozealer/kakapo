@@ -339,7 +339,8 @@ def kit():
         def start(self):
             cwd = self.tmp / "cwd"
             cwd.mkdir(exist_ok=True)
-            return WorkerProcess([sys.executable, str(self.entry)], str(cwd), environment())
+            env = environment(k.identity_env(self.manifest, self.variant))
+            return WorkerProcess([sys.executable, str(self.entry)], str(cwd), env)
 
     return k, StandInKit
 

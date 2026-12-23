@@ -15,13 +15,15 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/main' && github.ref_protected
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     environment: release
     permissions:
       actions: read
       contents: write
     env:
+      # Build against the macOS 26 SDK, including on macOS 15 hosts.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

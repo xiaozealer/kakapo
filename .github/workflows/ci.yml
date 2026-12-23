@@ -100,12 +100,14 @@ jobs:
         run: python -m pytest -q tests/test_desktop.py
 
   mac-install:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 30
     defaults:
       run:
         shell: bash
     env:
+      # Build against the macOS 26 SDK, including on macOS 15 hosts.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       KAKAPO_MODELS: none
       KAKAPO_APP: none
       KAKAPO_NO_BROWSER: '1'
