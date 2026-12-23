@@ -1,5 +1,4 @@
 """Offline Linux setup smoke test. Only the package manager and GPU probe are simulated."""
-import os
 import subprocess
 import sys
 from pathlib import Path

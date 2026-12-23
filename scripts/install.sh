@@ -1,10 +1,10 @@
 #!/bin/bash
-# Install kakapo in one step, on a Mac with Apple silicon or on Linux with an NVIDIA GPU:
+# Install Kakapo in one step, on a Mac with Apple silicon or on Linux with an NVIDIA GPU:
 #
 #   KAKAPO_APP=none bash scripts/install.sh
 #
 # Run from the checkout. A packaged installer supplies its source repository at build time.
-# It installs uv (the Python package manager, from astral.sh) when missing, puts kakapo in ~/Kakapo, sets up
+# It installs uv (the Python package manager, from astral.sh) when missing, puts Kakapo in ~/Kakapo, sets up
 # the studio's Python environment and offers to download the default speech model. On a Mac it also adds Kakapo to
 # Applications (/Applications when it can write there, else ~/Applications). On Linux the models are the makers' own PyTorch builds for NVIDIA GPUs (docs/MODELS.md).
 # Not supported: Intel Macs, Linux on ARM, Windows (use WSL2 with the NVIDIA driver for WSL, then this script inside it).
@@ -37,7 +37,7 @@ if [ "$OS" = Darwin ] && [ "$ARCH" = arm64 ]; then
 elif [ "$OS" = Linux ] && [ "$ARCH" = x86_64 ]; then
   KIND=linux
 else
-  echo "kakapo runs on a Mac with Apple silicon (M1 or later) or on 64-bit Intel/AMD Linux with an NVIDIA GPU."
+  echo "Kakapo runs on a Mac with Apple silicon (M1 or later) or on 64-bit Intel/AMD Linux with an NVIDIA GPU."
   echo "This is $OS on $ARCH. On Windows, install WSL2 and the NVIDIA driver for WSL, then run this script inside WSL."
   exit 1
 fi
@@ -52,7 +52,7 @@ if [ "$KIND" = linux ]; then
       echo "Update the driver (https://www.nvidia.com/Download/index.aspx), or the models will fall back to the CPU."
     fi
   else
-    echo "No NVIDIA GPU was found (nvidia-smi is missing or lists none). kakapo would run its models on the CPU,"
+    echo "No NVIDIA GPU was found (nvidia-smi is missing or lists none). Kakapo would run its models on the CPU,"
     echo "which takes minutes per line. Install the NVIDIA driver first if this machine has an NVIDIA GPU."
     ask "Install anyway?" || exit 1
   fi
@@ -83,7 +83,7 @@ if [ -n "$HERE" ] && grep -qs '^name = "kakapo"' "$HERE/pyproject.toml"; then
   DIR="$HERE"
 else
   if [ -z "$REPO" ]; then echo "Run bash scripts/install.sh from the source checkout." >&2; exit 1; fi
-  step "Downloading kakapo ($REF) into $DIR"
+  step "Downloading Kakapo ($REF) into $DIR"
   mkdir -p "$DIR"
   curl -fsSL "https://github.com/$REPO/archive/$REF.tar.gz" | tar -xz -C "$DIR" --strip-components 1
 fi

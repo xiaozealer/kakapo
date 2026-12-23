@@ -30,7 +30,15 @@ uv python install 3.13
 bash scripts/make_dmg.sh
 ```
 
-The disk image and SHA-256 file appear in `dist/`. This preview uses ad hoc signing. Before distributing it publicly, review the runtime licences, sign with Developer ID, notarize the app and disk image, then verify the final download on a clean Mac. The manual release workflow creates a private draft for review.
+The disk image and SHA-256 file appear in `dist/`. Without further settings the image is signed ad hoc.
+
+To build one that opens without a Gatekeeper warning, install a **Developer ID Application** certificate and save notary credentials once with `xcrun notarytool store-credentials kakapo`. Then build with both settings:
+
+```bash
+KAKAPO_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" KAKAPO_NOTARY_PROFILE=kakapo bash scripts/make_dmg.sh
+```
+
+Before distributing it publicly, review the runtime licences and verify the final download on a clean Mac. The manual release workflow creates a private draft for review.
 
 </details>
 

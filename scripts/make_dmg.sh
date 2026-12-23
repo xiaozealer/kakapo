@@ -1,5 +1,8 @@
 #!/bin/bash
-# Local Apple silicon preview. This produces an ad hoc signature, not a notarized release.
+# The Apple silicon app in a disk image. Signed ad hoc, unless these are set:
+#   KAKAPO_SIGN_IDENTITY   a "Developer ID Application: ..." certificate in the keychain
+#   KAKAPO_NOTARY_PROFILE  credentials saved with `xcrun notarytool store-credentials <profile>`; Apple then checks the
+#                          image and its ticket is stapled on, so it opens without a Gatekeeper warning
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git diff --quiet HEAD -- scripts requirements src sdk pyproject.toml LICENSE NOTICE docs/LICENSING-SCOPE.md || {
@@ -11,6 +14,11 @@ VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)
 TAG="${1:-v$VERSION-preview}"
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9][A-Za-z0-9.-]*)?$ ]] && [ "${TAG%%-*}" = "v$VERSION" ] ||
   { echo "Tag must match v$VERSION, optionally with a prerelease suffix." >&2; exit 1; }
+IDENTITY="${KAKAPO_SIGN_IDENTITY:--}"
+PROFILE="${KAKAPO_NOTARY_PROFILE:-}"
+if [ -n "$PROFILE" ] && [[ "$IDENTITY" != "Developer ID Application:"* ]]; then
+  echo "Notarization needs KAKAPO_SIGN_IDENTITY to name a Developer ID Application certificate." >&2; exit 1
+fi
 BASE="Kakapo-$TAG-macOS-arm64"
 OUT="${KAKAPO_DIST:-$PWD/dist}"
 mkdir -p "$OUT"
@@ -45,11 +53,18 @@ if find "$APP" \( -name site-packages -o -name '*.safetensors' -o -name '*.gguf'
   exit 1
 fi
 ln -s /Applications "$TMP/image/Applications"
-codesign --force --sign - "$APP"
+if [ "$IDENTITY" = - ]; then codesign --force --sign - "$APP"
+else codesign --force --options runtime --timestamp --entitlements scripts/mac/Kakapo.entitlements --sign "$IDENTITY" "$APP"; fi
 codesign --verify --deep --strict "$APP"
 "$APP/Contents/MacOS/Kakapo" --self-test
 hdiutil create -quiet -volname Kakapo -fs HFS+ -format UDZO -srcfolder "$TMP/image" "$TMP/$BASE.dmg"
 hdiutil verify -quiet "$TMP/$BASE.dmg"
+if [ "$IDENTITY" != - ]; then codesign --timestamp --sign "$IDENTITY" "$TMP/$BASE.dmg"; fi
+if [ -n "$PROFILE" ]; then
+  xcrun notarytool submit "$TMP/$BASE.dmg" --keychain-profile "$PROFILE" --wait
+  xcrun stapler staple "$TMP/$BASE.dmg"  # fails when Apple did not accept the image
+  spctl --assess --type open --context context:primary-signature --verbose "$TMP/$BASE.dmg"
+fi
 mv "$TMP/$BASE.dmg" "$OUT/"
 (cd "$OUT" && shasum -a 256 "$BASE.dmg" > "$BASE.dmg.sha256")
 echo "$OUT/$BASE.dmg"
