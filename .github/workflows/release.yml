@@ -43,11 +43,6 @@ jobs:
           bash scripts/make_dmg.sh "$TAG"
           (cd dist && shasum -a 256 -c "Kakapo-$TAG-macOS-arm64.dmg.sha256")
         shell: bash
-      - name: Build and validate the Mac installer
-        run: |
-          bash scripts/make_release.sh "$TAG"
-          unzip -p "dist/Install-Kakapo-$TAG.zip" 'Install Kakapo.command' | bash -n
-        shell: bash
       - name: Build Linux and Windows WSL2 installers from the same revision
         run: bash scripts/make_installers.sh "$TAG"
       - name: Recheck immediately before creating a draft for human review
@@ -57,8 +52,8 @@ jobs:
           python3 -I .github/scripts/release_guard.py
           preview=()
           if [[ "$TAG" == *-* ]]; then preview=(--prerelease); fi
-          gh release create "$TAG" "dist/Install-Kakapo-$TAG.zip" \
-            "dist/Kakapo-$TAG-macOS-arm64.dmg" "dist/Kakapo-$TAG-macOS-arm64.dmg.sha256" \
-            "dist/Kakapo-$TAG-Linux-x86_64-Setup" "dist/Kakapo-$TAG-Windows-x64-WSL2-Setup.exe" \
-            "dist/Kakapo-$TAG-Setup.sha256" \
+          gh release create "$TAG" \
+            "dist/Kakapo-$TAG-macOS-arm64.dmg" \
+            "dist/Kakapo-$TAG-Linux-x86_64-Setup" \
+            "dist/Kakapo-$TAG-Windows-x64-WSL2-Setup.exe" \
             --draft "${preview[@]}" --verify-tag --title "Kakapo $TAG" --generate-notes
