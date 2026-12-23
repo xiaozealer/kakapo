@@ -17,6 +17,24 @@ import WebKit
 struct StudioConfig: Equatable {
     var home: String
     var port: Int
+    var dataHome: String? = nil  // Only the DMG separates immutable application resources from user data.
+
+    var runtimeKey: String? = nil
+
+    var runtimeRoot: String? {
+        guard let root = dataHome, let key = runtimeKey else { return nil }
+        return root + "/work/runtimes/kakapo/" + key
+    }
+
+    var installedRuntime: String? {
+        guard let root = runtimeRoot else { return nil }
+        for kind in ["ai", "editor"] {
+            let path = root + "/" + kind
+            if FileManager.default.fileExists(atPath: path + "/.ready") &&
+                FileManager.default.isExecutableFile(atPath: path + "/bin/python") { return path }
+        }
+        return nil
+    }
 
     static func resolve(env: [String: String], info: [String: Any]) -> StudioConfig {
         let home = env["KAKAPO_HOME"].flatMap { $0.isEmpty ? nil : $0 }
@@ -24,11 +42,17 @@ struct StudioConfig: Equatable {
         var port = 8770
         if let p = info["KakapoPort"] as? Int, (1...65535).contains(p) { port = p }
         if let p = env["KAKAPO_PORT"].flatMap({ Int($0.trimmingCharacters(in: .whitespaces)) }), (1...65535).contains(p) { port = p }
+        if let key = info["KakapoRuntime"] as? String, let resources = Bundle.main.resourceURL {
+            let root = env["KAKAPO_WORKSPACE"].flatMap { $0.isEmpty ? nil : $0 }
+                ?? NSHomeDirectory() + "/.local/share/kakapo"
+            return StudioConfig(home: resources.appendingPathComponent("Studio").path, port: port,
+                                dataHome: (root as NSString).expandingTildeInPath, runtimeKey: key)
+        }
         return StudioConfig(home: (home as NSString).expandingTildeInPath, port: port)
     }
 
     var launchScript: String { home + "/scripts/launch.sh" }
-    var logFile: String { home + "/work/studio.log" }
+    var logFile: String { (dataHome ?? home) + "/work/studio.log" }
     // 127.0.0.1, like launch.sh: another program on localhost's IPv6 address is not taken for the studio
     var pageURL: URL { URL(string: "http://127.0.0.1:\(port)/")! }
     var infoURL: URL { URL(string: "http://127.0.0.1:\(port)/api/info")! }
@@ -111,6 +135,9 @@ func selfTest() -> Int32 {
     check(uniqueDownload(in: dir, suggested: "../x/y.wav", exists: has).path == "/tmp/d/-x-y.wav", "no folders in a name")
     check(uniqueDownload(in: dir, suggested: "  ", exists: has).path == "/tmp/d/download", "an empty name")
 
+    let portable = StudioConfig.resolve(env: ["KAKAPO_WORKSPACE": "/tmp/Kakapo Test"], info: ["KakapoRuntime": "preview"])
+    check(portable.runtimeRoot == "/tmp/Kakapo Test/work/runtimes/kakapo/preview", "runtime storage is separate from the app")
+    check(portable.home.hasSuffix("/Studio") && portable.logFile == "/tmp/Kakapo Test/work/studio.log", "portable launcher uses its writable workspace")
     let info: [String: Any] = ["KakapoHome": "/Users/x/Kakapo"]
     check(StudioConfig.resolve(env: [:], info: info) == StudioConfig(home: "/Users/x/Kakapo", port: 8770), "Info.plist and the default port")
     check(StudioConfig.resolve(env: ["KAKAPO_PORT": "8790"], info: info).port == 8790, "KAKAPO_PORT")
@@ -391,6 +418,8 @@ func renderIcon(to path: String) -> Int32 {
         env["KAKAPO_NO_BROWSER"] = "1"
         env["KAKAPO_PARENT_PID"] = String(getpid())
         env["KAKAPO_FILES_TOKEN"] = token
+        if let root = config.dataHome { env["KAKAPO_WORKSPACE"] = root }
+        env["KAKAPO_RUNTIME"] = config.installedRuntime
         child.environment = env
         child.currentDirectoryURL = URL(fileURLWithPath: config.home)
         let output = Pipe()
@@ -691,8 +720,106 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     // MARK: the studio's state
 
+    // The small DMG carries only the app. Downloads go into versioned, user-owned environments.
+    var setupProcess: Process?
+
+    func offerRuntime(_ error: String? = nil) {
+        phase = .checking
+        status.show(title: fileText("Set up Kakapo", "设置 Kakapo"),
+                    message: fileText("Download the editor (about 80 MB) to start mixing. Add AI tools now or later\nfrom the Kakapo menu. Choose models separately in Models.",
+                                      "下载编辑器（约 80 MB）即可开始混音。现在或稍后从 Kakapo 菜单添加 AI 工具。\n模型可在「模型」中按需下载。"),
+                    busy: false, log: error,
+                    buttons: [button("Quit", #selector(NSApplication.terminate(_:))),
+                              button(fileText("Editor + AI Tools", "编辑器和 AI 工具"), #selector(downloadAI)),
+                              button(fileText("Download Editor", "下载编辑器"), #selector(downloadEditor), primary: true)])
+    }
+
+    @objc func downloadEditor() { installRuntime("editor") }
+
+    @objc func downloadAI() {
+        if phase == .running {
+            let alert = NSAlert()
+            alert.messageText = fileText("Download AI tools?", "下载 AI 工具？")
+            alert.informativeText = fileText("Allow about 1.5 GB of disk space. Keep editing while the tools download. Reopen Kakapo to use them.",
+                                             "请预留约 1.5 GB 磁盘空间。下载时可继续编辑，重新打开 Kakapo 后即可使用。")
+            alert.addButton(withTitle: fileText("Download", "下载"))
+            alert.addButton(withTitle: fileText("Cancel", "取消"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        installRuntime("ai")
+    }
+
+    func installRuntime(_ mode: String) {
+        guard setupProcess == nil, let root = config.runtimeRoot, phase != .stopping else { return }
+        let inEditor = studio.running
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/bash")
+        task.arguments = [config.home + "/scripts/setup_runtime.sh", mode, root]
+        task.standardInput = FileHandle.nullDevice
+        let output = Pipe()
+        task.standardOutput = output
+        task.standardError = output
+        func finish(_ problem: String?) {
+            setupProcess = nil
+            guard phase != .stopping else { return }
+            if inEditor {
+                let alert = NSAlert()
+                alert.messageText = problem == nil ? fileText("AI tools are ready", "AI 工具已就绪") : fileText("Download failed", "下载失败")
+                alert.informativeText = problem ?? fileText("Reopen Kakapo to use the new tools. Download individual models in Models.",
+                                                             "重新打开 Kakapo 以使用新工具。在「模型」中下载需要的模型。")
+                alert.beginSheetModal(for: window)
+            } else if let problem = problem {
+                offerRuntime(problem)
+            } else {
+                NSApp.mainMenu = makeMenu()
+                start()
+            }
+        }
+        do { try task.run() } catch { finish(error.localizedDescription); return }
+        setupProcess = task
+        if inEditor {
+            flash(fileText("Downloading AI tools…", "正在下载 AI 工具…"), file: nil)
+        } else {
+            status.show(title: mode == "editor" ? fileText("Downloading the editor", "正在下载编辑器") :
+                                                    fileText("Downloading the editor and AI tools", "正在下载编辑器和 AI 工具"),
+                        message: fileText("Keep Kakapo open while setup finishes.", "安装期间请保持 Kakapo 打开。"), busy: true,
+                        buttons: [button("Quit", #selector(NSApplication.terminate(_:)))])
+        }
+        DispatchQueue.global().async { [self] in
+            var data = Data()
+            while true {
+                let chunk = output.fileHandleForReading.availableData
+                if chunk.isEmpty { break }
+                data.append(chunk)
+                let steps = String(decoding: chunk, as: UTF8.self).split(separator: "\n").map(String.init)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self, self.setupProcess === task, !inEditor else { return }
+                    for step in steps {
+                        switch step {
+                        case "Downloading the package manager": self.status.message.stringValue = fileText("Getting the downloader…", "正在获取下载工具…")
+                        case "Preparing Python": self.status.message.stringValue = fileText("Preparing Python…", "正在准备 Python…")
+                        case "Installing audio tools": self.status.message.stringValue = fileText("Installing audio tools…", "正在安装音频工具…")
+                        case "Checking installation": self.status.message.stringValue = fileText("Checking the installation…", "正在检查安装…")
+                        default: break
+                        }
+                    }
+                }
+            }
+            task.waitUntilExit()
+            DispatchQueue.main.async {
+                let details = tail(String(decoding: data, as: UTF8.self), lines: 10)
+                finish(task.terminationStatus == 0 ? nil : fileText("Setup failed. Check your connection and try again.", "安装失败，请检查网络连接并重试。") + "\n" + details)
+            }
+        }
+    }
+
+
     func start() {
-        guard phase != .starting && phase != .stopping else { return }
+        guard phase != .starting && phase != .stopping && setupProcess == nil else { return }
+        if config.runtimeRoot != nil && config.installedRuntime == nil {
+            offerRuntime()
+            return
+        }
         if studio.ownsProcess {
             studio.probe { [weak self] up, _ in
                 guard let self = self, self.phase == .lost || self.phase == .failed else { return }
@@ -799,6 +926,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     // Quit waits for the native launcher and its own server to shut down.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if phase == .stopping { return .terminateLater }  // already stopping: Quit again waits for it too
+        if let setup = setupProcess, setup.isRunning { setup.terminate() }
         guard ownsStudio else { return .terminateNow }
         phase = .stopping
         for editor in fileEditors { editor.dismiss() }
@@ -958,6 +1086,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         webView.evaluateJavaScript("window.studioLanguage = '\(AppLanguage.choice)'; typeof setLang === 'function' && setLang('\(AppLanguage.code)')", completionHandler: nil)
         switch phase {  // an overlay that is showing, in the new language
         case .lost: lost()
+        case .checking where config.runtimeRoot != nil && setupProcess == nil: offerRuntime()
         case .starting: status.title.stringValue = L("Starting Kakapo"); status.message.stringValue = L("A few seconds; up to a minute the first time.")
         default: break
         }
@@ -1159,7 +1288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             i.representedObject = StudioMenuCommand(name: name, legacy: fallback)
             return i
         }
-        _ = sub("Kakapo", [
+        let appMenu = sub("Kakapo", [
             item("About Kakapo", #selector(NSApplication.orderFrontStandardAboutPanel(_:))), sep(),
             item("Settings…", #selector(showSettings), ",", target: self),
             page("Models…", "open_models", "m", [.command, .option]), sep(),
@@ -1168,6 +1297,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))), sep(),
             item("Quit Kakapo", #selector(NSApplication.terminate(_:)), "q"),
         ])
+        if config.runtimeRoot != nil && config.installedRuntime?.hasSuffix("/editor") == true {
+            appMenu.insertItem(item(fileText("Download AI Tools…", "下载 AI 工具…"), #selector(downloadAI), target: self), at: 4)
+        }
         _ = sub("File", [
             item("Edit with Kakapo…", #selector(chooseFiles), "o", [.command, .shift], target: self),
             item("Set Up Finder Service…", #selector(setupFileService), target: self), sep(),
@@ -1246,6 +1378,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(downloadAI) {
+            return phase == .running && setupProcess == nil && config.installedRuntime?.hasSuffix("/editor") == true
+        }
         guard item.action == #selector(pageCommand(_:)) else { return true }
         guard acceptsPageCommands, let command = item.representedObject as? StudioMenuCommand else { return false }
         return command.name.isEmpty || (pageReady && !webView.isLoading)
@@ -1500,6 +1635,13 @@ extension AppDelegate {
                     }
                 }
                 self.testLog("key \(parts[1]) \(parts[2])")
+            } else if cmd == "setup-editor" {
+                let buttons = self.status.buttons.arrangedSubviews.compactMap { $0 as? NSButton }
+                self.testLog("setup: " + buttons.map { $0.title }.joined(separator: " | "))
+                buttons.first { $0.action == #selector(AppDelegate.downloadEditor) }?.performClick(nil)
+            } else if cmd == "setup-status" {
+                self.testLog(self.status.title.stringValue + " " + self.status.message.stringValue + " " + self.status.logView.string)
+                self.testLog("AI menu: " + String(NSApp.mainMenu?.items.first?.submenu?.items.contains { $0.action == #selector(AppDelegate.downloadAI) } == true))
             } else if cmd.hasPrefix("state") {
                 self.testLog("state: \(self.phase) owns=\(self.ownsStudio) title=\(self.status.title.stringValue) hidden=\(self.status.isHidden) banner=\(self.banner.isHidden ? "" : self.bannerText.stringValue) frame=\(NSStringFromRect(self.window.frame)) zoom=\(self.webView.pageZoom)")
             }

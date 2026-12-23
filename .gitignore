@@ -61,3 +61,6 @@ xcuserdata/
 /scripts/assistant_benchmark/*
 !/scripts/assistant_benchmark/history_contract.json
 !/scripts/assistant_benchmark/model_server.py
+
+# Keep review-only recordings and demo sources outside repository history.
+/docs/media/showcase/

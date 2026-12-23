@@ -71,6 +71,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
+      - name: Test the Linux installer offline with a simulated dependency install
+        env:
+          KAKAPO_DIST: ${{ runner.temp }}/kakapo-setup
+        run: |
+          bash scripts/make_installers.sh
+          python scripts/setup/smoke_setup.py "$KAKAPO_DIST"/*-Linux-x86_64-Setup
       - name: Verify the source and wheel exclude the optional worker
         run: |
           python -m pip install build
@@ -100,6 +106,8 @@ jobs:
       run:
         shell: bash
     env:
+      # Build against the macOS 26 SDK, including on macOS 15 hosts.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       KAKAPO_MODELS: none
       KAKAPO_APP: none
       KAKAPO_NO_BROWSER: '1'
@@ -116,6 +124,8 @@ jobs:
           python -m pip install uv==0.13.10
           /bin/bash scripts/install.sh  # the Mac's own Bash 3.2, whatever else the runner has
           uv pip check --python .venv/bin/python
+      - name: Build and verify the native Mac disk image
+        run: bash scripts/make_dmg.sh
       - name: Start the editor and check the packaged UI
         run: |
           unset KAKAPO_MODELS

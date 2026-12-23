@@ -57,6 +57,10 @@
           {
             "context": "kakapo/cla",
             "integration_id": 15368
+          },
+          {
+            "context": "kakapo/owner-review",
+            "integration_id": 15368
           }
         ]
       }

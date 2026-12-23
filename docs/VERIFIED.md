@@ -1,6 +1,12 @@
 # What has been verified
 
-Selected historical checks from development. Hardware, software versions and model choices affect all measurements. These figures were recorded before this preview.
+Hardware, software versions and model choices affect all measurements.
+
+## Desktop preview installers
+
+On Apple silicon, a test build exercised **Download Editor** in an empty workspace. The packaged app reopened the four-track *Last Train Home* project offline with a saved gain change. Exporting and reopening the project created a second copy. Both copies retained that change after installing the optional AI tools from cache. This test did not exercise Gatekeeper on a notarized download.
+
+The Linux and Windows installers were cross-compiled. Their shared setup flow passed a simulated dependency install, cancellation and repeat installation. The Windows launcher relies on a configured WSL2 distribution. Fresh installations on Linux and Windows hardware remain unverified.
 
 ## Runtime management on Apple silicon (2026-12-19)
 

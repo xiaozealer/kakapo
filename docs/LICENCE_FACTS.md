@@ -28,8 +28,8 @@ The `acceptance` rows are kept as read; the studio no longer asks for acceptance
 | rikorose.deepfilternet3 | yes (MIT or Apache-2.0, at your option) | unrestricted | Added 2026-12-08. The README has named the model weights in its dual licence only since the author's commit of 2026-11-06; before it, and at the tag v0.5.6 the Python package was released from, it said "All code". The weights file is the same at both | ready |
 | qwen.qwen3.5-translate | yes (Apache-2.0) | unrestricted (text) | Added 2026-12-08. The weights it downloads on a Mac are LM Studio's 8-bit MLX conversion, whose repo has no LICENSE file of its own (its card says apache-2.0 and names Qwen/Qwen3.5-4B as its base). Training data is not described on the card | ready |
 | nvidia.nemotron3-diarization | yes (OpenMDW-1.1) | unrestricted | The manifest URL is the version index, not the 1.1 text | ready (URL fix) |
-| kakapo.director-0.8b | yes (base Qwen3.5-0.8B, Apache-2.0) | unrestricted | Training data is not documented | to decide |
-| kakapo.director-2b | yes (base Qwen3.5-2B, Apache-2.0) | unrestricted | Training data is not documented | to decide |
+| kakapo.director-0.8b | yes in manifest, unverified | unrestricted in manifest, unverified | See the training sources below | keep unverified |
+| kakapo.director-2b | yes in manifest, unverified | unrestricted in manifest, unverified | See the training sources below | keep unverified |
 | acestep.ace-step-1.5 | yes (MIT) | unrestricted | The card's line on using what it makes was read only as a summary. The library's lock carries its web interface and training packages (gradio, lightning), unused by the worker | ready |
 | openmoss.moss-soundeffect-2 | yes (Apache-2.0) | unrestricted | The converted mlx-community repo has no LICENSE file of its own (its card says Apache-2.0). The MLX port is a third party's (xocialize), Apache-2.0 | ready |
 | stabilityai.stable-audio-3-sfx | conditional: annual revenue under US$1M, after registering with Stability | yours, within the Acceptable Use Policy; never to train a foundational model | Gated. Shows "Powered by Stability AI" and ships the licence and Notice. The T5Gemma text encoder brings the Gemma Terms of Use and its use restrictions. The library's README points at the Community License though its LICENSE file is MIT | to decide |
@@ -331,21 +331,20 @@ Ready to mark verified after the URL correction. The mlx-community conversion in
 
 ## kakapo.director-0.8b and kakapo.director-2b: the studio's own chat models
 
-The manifests and `docs/MODELS.md` say the two are fine-tuned from Qwen3.5 on the studio's text steps, "on answers a
-27B model gave to the same requests". `docs/MODELS.md` compares against Qwen3.5 27B, so the teacher is presumably
-Qwen3.5-27B, but the repository does not say so in one place.
+The [0.8B card](https://huggingface.co/zealerx/kakapo-director-0.8b#training)
+and [2B card](https://huggingface.co/zealerx/kakapo-director-2b#training) both list Apache-2.0.
+They identify the respective Qwen3.5 base models and name [Qwen3.8-27B](https://huggingface.co/Qwen/Qwen3.8-27B)
+as the teacher. These are separate downloads. Kakapo ships the workers without model weights or training data.
 
-Base-model sources (read 2026-12-06): `Qwen/Qwen3.5-0.8B`, `Qwen/Qwen3.5-2B` and `Qwen/Qwen3.5-27B` on HF. All are
-`apache-2.0` with a LICENSE file, and none is gated.
+Both cards describe fiction in English and Chinese, annotated dialogue and audiobook excerpts.
+The [Project Dialogism Novel Corpus](https://github.com/Priya22/project-dialogism-novel-corpus#license)
+lists CC BY 4.0 and provides citation instructions. The exact corpus version, the Chinese annotation
+datasets and the source records for the audiobook excerpts remain to be confirmed.
 
-| Field | Manifest | Source | Agree? |
-|---|---|---|---|
-| weights | Apache-2.0 | base Qwen3.5-0.8B / 2B: Apache-2.0. Teacher (if Qwen3.5-27B): Apache-2.0, no output terms | consistent |
-| commercial_use / outputs | yes / unrestricted | follows from Apache-2.0 bases | consistent |
-| training data | — | **not documented in the repository**: which texts (books?) the requests were made from, and their rights | unknown |
-
-To decide: document the training texts and their rights, names the teacher model, and confirms the
-published cards say Apache-2.0 with the Qwen3.5 base and attribution. Then mark verified.
+Keep both manifests at `verified = false`. Before making claims about commercial use, check the training
+records against the published descriptions and document the sources, permissions and attribution for each.
+This review concerns the downloadable 0.8B and 2B models. The local Director 4B and 12B display names
+are described in [Assistant models](ASSISTANT_MODELS.md#local-director-names).
 
 ## acestep.ace-step-1.5: ACE-Step 1.5 (turbo)
 

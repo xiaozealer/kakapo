@@ -6,6 +6,15 @@ Substantive Studio contributions require the [Studio CLA](../docs/CLA.md). You k
 and allow the maintainer to offer other editions under commercial terms. SDK-only contributions
 use Apache-2.0 without a CLA. See [Contribution terms](#contribution-terms) below.
 
+## Review before merge
+
+Pull requests opened by anyone other than @xiaozealer require that account’s GitHub **Approve** review
+on the latest commit. New commits require a fresh approval. The owner’s own pull requests skip this
+review only. CI and the contribution rights check apply to everyone, including the owner.
+
+The required `kakapo/owner-review` check reads GitHub reviews from the protected branch. If a review
+event is delayed, the maintainer can run **Actions → Owner review → Run workflow** on main with the PR number.
+
 ## A new model is a plugin
 
 A model does not have to live in this repository. A plugin is a folder with a manifest (`plugin.toml`) and a worker

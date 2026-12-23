@@ -18,6 +18,7 @@ needs the room.
 Only llm.py uses this module; the text steps call llm.ask()."""
 import importlib.util
 import json
+import os
 import queue
 import threading
 import time
@@ -63,6 +64,8 @@ def problem(path=None) -> str:
         return ""
     missing = [p for p in PACKAGES[engine()] if importlib.util.find_spec(p) is None]
     if missing:
+        if os.environ.get("KAKAPO_RUNTIME", "").endswith("/editor"):
+            return "Choose Kakapo → Download AI Tools… and reopen the app to use a local chat model."
         return f"the chat model needs the Python packages {' and '.join(m.replace('_', '-') for m in missing)}: run scripts/install.sh again"
     return ""
 

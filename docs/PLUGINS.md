@@ -1,6 +1,28 @@
 # Writing a Kakapo plugin
 
-A plugin can give an editor a new sound, a menu command or a different model for an existing job. Start with [project ideas](COMMUNITY.md#what-to-build), [build Podcast Rescue](#podcast-rescue) or [look up an operation](#the-operations). For a working sound generator, start with [Chimes](COMMUNITY.md#plugin-template).
+A plugin can give an editor a new sound, a menu command or a different model for an existing job. It is a folder with a manifest and a Python worker.
+
+| I want to | Go to |
+| --- | --- |
+| Make a plugin that runs in a few commands | [Quick start](#quick-start) |
+| Build a complete example with a menu command and an assistant skill | [Podcast Rescue](#podcast-rescue) |
+| Find the request and response for my model | [The operations](#the-operations) |
+| Start from a working sound generator | [Chimes](COMMUNITY.md#plugin-template) |
+| Find something to build | [Project ideas](COMMUNITY.md#what-to-build) |
+
+<details>
+<summary>Manifest, testing and protocol reference</summary>
+
+| Write it | Test and install it | Go further |
+| --- | --- | --- |
+| [1. The manifest](#1-the-manifest-plugintoml) | [4. The conformance kit](#4-the-conformance-kit) | [7. Ship it](#7-ship-it) |
+| [2. The worker](#2-the-worker) | [5. The edit loop and installing](#5-the-edit-loop-and-installing) | [8. Remote models](#8-models-that-run-somewhere-else) |
+| [3. The lowering report](#3-the-lowering-report) | [Installing a plugin](#installing-a-plugin) | [9. The studio's own steps](#9-the-studios-own-steps) |
+| [6. Menu tasks](#6-tasks-your-plugin-adds-optional) | [Sharing disk space](#sharing-disk-space-with-the-other-models) | [The protocol in one screen](#reference-the-protocol-in-one-screen) |
+
+</details>
+
+**What is in the folder**
 
 | File | What you control |
 | --- | --- |
@@ -9,71 +31,112 @@ A plugin can give an editor a new sound, a menu command or a different model for
 | `recipes/*.toml` | Optional [menu tasks](#6-tasks-your-plugin-adds-optional) that gather parameters and connect operations. |
 | `skills/*.md` | Optional [guidance for AI Kakapo](#teach-ai-kakapo) on when and how to use your plugin. |
 
-Studio starts the worker as a separate process and talks to it over stdin and stdout. Independent SDK workers run without importing `kakapo`. Some built-in integrations use Studio internals. **Workers run with your permissions.** Review code before running a worker.
+Studio starts the worker as a separate process and talks to it over stdin and stdout. Independent SDK workers run without importing `kakapo`. Some built-in integrations use Studio internals.
 
-The [SDK](../sdk/README.md), shim, starter files and Kakapo-authored plugin code examples in this guide use [Apache-2.0](../sdk/LICENSE). Keep `LICENSE_SDK` and identify changes. Declare the terms for your own code and weights separately. See the [license map](LICENSING-SCOPE.md).
+**Workers run with your permissions.** Review code before running a worker.
+
+**Licenses.** The [SDK](../sdk/README.md), shim, starter files and Kakapo-authored plugin code examples in this guide use [Apache-2.0](../sdk/LICENSE). Keep `LICENSE_SDK` and identify changes. Declare the terms for your own code and weights separately. See the [license map](LICENSING-SCOPE.md).
 
 ## Quick start
 
-For a different operation, start with `kakapo plugins new --list`. This example scaffolds a quality scorer. Use an activated Studio environment and a recording of your own.
+Make a quality scorer. You need an activated Studio environment and a recording of your own, here `clip.wav`.
+
+**1. Create the folder.** It passes the conformance kit as it is, with a stand-in result.
 
 ```
-kakapo plugins new me.mymodel --op score_quality/1     # a folder that already passes the kit
-#   then write the values of me.mymodel/plugin.toml that say "fill in": check fails and add refuses until then
-kakapo plugins check me.mymodel --run                  # the kit, after each edit, before it is added
-kakapo plugins add me.mymodel --link --setup           # once: the studio uses the folder in place
-kakapo plugins try me.mymodel clip.wav                 # its worker on a recording of yours: the result in a line
+kakapo plugins new me.mymodel --op score_quality/1
 ```
-
-`plugins verify` runs the set-up model on the studio's own work (an audiobook scene for speech, a round trip for
-transcription, music and sounds of the length asked) and has the studio's models check it: docs/design/VERIFY.md.
-`plugins new` prints these next steps for the operation you chose (and the folder's `README.md` repeats them), with
-`plugins try` on a recording for an operation that hears one and `--text "..."` for `speak/1`, `sfx/1`, `music/1` and
-`translate/1` (with `--to`).
-`plugins new --list` prints the operations, one line each on what it is for: every one of the fifteen has a scaffold.
-`--op` may be given more than once (one worker serves them all), `--backend cpu|mlx|cuda` once per backend you build
-for, `--voice clone|preset` chooses whose voice a `speak/1` plugin speaks in (clone, the default: the item's clips;
-preset: its own voices, [speak/1](#speak1)), and `--dir` names another folder than `./<id>`. The folder it makes
-passes the conformance kit as it is:
 
 ```
 me.mymodel/
   plugin.toml     the manifest, short: only what is your model's own (section 1)
   worker.py       load() and run_item(); run_item returns a stand-in result
+  README.md       the next steps for the operation you chose
   LICENSE_SDK     Apache-2.0 terms for SDK starter files and the shim
   _vs_worker.py   the SDK shim, which speaks the protocol (`kakapo plugins shim me.mymodel` refreshes it)
 ```
 
-Replace the stand-in in `worker.py`. Import heavy libraries and load model weights in `load`. Find downloaded weights with `self.weights_dir()`. In `run_item`, map the input to your model and return the result your operation’s section shows. Packages go in `requirements.in`, then
-`kakapo plugins lock me.mymodel`; weights the studio downloads for you are `[[variant.weights]]` (section 1).
+**2. Fill in the manifest.** Write the values of `plugin.toml` that say "fill in". `check` fails and `add` refuses until then.
 
-**What the words mean.** `plugins check --run` ends with "The conformance kit passed." or "...found problems"; it says
-which Python it starts the worker with, and exits 1 when the kit found problems or a value still says "fill in".
-`plugins try` runs the worker the same way and prints each item's result in one line (a score on its scale, the moods,
-a vector's length, the words heard, the translations, the file written); it runs the plugin you name, whether a step would choose it or
-not. `kakapo plugins list` shows, for each plugin:
+**3. Check it.** Run this after each edit.
 
-- **linked**: `add --link` made `<workspace>/work/plugins/<id>` a link to your folder. The studio reads your files
-  there, so an edit is used on the worker's next start: it starts a new worker when a `*.py` or `plugin.toml` of the
-  folder changed. Nothing to add again; `plugins remove <id>` takes the link away, never your folder.
-- **ready (environment and weights here)**: set-up is done, its environment made from the lock and its weights
-  downloaded. It does not say the worker works; the kit's word does.
-- **kit passed** / **kit failed**: the last `plugins check --run` on its files as they are now. A run on the folder
-  before it was added counts when `add` added those very files; **kit not run since an edit** once a file changed
-  after it; **(not in its environment)** when the kit ran the worker with another Python than the plugin's own (as it
-  does for a folder not yet added).
+```
+kakapo plugins check me.mymodel --run
+```
 
-**Your plugin answers one of the studio's own steps once it is named for it.** `kakapo steps` lists who answers
-each step and why not; `kakapo steps --set quality=me.mymodel` names yours (section 9). A step also asks your `[[op]]`
-for facts its numbers depend on: your operation's section says which.
+It ends with "The conformance kit passed." or "...found problems".
 
-**Where to look next**: your operation's section (the table below): its `[[op]]` entry, one item, one result, its
-errors and the step it can answer. Then, when you need them: the manifest's keys (1), the shim's helpers (2), the kit's
-checks (4), the edit loop and installing (5).
+**4. Add it and try it.** Add it once. `--link` makes the studio use the folder in place.
+
+```
+kakapo plugins add me.mymodel --link --setup
+kakapo plugins try me.mymodel clip.wav
+```
+
+`plugins try` prints each result in one line, here a score on its scale.
+
+**5. Put your model in.** Replace the stand-in in `worker.py`, then repeat step 3.
+
+| Where | What to write |
+| --- | --- |
+| `load` | Import heavy libraries and load the weights. Find downloaded weights with `self.weights_dir()`. |
+| `run_item` | Map the input to your model. Return the result shown in [your operation's section](#the-operations). |
+| `requirements.in` | The packages you need. Then run `kakapo plugins lock me.mymodel`. |
+| `[[variant.weights]]` in `plugin.toml` | The weights the studio downloads for you ([section 1](#1-the-manifest-plugintoml)). |
+
+**6. Use it for a studio step.** `kakapo steps` lists who answers each step and why not. Name your plugin to make it answer one ([section 9](#9-the-studios-own-steps)):
+
+```
+kakapo steps --set quality=me.mymodel
+```
+
+A step also asks your `[[op]]` for facts its numbers depend on. The `quality` step, for example, uses only a plugin with `measure = "utmos22-strong"` ([score_quality/1](#score_quality1)). Your operation's section says what its step needs.
+
+### Choose a different starter
+
+`kakapo plugins new --list` prints the fifteen operations with a line on each. Every one has a scaffold. `plugins new` prints the next steps for the one you choose, and the folder's `README.md` repeats them.
+
+| Option of `plugins new` | What it does |
+| --- | --- |
+| `--op` | The operation. Repeat it for one worker that serves several. |
+| `--backend cpu\|mlx\|cuda` | A backend you build for. Repeat it for each. |
+| `--voice clone\|preset` | For `speak/1`: speak from the item's clips (`clone`, the default) or in the plugin's own voices ([speak/1](#speak1)). |
+| `--dir` | A folder other than `./<id>`. |
+
+`plugins try` takes a recording for an operation that hears one. For `speak/1`, `sfx/1`, `music/1` and `translate/1` it takes `--text "..."` (`translate/1` also needs `--to`). It runs the plugin you name, whether a step would choose it or not.
+
+### Read the results
+
+`plugins check --run` says which Python it starts the worker with. It exits 1 when the kit found problems or a value still says "fill in". `kakapo plugins list` shows, for each plugin:
+
+| Status | Meaning |
+| --- | --- |
+| **linked** | `add --link` made `<workspace>/work/plugins/<id>` a link to your folder. A changed `*.py` or `plugin.toml` is used on the worker's next start, with nothing to add again. `plugins remove <id>` takes the link away, never your folder. |
+| **ready (environment and weights here)** | Set-up is done: the environment is made from the lock and the weights are downloaded. It does not say the worker works. The kit's word does. |
+| **kit passed** / **kit failed** | The last `plugins check --run` on its files as they are now. A run on the folder before it was added counts when `add` added those very files. |
+| **kit not run since an edit** | A file changed after the last run. |
+| **(not in its environment)** | The kit ran the worker with another Python than the plugin's own, as it does for a folder not yet added. |
+
+`plugins verify` goes further. It runs the set-up model on the studio's own work (an audiobook scene for speech, a round trip for transcription, music and sounds of the length asked) and has the studio's models check it. See [VERIFY.md](design/VERIFY.md).
 
 ## Podcast Rescue
 
-A guest recorded beside an air conditioner. Now you have a mix with speech, music and low-frequency rumble. Add a **Podcast Rescue** command to split the recording and reduce low rumble on the speech alone. You can test the filter on a voice recording with Python 3.13 and no model downloads. The full menu task also needs a configured `separate/1` provider that can return `speech` and `music`.
+A guest recorded beside an air conditioner. Now you have a mix with speech, music and low-frequency rumble. Add a **Podcast Rescue** command that splits the recording and filters the speech alone.
+
+```mermaid
+flowchart LR
+  A[Mixed recording] --> B[Installed separator]
+  B -->|speech| C[Your 80 Hz filter]
+  B -->|music| D[Unchanged music track]
+  C --> E[Cleaner speech track]
+```
+
+| Step | You write | You need |
+| --- | --- | --- |
+| 1. [Build a filter](#build-a-filter) | `worker.py`, `plugin.toml` | Python 3.13 and a voice recording. No model downloads |
+| 2. [Add the menu command](#add-the-menu-command) | `recipes/rescue.toml` | A configured `separate/1` provider that can return `speech` and `music` |
+| 3. [Teach AI Kakapo](#teach-ai-kakapo) (optional) | `skills/rescue.md` | Nothing more |
+| 4. [Test the result](#test-the-result) | | A short recording |
 
 ### Build a filter
 

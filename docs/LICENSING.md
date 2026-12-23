@@ -153,7 +153,7 @@ uses the bilibili Model Use License. The SDK shim remains Apache-2.0. See [NOTIC
 | IndexTTS 2.0 (external) | speech | bilibili Model Use License | conditional | conditional |
 | CosyVoice3 0.5B | speech | Apache-2.0 (the card also says "for academic purposes only") | yes | unrestricted |
 | Breeze TTS 2 | speech, designed voices | BreezeBlue Research and Non-Commercial License | no | non-commercial |
-| dots.tts.edit | editing recorded speech | Apache-2.0 | yes | unrestricted |
+| dots.tts.edit | editing recorded speech | The [model card](https://huggingface.co/dots-studio/dots.tts.edit) says `other`. The manifest lists Apache-2.0. | unverified | unverified |
 | DeepFilterNet 3 | cleaning up a recording | MIT or Apache-2.0, at your option | yes | unrestricted |
 | Qwen3.5 4B Translate | translating lines (Dub into Another Language) | Apache-2.0 (on a Mac, LM Studio's 8-bit MLX conversion of it) | yes | unrestricted |
 | Mel-Band RoFormer | separating speech from music | MIT | yes | unrestricted |
@@ -162,7 +162,7 @@ uses the bilibili Model Use License. The SDK shim remains Apache-2.0. See [NOTIC
 | Nemotron 3 Diarization | who speaks when | OpenMDW-1.1 | yes | unrestricted |
 | MERaLiON-SER | the mood of speech | MERaLiON Public Licence (MIT terms, with attribution) | yes | unrestricted |
 | UTMOS22 | scoring speech quality | MIT | yes | unrestricted (a score) |
-| Kakapo Director 0.8B, 2B | splitting and directing text (chat) | Apache-2.0 (Qwen3.5 base) | yes | unrestricted |
+| Kakapo Director 0.8B, 2B | splitting and directing text (chat) | Apache-2.0 on both model cards. [Training sources](LICENCE_FACTS.md) need review. | unverified | unverified |
 | ACE-Step 1.5 | music | MIT | yes | unrestricted |
 | MOSS-SoundEffect 2.0 | sound effects | Apache-2.0 | yes | unrestricted |
 | Stable Audio 3 Small-SFX | sound effects | Stability AI Community License (and the Gemma Terms of Use for its text encoder) | conditional | conditional |

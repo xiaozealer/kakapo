@@ -108,7 +108,7 @@ class Step:
     def __init__(self, run, ident):
         self.run, self.id = run, ident
         self.status, self.code, self.detail = None, None, None
-        self._last = 0.0
+        self._last = None
         self._held = {}
 
     def progress(self, *, done=None, total=None, failed=None, frac=None, current=None, stage=None, work=None):
@@ -123,7 +123,7 @@ class Step:
         self._held.update(values)
         now = time.monotonic()
         final = done is not None and total is not None and done >= total
-        if now - self._last < PROGRESS_S and not final:
+        if self._last is not None and now - self._last < PROGRESS_S and not final:
             return
         self._last = now
         self.run.emit("step.progress", step=self.id, **self._held)

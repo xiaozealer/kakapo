@@ -31,12 +31,12 @@ def test_main_requires_pull_requests_and_checks_matching_real_jobs():
     assert set(rules) == {"pull_request", "required_status_checks", "deletion", "non_fast_forward"}
     pr = rules["pull_request"]
     assert pr["required_review_thread_resolution"] and pr["dismiss_stale_reviews_on_push"]
-    assert pr["required_approving_review_count"] == 0  # sole writer at launch
+    assert pr["required_approving_review_count"] == 0  # owner review is conditional and checked separately
     required = rules["required_status_checks"]
     assert required["strict_required_status_checks_policy"] is True
     checks = required["required_status_checks"]
-    assert {c["context"] for c in checks} == CI | {"kakapo/cla"}
-    assert len(checks) == len(CI) + 1 and all(c["integration_id"] == ACTIONS for c in checks)
+    assert {c["context"] for c in checks} == CI | {"kakapo/cla", "kakapo/owner-review"}
+    assert len(checks) == len(CI) + 2 and all(c["integration_id"] == ACTIONS for c in checks)
     ci = workflow("ci")
     assert "pull_request" in ci["on"] and "pull_request_target" not in ci["on"]
     assert ci["on"]["push"]["branches"] == ["main"]
@@ -70,7 +70,7 @@ def test_workflow_permissions_runners_and_pins():
     allowed = {"actions/checkout", "actions/setup-python", "actions/setup-node"}
     assert set(settings["patterns_allowed"]) == {f"{action}@*" for action in allowed}
     files = [p for p in (ROOT / "workflows").iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"ci.yml", "cla.yml", "release.yml"}
+    assert {p.name for p in files} == {"ci.yml", "cla.yml", "release.yml", "owner-review.yml", "review-signal.yml"}
     for file in files:
         doc = workflow(file.stem)
         for key, job in doc["jobs"].items():
@@ -79,7 +79,7 @@ def test_workflow_permissions_runners_and_pins():
             rights = job.get("permissions", doc.get("permissions"))
             assert isinstance(rights, dict)
             writes = {k for k, v in rights.items() if v == "write"}
-            assert writes == {"ci": set(), "cla": {"statuses"}, "release": {"contents"}}[file.stem]
+            assert writes == {"ci": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(), "release": {"contents"}}[file.stem]
             if "contents" in writes:
                 assert job["environment"] == "release"
                 assert set(doc["on"]) == {"workflow_dispatch"}
