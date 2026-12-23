@@ -23,13 +23,13 @@
 
 GitHub 默认静音。请点击播放器中的扬声器图标开启声音。
 
-https://github.com/user-attachments/assets/f37fc869-33f9-4001-882c-d0805d5d6d2b
+https://github.com/user-attachments/assets/57fd45c9-b19a-45d9-952a-fe3d5f088064
 
 ## 《灯塔》· 从 EPUB 到广播剧
 
 **三声敲门声** · 第二章 · 完整立体声混音 · 0:56
 
-https://github.com/user-attachments/assets/28642ef9-dfe9-47ec-ae7c-d142fe73bb11
+https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
 
 **0:16**，收音机里传来母亲的声音。**0:32**，音乐停了，响起三声敲门声。到 **0:50**，听听她的声音从哪里传来。
 
@@ -57,21 +57,21 @@ Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI 
 <details>
 <summary><strong>1 · 用 AI Kakapo 剪辑播客、设计音效和配乐 · 3:24</strong></summary>
 
-https://github.com/user-attachments/assets/69f4e879-5b94-4da0-bb86-fd9529816d28
+https://github.com/user-attachments/assets/7c693997-27e8-4d03-bef9-3e36ba726625
 
 </details>
 
 <details>
 <summary><strong>2 · 导入 EPUB、分配角色、指导表演并混音《三声敲门声》 · 3:54</strong></summary>
 
-https://github.com/user-attachments/assets/7e1a71e7-b1f2-45dc-9bcd-366c53ea7886
+https://github.com/user-attachments/assets/fea11b44-56a8-483c-ba85-d13288e675ed
 
 </details>
 
 <details>
 <summary><strong>3 · 生成歌曲、转换歌声、使用插件和模型 · 2:59</strong></summary>
 
-https://github.com/user-attachments/assets/c79525f4-3f06-43fa-9194-6a06c23ea8ad
+https://github.com/user-attachments/assets/89251cc8-f95d-47e0-a7f7-bc9803f80966
 
 </details>
 
@@ -86,11 +86,11 @@ https://github.com/user-attachments/assets/c79525f4-3f06-43fa-9194-6a06c23ea8ad
 
 **指导前 · 原声**
 
-https://github.com/user-attachments/assets/5fdf92cb-acec-4236-baf6-f86870fdd1db
+https://github.com/user-attachments/assets/a1883cec-f553-47d3-9153-3c6198d61966
 
 **指导后 · 喊声与耳语**
 
-https://github.com/user-attachments/assets/6e2af2b3-1396-47b0-b3f0-ab6590cae50d
+https://github.com/user-attachments/assets/866415b9-ec4c-43a3-bc63-26d42bdf3dbf
 
 </details>
 
@@ -101,32 +101,32 @@ https://github.com/user-attachments/assets/6e2af2b3-1396-47b0-b3f0-ab6590cae50d
 
 **转换前 · 原唱**
 
-https://github.com/user-attachments/assets/a4009005-a81e-462f-8fa1-7f68691b1c25
+https://github.com/user-attachments/assets/4de5a347-dc64-4def-975b-60d8b95f8cb5
 
 **转换后 · Zealer**
 
-https://github.com/user-attachments/assets/840e54a1-a50a-4084-b3b8-2cae4f759f63
+https://github.com/user-attachments/assets/166f31fe-2f23-4b92-aedc-12bae685d225
 
 </details>
 
 <details>
 <summary><strong>Field Notes · 播客 · 0:32</strong></summary>
 
-https://github.com/user-attachments/assets/b8ba3868-80d7-470a-babd-2b00841f2a0c
+https://github.com/user-attachments/assets/37f4c1be-8a72-4e09-b220-fba7b2d1840a
 
 </details>
 
 <details>
 <summary><strong>After Hours · 原创歌曲 · 0:19</strong></summary>
 
-https://github.com/user-attachments/assets/af6cff22-c0a8-4b3c-ae8d-e27de92f0468
+https://github.com/user-attachments/assets/9a28cbcd-52cf-4fdb-a325-e6f9ceafcc25
 
 </details>
 
 <details>
 <summary><strong>Nightfall · 插件音效 · 0:13</strong></summary>
 
-https://github.com/user-attachments/assets/01e5f274-09d3-4851-b46a-ea87a7dca1cb
+https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 </details>
 
