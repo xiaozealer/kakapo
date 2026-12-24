@@ -1,16 +1,16 @@
 #!/bin/bash
 # Try Kakapo on Linux or Windows from an Apple silicon Mac, in a Lima VM that can be thrown away.
 #   brew install lima qemu swtpm
-#   scripts/vm/vm.sh linux create     make the clean VM once (Windows: vm.sh windows create <the Arm64 ISO>)
-#   scripts/vm/vm.sh linux test       copy this source in, build the package and run its smoke test
-#   scripts/vm/vm.sh linux open       build this source and leave the app open on the guest's screen
-#   scripts/vm/vm.sh linux shot [png] save a picture of that screen
-#   scripts/vm/vm.sh linux reset      go back to the clean VM
-#   scripts/vm/vm.sh linux shell|stop|delete
+#   vm_testing/vm.sh linux create     make the clean VM once (Windows: vm.sh windows create <the Arm64 ISO>)
+#   vm_testing/vm.sh linux test       copy this source in, build the package and run its smoke test
+#   vm_testing/vm.sh linux open       build this source and leave the app open on the guest's screen
+#   vm_testing/vm.sh linux shot [png] save a picture of that screen
+#   vm_testing/vm.sh linux reset      go back to the clean VM
+#   vm_testing/vm.sh linux shell|stop|delete
 # Both guests are Arm and translate the x86-64 build: good for finding bugs, useless for judging speed.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-repo=$(cd "$here/../.." && pwd)
+repo=$(cd "$here/.." && pwd)
 os=${1:-} action=${2:-} arg=${3:-}
 case $os in linux|windows) ;; *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 2 ;; esac
 clean=kakapo-$os-clean vm=kakapo-$os

@@ -19,6 +19,7 @@
 !/scripts/
 !/ios/
 !/sdk/
+!/vm_testing/
 # Optional workers live outside this checkout.
 /external/
 
