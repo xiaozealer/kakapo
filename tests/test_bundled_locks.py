@@ -23,6 +23,8 @@ SETTINGS = ("KAKAPO_MODELS", "KAKAPO_SPEECH_WEIGHTS", "KAKAPO_CUDA_WEIGHTS", "KA
 # what a manifest's description says now where it was reworded after that day, and why
 REWORDED = {("asr", "about"): ("Hears recordings in Chinese, English and 28 other languages, with punctuation and the time of every word: the "
                                "sentences of uploaded voices and audiobooks, and the words of a project's clips."),  # Edit Audio is gone (2026-12-07)
+            ("voxcpm2", "about"): "Clones voices for Chinese or English narration. In our tests it rarely followed mood instructions.",  # the chooser reports fit for this computer
+            ("voxcpm2", "about_zh"): "用克隆的声音朗读中文或英文。实测中，它很少按指定的情绪朗读。",
             ("drama3", "env"): "",  # run by the mlx-audio runtime, in the environment of its lock (2026-12-19, docs/design/ADAPTERS.md)
             ("drama3", "about"): ("Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's "
                                  "description of each delivery and sounds such as sighs."),  # external servers manage their own memory

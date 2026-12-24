@@ -1,7 +1,7 @@
 // ---- the Models sheet: every model is a plugin (GET /api/plugins), drawn as one list in the groups of what they do, each
 // row downloaded (set up), stopped and removed through the plugins API; GET /api/setup says only what this computer has
 // (uv, the GPU, where models are kept) and which chat model is in use, and POST /api/setup/llm chooses one by its folder
-const SETUP = {data: null, queue: [], resume: null};  // queue: the models a step asked for (short ids, or plugin ids), downloaded one after another; resume: {still(), run()}, the work that goes on when they are set up
+const SETUP = {data: null, queue: [], resume: null, narrate: null};  // queue: the models a step asked for (short ids, or plugin ids), downloaded one after another; resume: {still(), run()}, the work that goes on when they are set up
 const TASKS = () => ({speech: t("Speaking"), llm: t("Reading, casting and directing (chat model)"), editing: t("Editing recordings"), designing: t("Designing voices"), listening: t("Listening"), cleaning: t("Cleaning recordings")});
 const gb = mb => (mb / 1000).toFixed(mb < 1000 ? 2 : 1) + " GB";
 // Navigate to a task or provider. Only the row’s own button starts setup.
@@ -65,9 +65,23 @@ async function needModels(ids, what) {
 // that gets it, never the whole list; true when all of them are set up. resume: {still(), run()}, to go on with the work
 // when the set-up is done, while the Models sheet is still open and still() holds
 const KIND_WORDS = () => ({speech: t("a speech model"), music: t("a music model"), sfx: t("a sound-effect model")});
+// Nothing narrates yet, or the user asked to compare: the choice is theirs, among what runs on this computer (GET
+// /api/narrators). resume: as needKinds has it
+function chooseNarrator(resume) { studioUI.views.narrator({resume}); }
+async function setupNarrator(id, resume) {  // chosen, and its licence accepted: the server makes it the narrator once it is set up
+  SETUP.queue = []; SETUP.resume = resume || null; SETUP.narrate = id;
+  await openSetup(null, "library", id);
+  if (PLUG.jobs[id]?.state !== "running") await plugGo(id);
+}
 async function needKinds(kinds, what, resume) {
   let r; try { r = await api("/api/needs?kinds=" + encodeURIComponent(kinds.join(","))); } catch (e) { return true; }
   const miss = (r.needs || []).filter(x => !x.ready); if (!miss.length) return true;
+  if (miss.some(x => x.kind === "speech")) {  // a narrator is chosen, never picked for the user; then the rest is offered
+    const rest = kinds.filter(k => k !== "speech");
+    chooseNarrator(!rest.length ? resume : {still: resume ? resume.still : () => true,
+      run: async () => { if (await needKinds(rest, what, resume) && resume) resume.run(); }});
+    return false;
+  }
   const words = tand(miss.map(x => KIND_WORDS()[x.kind] || x.kind)), can = miss.filter(x => x.id);
   if (can.length < miss.length) { findModel(miss.find(x => !x.id).kind, resume); return false; }  // none offered here: choose one
   const names = tand(can.map(x => x.name)), mb = can.reduce((a, x) => a + (x.download_mb || 0), 0), size = gb(mb);
@@ -79,17 +93,25 @@ async function needKinds(kinds, what, resume) {
   await openSetup(); await plugGo(can[0].id);
   return false;
 }
-async function useReadySpeech() {  // the speech model in use is not set up here and another is: the lines are made by that one. true when one is ready
+// the speech model in use is not set up here and another is: the lines are made by that one, `plugin` (just set up)
+// before others. true when one is ready. The user's own local server is never picked for them
+async function useReadySpeech(plugin) {
   let m; try { m = await api("/api/models"); } catch (e) { return true; }
   const o = m.speech.options; if (o.some(x => x.id === m.speech.current && x.available)) return true;
-  const first = o.find(x => x.available); if (!first) return false;
+  const ready = o.filter(x => x.available && !x.server), speech = (plugGet(plugin) || {}).speech;
+  const first = ready.find(x => x.id === speech) || ready[0]; if (!first) return false;
   await pickModel("speech", first.id); return true;
 }
 // the sheets that show a set-up's progress: Models, and the model picker
 const setupShown = () => ["setupsheet", "hubsheet"].find(id => $(id).open);
-async function setupDone() {  // everything asked for is set up: a speech model that is here speaks, and the work that waited goes on
-  await useReadySpeech();
-  try { INFO = await api("/api/info"); renderCast(); render(); renderPlugins(); } catch (e) { /* the page keeps what it had */ }
+async function setupDone(plugin) {  // everything asked for is set up: a speech model that is here speaks, and the work that waited goes on
+  await useReadySpeech(plugin);
+  const was = INFO && INFO.speech;
+  try {
+    INFO = await api("/api/info");
+    if (INFO.speech !== was) { await refreshSpeech(); loadModels(); }  // the narrator chosen for this set-up
+    renderCast(); render(); renderPlugins();
+  } catch (e) { /* the page keeps what it had */ }
   const go = SETUP.resume, sheet = setupShown(); SETUP.resume = null;
   if (go && sheet && go.still()) { $(sheet).close(); go.run(); }
 }
@@ -187,7 +209,8 @@ async function plugGo(id) {  // Download (or Set Up); weights gated on Hugging F
 }
 async function plugSetup(id, folder) {
   try {
-    const r = folder ? await api(`/api/plugins/${encodeURIComponent(id)}/setup`, {folder})
+    const narrate = SETUP.narrate === id;
+    const r = folder || narrate ? await api(`/api/plugins/${encodeURIComponent(id)}/setup`, {...(folder && {folder}), ...(narrate && {narrate})})
       : await plugCall("POST", `/api/plugins/${encodeURIComponent(id)}/setup`);
     PLUG.jobs[id] = {job: r.job, plugin: id, state: "running", frac: 0, stage: "starting"};
   }
@@ -222,13 +245,14 @@ async function plugWatch() {
 async function plugEnded(j) {
   const preview = modelPreview?.plugin === j.plugin && modelPreview.job === j.job ? modelPreview : null;
   if (preview) modelPreview = null;
+  if (SETUP.narrate === j.plugin && j.state === "done") SETUP.narrate = null;  // a stopped one keeps the choice for its next Download
   if (j.state !== "done") { SETUP.queue = []; SETUP.resume = null; return; }
   loadModels();
   while (SETUP.queue.length) {
     const q = SETUP.queue.shift(), x = ((PLUG.data || {}).plugins || []).find(y => y.short === q || y.id === q);
     if (x && !(x.state || {}).installed) return plugGo(x.id);
   }
-  await setupDone();
+  await setupDone(j.plugin);
   if (preview && !PLUG.err && plugGet(j.plugin)?.state?.ready) preview.onReady();
 }
 function setupClosed() {
@@ -320,10 +344,11 @@ async function plugAddGo() {
 // the model picker (findModel): what a task opens when no model of its kind is set up here, a group's Find More… and
 // Models' Find a Model…. It lists the models of that kind the studio has (drawn as the Models sheet's own rows, the same
 // Download and progress) alongside Hub matches. Compatibility is checked separately for each result.
-const HUB = {chooseTask: false, task: "speech", matches: null, rows: [], busy: false, session: 0};
-async function findModel(task, resume, draft, submit = false) {
-  HUB.chooseTask = !task;
-  HUB.task = task || "speech"; HUB.rows = []; HUB.matches = null; HUB.session++;
+// search: counts the searches, so a late answer is never shown for another one; hardware: how each model listed here fits this computer, null until a search has answered
+const HUB = {compatible: false, search: 0, hardware: null, chooseTask: false, task: "speech", matches: null, rows: [], busy: false, session: 0};
+async function findModel(task, resume, draft, submit = false, compatible = false) {
+  HUB.chooseTask = !task; HUB.compatible = compatible;
+  HUB.task = task || "speech"; HUB.rows = []; HUB.matches = null; HUB.hardware = null; HUB.session++;
   if (resume) { SETUP.queue = []; SETUP.resume = resume; }
   hubQuery?.abort();
   $("hubq").value = draft ?? ""; hubSay(""); openSheet("hubsheet");
@@ -342,11 +367,11 @@ async function hubSearch() {
   hubQuery?.abort();
   const query = hubQuery = new AbortController();
   const q = $("hubq").value.trim();
-  HUB.rows = []; HUB.matches = q ? [] : null; hubRender(); hubSay(t("Asking Hugging Face…"));
+  HUB.search++; HUB.hardware = null; HUB.rows = []; HUB.matches = q ? [] : null; hubRender(); hubSay(t("Asking Hugging Face…"));
   try {
     const r = await plugCall("GET", `/api/hub/search?task=${encodeURIComponent(HUB.task)}&q=${encodeURIComponent(q)}`, query.signal);
     if (query.signal.aborted) return;
-    HUB.rows = r.rows || []; HUB.matches = r.matches ?? null;
+    HUB.rows = r.rows || []; HUB.hardware = r.local_hardware || {}; HUB.matches = r.matches ?? null;
     hubSay(r.warning || (q && !HUB.matches?.length && !HUB.rows.length ? t("No Hub results for “{q}”. Try a different name or a repository link.", {q}) : ""), !!r.warning);
   } catch (e) {
     if (query.signal.aborted) return;

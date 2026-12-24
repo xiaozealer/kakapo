@@ -252,6 +252,7 @@ class ApiTest(WorkspaceCase):
             s = self.client.get("/api/info").json()["starter"]
             self.assertEqual((s["ready"], s["model"], s["need"]["id"], s["need"]["short"]), (False, None, VOX, "voxcpm2"))
             self.assertGreater(s["need"]["download_mb"], 0)
+            self.assertEqual(s["need"]["licence"], "Apache-2.0")  # said where the download is offered
             r = self.client.post("/api/voices/starter", json={"lang": "en"})
         self.assertEqual((r.status_code, r.json()["detail"]), (400, "no speech model that designs voices is set up here yet: set one up under Models"))
         self.assertEqual(self.client.post("/api/parse", json={"text": "Hello there."}).status_code, 400)  # still no voice
@@ -299,7 +300,7 @@ class ApiTest(WorkspaceCase):
 
 class PageTest(unittest.TestCase):
     def test_first_run_offers_one_set_up_not_the_whole_list(self):
-        self.assertIn('useReadySpeech().then(ok => { if (!ok) needKinds(["speech"], t("Speaking your lines")); })', PAGE)
+        self.assertIn('useReadySpeech().then(ok => { if (!ok && !pref("narratorskip")) chooseNarrator(); })', PAGE)  # a choice, asked once
         self.assertNotIn("if (!m.speech.options.some(o => o.available)) openSetup();", PAGE)
         self.assertIn('api("/api/needs?kinds=" + encodeURIComponent(kinds.join(",")))', PAGE)
         self.assertIn("SETUP.queue = can.slice(1).map(x => x.id); SETUP.resume = resume || null;", PAGE)
@@ -310,8 +311,8 @@ class PageTest(unittest.TestCase):
         self.assertIn("y.short === q || y.id === q", PAGE)  # a model without a short id is queued by its plugin id
         self.assertIn('if (j.state !== "done") { SETUP.queue = []; SETUP.resume = null; return; }', PAGE)  # a failed set-up starts nothing
         self.assertIn("if (!(await speechReady(still)) || !still()) return;", PAGE)
-        self.assertIn('if (still()) await needKinds(["speech"], t("Generate All"), {still, run: genAll});', PAGE)
-        self.assertIn("const first = o.find(x => x.available); if (!first) return false;", PAGE)  # a model that is here speaks
+        self.assertIn('if (still()) chooseNarrator({still, run: genAll});', PAGE)
+        self.assertIn("const ready = o.filter(x => x.available && !x.server)", PAGE)  # a model that is here speaks, never a server nobody chose
 
     def test_an_empty_bank_offers_starter_voices_where_the_user_is(self):
         self.assertIn("if (!INFO.voices.length && !(await starterVoices())) return false;", PAGE)  # Split, and so Generate All

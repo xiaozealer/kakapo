@@ -600,6 +600,27 @@ class Routes(MlxHubCase):
         self.assertEqual(found["matches"], ["indexteam.indextts2"])
         self.assertEqual(found["warning"], "offline")
 
+    def test_search_compares_memory_without_adding_or_installing(self):
+        data = self.client.get("/api/hub/search?task=speech&q=").json()
+        local = data["local_hardware"]["openbmb.voxcpm2"]
+        self.assertEqual((local["memory_gb"], local["fit"]), (8, "fits"))
+        preview = self.client.get("/api/hub/fit", params={"repo": CLONER["id"]}).json()
+        facts = hub.inspect(CLONER["id"], get=self.hub)
+        self.assertEqual(preview["memory_gb"], facts["memory_gb"])
+        self.assertEqual(preview["fit_label"]["en"], "Should fit")
+        self.assertFalse(preview["measured"])
+        self.assertIsNone(rg.load(workspace=self.ws).get(facts["id"]))
+        self.assertFalse(any(".safetensors" in u for u in self.hub.urls))
+
+    def test_missing_sizes_or_restricted_results_have_no_fit_claim(self):
+        for change in [dict(gated=True), dict(private=True), dict(siblings=[{"rfilename": "model.safetensors"}])]:
+            with self.subTest(change=change), mock.patch.dict(self.hub.repos, {CLONER["id"]: {**CLONER, **change}}):
+                self.hub.urls.clear()
+                preview = self.client.get("/api/hub/fit", params={"repo": CLONER["id"]}).json()
+                self.assertIsNone(preview["fit"])
+                self.assertEqual(preview["fit_label"]["en"], "Memory unknown")
+                self.assertEqual(len(self.hub.urls), 1)
+
     def test_search_then_add(self):
         top = self.client.get("/api/hub/search?task=speech&q=").json()  # no words: the most downloaded of the kind
         self.assertTrue(top["searchable"])
@@ -699,7 +720,7 @@ class Page(unittest.TestCase):
         self.assertIn('api("/api/hub/add", {repo: x.repo, task: HUB.task})', PAGE)  # added for the kind it was found for
         self.assertIn("plugGo(p.id)", PAGE)  # Download sets it up in its row, as a model's own Download does
         # the models the studio has for the kind are the Models sheet's own rows, drawn by its one row function
-        self.assertIn("<ModelRow ", frontend("features/models/ModelSearch.vue"))
+        self.assertRegex(frontend("features/models/ModelSearch.vue"), r"<ModelRow\s")
         self.assertIn("const plugGroup = x =>", PAGE)
         self.assertIn("HUB.task", frontend("features/models/catalog.ts"))
         for key in ("Browse audio…", "Find a Model", "Asking Hugging Face…", "{n} downloads", "runs as {family}", "Added", "gated",

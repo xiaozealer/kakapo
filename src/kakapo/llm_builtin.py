@@ -91,6 +91,11 @@ def weight_bytes(folder: Path) -> int:
     return weights + (encoder.stat().st_size if encoder.is_file() else 0)
 
 
+def estimate_gb(weights: int) -> float:
+    """The same estimate for an inspected Hub snapshot and its downloaded weights."""
+    return round(weights / 2 ** 30 + WORKING_GB, 1)
+
+
 def need_gb(path=None) -> float:
     """What the model at `path` (default: the one set) takes loaded and answering: its weights on disk plus working memory."""
     path = config.llm_path() if path is None else Path(path)
@@ -98,7 +103,7 @@ def need_gb(path=None) -> float:
         weights = weight_bytes(Path(path))
     except (OSError, TypeError):
         weights = 0
-    return round(weights / 2 ** 30 + WORKING_GB, 1)
+    return estimate_gb(weights)
 
 
 def _worker():

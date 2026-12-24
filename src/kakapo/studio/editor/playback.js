@@ -58,7 +58,7 @@ async function genAll() {
 }
 async function speechReady(still) {  // Generate All's first check: a speech model that is set up here
   if (await useReadySpeech()) return true;
-  if (still()) await needKinds(["speech"], t("Generate All"), {still, run: genAll});
+  if (still()) chooseNarrator({still, run: genAll});
   return false;
 }
 let GEN_ERR = null;  // why the last line that failed did (the server's sentence)

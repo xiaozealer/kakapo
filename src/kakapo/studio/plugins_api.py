@@ -78,8 +78,9 @@ class LocalServer(BaseModel):
     port: int | None = Field(..., strict=True, ge=1024, le=65535)  # explicit null disconnects
 
 
-class LocalFolder(BaseModel):
+class SetupReq(BaseModel):
     folder: str | None = None
+    narrate: bool = False  # chosen as the narrator: it becomes the speech model once it is set up
 
 
 class Jobs:
@@ -90,7 +91,8 @@ class Jobs:
         self.jobs = {}
         self.lock = threading.Lock()
 
-    def start(self, plugin, local_folder=None) -> str:
+    def start(self, plugin, local_folder=None, prepare_narration=None) -> str:
+        """Reserve a narrator choice only after accepting the job. Apply it before reporting success."""
         with self.lock:
             busy = next((j for j in self.jobs.values() if j["plugin"] == plugin.id and j["state"] == "running"), None)
             if busy:
@@ -101,10 +103,12 @@ class Jobs:
             job = {"job": jid, "plugin": plugin.id, "state": "running", "frac": 0.0, "stage": "starting",
                    "progress": snapshot("starting"), "error": None, "said": None, "describe": None, "_stop": threading.Event()}
             self.jobs[jid] = job
-        threading.Thread(target=self._go, args=(job, plugin, local_folder), daemon=True).start()
+        # Storage actions take the selection lock before the jobs lock. Never nest them in reverse order.
+        after = prepare_narration() if prepare_narration else None
+        threading.Thread(target=self._go, args=(job, plugin, local_folder, after), daemon=True).start()
         return jid
 
-    def _go(self, job, plugin, local_folder):
+    def _go(self, job, plugin, local_folder, after=None):
         from kakapo.runtime.progress import snapshot
 
         def progress(frac, stage):
@@ -120,6 +124,8 @@ class Jobs:
         try:
             r = su.set_up(plugin, self.workspace, progress=progress, should_stop=job["_stop"].is_set, run=self.run, fetch=self.fetch,
                           access=self.access, report=report, local_folder=local_folder)
+            if after is not None and not job["_stop"].is_set():
+                after(plugin)
             end("done", frac=1.0, said=r["said"], describe=r["describe"])
         except su.Stopped:
             end("stopped")
@@ -373,12 +379,13 @@ def needs_view(reg, workspace, kinds, budget=None, quick=False) -> list:
     return out
 
 
-def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_use=None, before_setup=None, access=None,
+def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_use=None, before_setup=None, prepare_narration=None, access=None,
                 licence_fetch=None, hub_fetch=None) -> APIRouter:
     """registry: a fixed Registry (default: read again on each request). run, fetch: the command runner and downloader
     set-up uses (runtime/setup.py's by default). budget: GB free for models in /api/capabilities (default memory.budget_gb).
     in_use(plugin) -> a sentence when the plugin is a model the studio is using now and so cannot be removed, else None.
     before_setup(plugin): called before a set-up starts (the studio notes its chat model before another is downloaded).
+    prepare_narration(): return a callback for applying the chosen narrator once the download finishes.
     access(repo), licence_fetch(plugin, ws): whether a gated Hugging Face repo can be read, and reading a licence from a
     repo (setup.hf_access and setup.fetch_licence by default). hub_fetch(url) -> JSON: how the hub asks Hugging Face
     (kakapo/hub's own by default)."""
@@ -479,7 +486,7 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
             raise HTTPException(400, str(ex)) from ex
 
     @router.post("/api/plugins/{pid}/setup")
-    def setup(pid: str, request: Request, body: LocalFolder | None = None):
+    def setup(pid: str, request: Request, body: SetupReq | None = None):
         folder = body.folder if body else None
         if folder is not None:
             require_local(request)
@@ -490,9 +497,16 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
             raise HTTPException(400, su.state(p, ws)["next"]["en"])
         if p.variant.network == "loopback":
             raise HTTPException(400, f"Choose Connect local server for {p.name} under Models.")
+        options = {}
+        if body and body.narrate:
+            from kakapo.services import speak
+
+            if prepare_narration is None or not speak.narrates(p):
+                raise HTTPException(400, f"{p.name} cannot narrate here.")
+            options["prepare_narration"] = prepare_narration
         if before_setup is not None and not jobs.busy(p.id):
             before_setup(p)
-        return {"job": jobs.start(p, folder) if folder is not None else jobs.start(p)}
+        return {"job": jobs.start(p, folder, **options) if folder is not None else jobs.start(p, **options)}
 
     @router.delete("/api/plugins/{pid}")
     def delete(pid: str):
@@ -663,12 +677,27 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         except metadata_advice.AdviceError as exc:
             raise HTTPException(400, str(exc)) from None
 
+    def model_budget():
+        from kakapo import memory
+
+        return memory.budget_gb() if budget is None else budget() if callable(budget) else budget
+
+    @router.get("/api/hub/fit")
+    def hub_fit(repo: str, task: str = "speech"):
+        from kakapo import hub, memory
+
+        return memory.hardware(hub.preview_memory(repo, task, reg(), get=hub_get), model_budget())
+
     @router.get("/api/hub/search")
     def hub_search(q: str = "", task: str = "speech", limit: int = 20):
-        from kakapo import hub
+        from kakapo import hub, memory
+        from kakapo.runtime import remote_config
 
         r = reg()
-        out = {"runtime": hub.labels(r), "task": task, "searchable": hub.searchable(task, r), "rows": []}
+        room = model_budget()
+        local = {p.id: memory.hardware(p.variant.memory_gb, room, measured=p.variant.measured, server=remote_config.is_service(p))
+                 for p in r.plugins() if p.variant and not p.manifest.runtime}
+        out = {"runtime": hub.labels(r), "task": task, "searchable": hub.searchable(task, r), "rows": [], "local_hardware": local}
         catalogue = hub.Catalogue(r, task)
         out["matches"] = catalogue.matches(q) if q.strip() else None
         if not out["searchable"] or catalogue.bundled(q):
@@ -679,7 +708,15 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
                               installed={p.id for p in r.plugins()}, registry=r, warnings=warnings)
             if warnings:
                 out["warning"] = warnings[0]
-            out["rows"] = [{**row, "capabilities": discovery.from_hub(row)} for row in rows if not catalogue.bundled(row["repo"])]
+            for row in rows:
+                if catalogue.bundled(row["repo"]):
+                    continue
+                result = {**row, "capabilities": discovery.from_hub(row)}
+                if row.get("plugin") in local:
+                    result["hardware"] = local[row["plugin"]]
+                elif row.get("gated"):
+                    result["hardware"] = memory.hardware(None, room)
+                out["rows"].append(result)
         except hub.HubError as ex:
             if not out["matches"]:
                 raise HTTPException(502, str(ex)) from None

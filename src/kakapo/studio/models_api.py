@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from kakapo import config, director_profile, llm, llm_builtin, llm_providers, memory
 from kakapo import models as catalog
+from kakapo import narrators as narrator_options
 from kakapo.runtime import chat_discovery, chat_runtimes
 from kakapo.settings import WorkspaceSettings
 from kakapo.studio import chat_hub, model_options_api, model_storage, plugins_api, runtimes_api
@@ -78,7 +79,8 @@ def mount(app, engine):
     """Register model and plugin endpoints for the same live engine and workspace."""
     model_options_api.mount(app, engine.root)
     settings = WorkspaceSettings(engine.root)
-    selecting = threading.Lock()
+    selecting = threading.RLock()
+    pending_narrator = None
 
     def speech_choices(reg=None):
         """The chapter's speech models: every speak/1 plugin here that can narrate, bundled or added (read again on each
@@ -93,7 +95,9 @@ def mount(app, engine):
         """Show the active models even when the chat folder is outside the search path."""
         speech = {
             "current": engine.version,
-            "options": [{"id": c["id"], "label": c["name"], "available": c["available"]} for c in speech_choices()],
+            # server: runs from the user's own local server, so it narrates only when the user picks it
+            "options": [{"id": c["id"], "label": c["name"], "available": c["available"], **({"server": True} if c["server"] else {})}
+                        for c in speech_choices()],
         }
         path, folders = config.llm_path(), config.llm_folders()
         loaded = llm.loaded_path()
@@ -124,6 +128,7 @@ def mount(app, engine):
 
     def select(speech=None, folder=None, assistant=None, reviewer=None, local_translation=None):
         """Validate every choice before changing any, then save them together."""
+        nonlocal pending_narrator
         with selecting:
             changes = {}
             if speech is not None:
@@ -172,6 +177,7 @@ def mount(app, engine):
 
             if speech is not None:
                 engine.set_version(speech)
+                pending_narrator = None  # a manual choice supersedes any earlier download
             if folder is not None:
                 loaded = llm.loaded_path()
                 if ((loaded and loaded.resolve() != path.resolve())
@@ -195,6 +201,39 @@ def mount(app, engine):
             if (assistant is not None or reviewer is not None) and llm_builtin.loaded() and not any(
                     llm_builtin.loaded_for(p) for p in (config.llm_path(), llm_providers.folder(), config.reviewer_chosen()) if p):
                 llm_builtin.unload()  # the folder no role uses now
+
+    @app.get("/api/narrators")
+    def get_narrators():
+        """The narrators this computer can use, with their download, memory and licence (kakapo/narrators.py)."""
+        from kakapo.runtime import registry
+
+        shown = narrator_options.view(registry.load(workspace=engine.root), engine.root, engine.version)
+        for row in shown["options"]:
+            row["setting_up"] = router.jobs.busy(row["plugin"])
+        return shown
+
+    def prepare_narration():
+        """Keep the last request, even if two downloads complete in the opposite order."""
+        nonlocal pending_narrator
+        with selecting:
+            pending_narrator = request = object()
+
+        def finished(plugin):
+            from kakapo.services import speak
+
+            with selecting:
+                if request is not pending_narrator:
+                    return
+                speech = speak.model_id(plugin)
+                try:
+                    select(speech)
+                except HTTPException as ex:
+                    if ex.status_code != 409:
+                        raise
+                    # Don't interrupt an active line. Use the chosen narrator on restart.
+                    settings.update(speech=speech)
+
+        return finished
 
     @app.post("/api/model")
     def set_model(r: ModelReq):
@@ -267,7 +306,7 @@ def mount(app, engine):
 
     chat = chat_hub.mount(app, pin_director)
 
-    router = plugins_api.mount(app, engine.root, in_use=plugin_in_use, before_setup=before_plugin_setup)
+    router = plugins_api.mount(app, engine.root, in_use=plugin_in_use, before_setup=before_plugin_setup, prepare_narration=prepare_narration)
 
     from contextlib import contextmanager
 

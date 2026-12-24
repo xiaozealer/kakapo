@@ -127,7 +127,7 @@ def paused_builds(root, build):
 
 def starter_view(engine):
     """Whether starter voices can be made here now ({ready, model}), and when not, the model to set up for them
-    ({need: {id, short, name, download_mb}}; null when none that designs voices runs on this computer)."""
+    ({need: {id, short, name, download_mb, licence}}; null when none that designs voices runs on this computer)."""
     from kakapo.runtime import setup as su
 
     P = engine.root
@@ -143,7 +143,8 @@ def starter_view(engine):
     except Exception:
         mb = o.variant.size_mb
     return {"ready": False, "model": None,
-            "need": {"id": o.id, "short": o.manifest.catalogue.get("id") if o.source == "bundled" else None, "name": o.name, "download_mb": mb}}
+            "need": {"id": o.id, "short": o.manifest.catalogue.get("id") if o.source == "bundled" else None, "name": o.name, "download_mb": mb,
+                     "licence": o.manifest.licence.weights}}
 
 
 def voice_summary(engine, report, url_of):

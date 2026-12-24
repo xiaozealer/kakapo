@@ -1,18 +1,37 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
+import HardwareBadge from './HardwareBadge.vue'
+import { fitLookup } from './hardwareFit'
 import MetadataAdvice from './MetadataAdvice.vue'
 import { commands as api, type hub } from './catalog'
 import { tr } from '../../api/shared'
 import ModelRow from './ModelRow.vue'
 import Icon from '../../components/Icon.vue'
 const props = defineProps<{ view: ReturnType<typeof hub> }>()
-const compatible = ref(false)
+const compatible = ref(props.view.compatible)
 watch(
   () => props.view.session,
   () => {
-    compatible.value = false
+    compatible.value = props.view.compatible
   },
 )
+// Estimates the search did not bring are asked for afterwards, never for a gated or unsupported model.
+const lookup = fitLookup((repo, signal) => api.hubFit(props.view.task, repo, signal))
+watch(
+  // separate sources: one array would be new, so changed, at every render
+  [() => props.view.session, () => props.view.search, () => props.view.task],
+  () => lookup.reset(),
+)
+watch(
+  () =>
+    props.view.results.filter((x) => x.runs && !x.gated && !x.hardware && !x.localRow).map((x) => x.repo),
+  (repos) => lookup.want(repos),
+  { immediate: true },
+)
+onUnmounted(lookup.reset)
+type Found = (typeof props.view.results)[number]
+const known = (x: Found) => x.hardware ?? lookup.found.get(x.repo) ?? null
+const checking = (x: Found) => !x.hardware && !x.gated && !lookup.found.has(x.repo)
 const rows = computed(() => props.view.rows.filter((r) => !compatible.value || r.runsHere))
 const results = computed(() =>
   props.view.results.filter((x) => !compatible.value || (x.localRow ? x.localRow.runsHere : x.runs)),
@@ -44,7 +63,15 @@ const results = computed(() =>
   </p>
   <template v-if="rows.length">
     <div class="lbl-top">{{ tr('Models for this') }}</div>
-    <div class="group"><ModelRow v-for="r in rows" :key="r.id" :row="r" :busy="view.busy" /></div>
+    <div class="group">
+      <ModelRow
+        v-for="r in rows"
+        :key="r.id"
+        :row="r"
+        :busy="view.busy"
+        :hardware="view.hardware ? (view.hardware[r.id] ?? null) : undefined"
+      />
+    </div>
   </template>
   <Teleport to="#hublist">
     <p v-if="view.busy" role="status" class="small">
@@ -58,7 +85,13 @@ const results = computed(() =>
       <div class="lbl-top">{{ tr('On Hugging Face') }}</div>
       <div class="group">
         <template v-for="x in results" :key="x.repo">
-          <ModelRow v-if="x.localRow" :row="x.localRow" :busy="view.busy" :source-url="x.url" />
+          <ModelRow
+            v-if="x.localRow"
+            :row="x.localRow"
+            :busy="view.busy"
+            :source-url="x.url"
+            :hardware="view.hardware?.[x.localRow.id] ?? known(x)"
+          />
           <div v-else class="gr setrow">
             <div class="glabel">
               <b
@@ -74,6 +107,7 @@ const results = computed(() =>
                 · {{ x.reason }}
               </span>
               <template v-else
+                ><span class="hint"><HardwareBadge :hardware="known(x)" :loading="checking(x)" /></span
                 ><span v-for="note in x.hints" :key="note" class="hint meta">{{ note }}</span></template
               >
               <MetadataAdvice v-if="!x.runs && !x.family && !x.gated" :repo="x.repo" />

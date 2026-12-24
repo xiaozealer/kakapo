@@ -36,7 +36,16 @@ export interface Plugin {
   }
   variant?: { download_mb: number; memory_gb: number; measured?: boolean }
 }
+// How a model's memory compares with what this computer has for models. Always an estimate for this computer.
+export interface Hardware {
+  fit: 'fits' | 'tight' | 'too_large' | null
+  fit_label: { en: string; zh: string }
+  memory_gb: number | null
+  room_gb: number | null
+  measured: boolean
+}
 interface Result {
+  hardware?: Hardware | null
   plugin: string
   repo: string
   name: string
@@ -83,6 +92,33 @@ export interface Models {
   }
   translation?: { local: boolean } // the Director's local model may draft translations (opt-in)
 }
+// Work that waits for a set-up: whether it still makes sense, and how it goes on.
+export interface Resume {
+  still: () => boolean
+  run: () => void
+}
+export interface Narrator {
+  plugin: string
+  speech: string
+  name: string
+  about: Localized
+  way: 'download' | 'server'
+  ready: boolean
+  setting_up: boolean
+  download_mb: number
+  memory_gb: number | null
+  measured: boolean
+  fit: Hardware['fit']
+  fit_label: Hardware['fit_label']
+  makes_voices: boolean
+  licence: { name: string; url: string | null; commercial_use: string; note: string | null }
+}
+export interface Narrators {
+  memory: { where: 'mac' | 'gpu' | 'cpu'; name: string; total_gb: number; room_gb: number }
+  current: string
+  options: Narrator[]
+}
+declare function api(url: '/api/narrators'): Promise<Narrators>
 declare function loadPlugins(): Promise<void>
 declare function loadSetup(): Promise<void>
 declare function refreshSpeech(): Promise<void>
@@ -100,6 +136,7 @@ export interface ChatSnapshot {
   chat: boolean
   runtime: string
   runtimes?: string[]
+  hardware?: Hardware | null
 }
 export interface Transfer {
   size?: number
@@ -169,7 +206,11 @@ declare const SETUP: {
     llm?: { path?: string; problem?: string; assistant?: string }
   }
 }
+declare function plugCall(method: 'GET', url: string, signal?: AbortSignal): Promise<Hardware>
 declare const HUB: {
+  search?: number
+  hardware?: Record<string, Hardware> | null
+  compatible: boolean
   session: number
   chooseTask: boolean
   task: string
@@ -193,6 +234,16 @@ declare function plugLicence(id: string): void
 declare function plugRemove(id: string): void
 declare function setupUseLlm(id: string): void
 declare function findModel(task: string, resume?: undefined, draft?: string, submit?: boolean): void
+declare function chooseNarrator(resume?: Resume): void
+declare function setupNarrator(id: string, resume?: Resume): Promise<void>
+declare function openSetup(task: null, section: 'library', plugin: string): Promise<void>
+declare function findModel(
+  task: string,
+  resume: Resume | undefined,
+  draft: undefined,
+  submit: false,
+  compatible: true,
+): void
 declare function hubTask(task: string): void
 declare function hubAdd(index: number): void
 declare function gb(mb: number): string
@@ -200,6 +251,17 @@ declare function cap(s: string): string
 declare function tj(s: string[]): string
 
 export const commands = {
+  hubFit: (task: string, repo: string, signal: AbortSignal) =>
+    plugCall(
+      'GET',
+      `/api/hub/fit?task=${encodeURIComponent(task)}&repo=${encodeURIComponent(repo)}`,
+      signal,
+    ),
+  narrators: () => api('/api/narrators'),
+  chooseNarrator: () => chooseNarrator(),
+  setupNarrator: (id: string, resume?: Resume) => setupNarrator(id, resume),
+  showPlugin: (id: string) => openSetup(null, 'library', id),
+  moreNarrators: (resume?: Resume) => findModel('speech', resume, undefined, false, true),
   localModels: () => api('/api/models/local'),
   // Checks that the server answers, then saves its port. The caller refreshes the lists.
   localServer: (id: string, port: number | null) =>
@@ -386,6 +448,9 @@ export function hub() {
   return {
     task: HUB.task,
     session: HUB.session,
+    search: HUB.search ?? 0,
+    hardware: HUB.hardware ?? null, // by plugin id, null until a search has answered
+    compatible: HUB.compatible, // the search starts with compatible builds only
     tasks: HUB.chooseTask ? (PLUG.data?.findable ?? []).map((id) => ({ id, label: groups[id] ?? id })) : [],
     rows: plugins
       .filter((p) => !results.has(p.id) && (!HUB.matches || HUB.matches.includes(p.id)))

@@ -22,7 +22,8 @@ import type { Source } from './features/timeline/transcript'
 import { settingsSection, type SettingsSection } from './features/models/preferences'
 import Models from './features/models/Models.vue'
 import ModelSearch from './features/models/ModelSearch.vue'
-import { catalog, hub } from './features/models/catalog'
+import { catalog, hub, type Resume } from './features/models/catalog'
+import NarratorSetup from './features/models/NarratorSetup.vue'
 import { revealModel } from './features/models/reveal'
 import { narrationTargets, reviewed, resolved } from './features/production/inbox'
 import { syncStrip } from './features/production/workspace'
@@ -78,6 +79,10 @@ export const surfaces = {
     const host = get('line-tabs')
     if (source) draw(host, h(LineInspector, { key: source.chapter, source }))
     else clear(host)
+  },
+  narrator({ resume }: { resume?: Resume }) {
+    if (document.querySelector('dialog.narrator-setup')) return
+    dialog((onClose) => h(NarratorSetup, { resume, onClose }))
   },
   audition(source: VoiceSource) {
     dialog((onClose) => h(VoiceAudition, { source, onClose }))

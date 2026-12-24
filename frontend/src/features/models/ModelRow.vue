@@ -4,11 +4,12 @@ import ModelFiles from './ModelFiles.vue'
 import LocalServer from './LocalServer.vue'
 import type { Storage } from './modelStorage'
 import SpeechPreview from './SpeechPreview.vue'
+import HardwareBadge from './HardwareBadge.vue'
 import { ChevronRight } from '@lucide/vue'
 import { lang as language, serverText, tr } from '../../api/shared'
 import Icon from '../../components/Icon.vue'
 import { focusRow } from './reveal'
-import { commands as api, type ModelRow } from './catalog'
+import { commands as api, type Hardware, type ModelRow } from './catalog'
 const props = defineProps<{
   row: ModelRow
   showId?: boolean
@@ -16,6 +17,7 @@ const props = defineProps<{
   sourceUrl?: string
   storage?: Storage
   missingRuntime?: string
+  hardware?: Hardware | null // given in search results: how it fits this computer, null when that is not known
   connected?: boolean // its local server was connected just now: say so and offer the next step
 }>()
 const emit = defineEmits<{
@@ -68,6 +70,9 @@ async function narrate(speech: string) {
       <span class="hint" v-if="showId">{{ row.id }}</span>
       <template v-if="!file || open">
         <slot name="badges" />
+        <span v-if="hardware !== undefined && row.runsHere" class="hint"
+          ><HardwareBadge :hardware="hardware" :server="!!row.server"
+        /></span>
         <span class="hint">{{ row.about }}</span>
         <span class="hint meta">
           <span v-if="row.details && !file" :class="{ warn: row.restricted }">{{ row.details }} · </span>

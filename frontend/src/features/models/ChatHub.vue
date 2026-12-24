@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MetadataAdvice from './MetadataAdvice.vue'
+import HardwareBadge from './HardwareBadge.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { CloudDownload, Search, Check, ExternalLink, Download, X } from '@lucide/vue'
 import { commands, modelSize, type ChatSnapshot, type Models, type Role, type Transfer } from './catalog'
@@ -366,6 +367,7 @@ const useLabel = computed(() => role.value && words.value.hubUse.replace('{role}
             </div>
           </div>
           <div v-else class="small"><span class="spin"></span> {{ words.hubCheck }}</div>
+          <div v-if="row.snapshot" class="small"><HardwareBadge :hardware="row.snapshot.hardware" /></div>
           <label
             v-if="row.snapshot && !row.snapshot.folder && runtimeChoices(row.snapshot).length > 1"
             class="runtime small"

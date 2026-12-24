@@ -11,6 +11,7 @@ build that runs here. The listening models are the same on both; their environme
 
     python -m kakapo.models                     list the models and whether they are installed
     python -m kakapo.models install voxcpm2
+    python -m kakapo.models choose              compare the narrators for this computer and pick one
     python -m kakapo.models env voxcpm           only create an environment
 
 The studio's Models sheet does the same through the plugins API (studio/plugins_api.py, /api/plugins).
@@ -21,7 +22,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 import tomllib
 from functools import partial
 from pathlib import Path
@@ -630,11 +630,18 @@ def remove(model):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kakapo models", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd")
+    from kakapo import narrators  # here: it imports this module
+    from kakapo.services import speak
+
     i = sub.add_parser("install", help="set up and download one or more models")
-    i.add_argument("ids", nargs="+", choices=list(dict.fromkeys(m["id"] for b in ENV_HOMES for m in entries(b))))
+    known = [m["id"] for b in ENV_HOMES for m in entries(b)] + [speak.model_id(p) for p in speak.narrators(_bundled()[0])]
+    i.add_argument("ids", nargs="+", choices=list(dict.fromkeys(known)))
+    i.add_argument("--narrate", action="store_true", help="the first narrator among them is the one to start with, unless one was chosen before")
     i.add_argument("--accept", action="store_true", help=argparse.SUPPRESS)  # no longer needed: kept so older scripts still run
     e = sub.add_parser("env", help="only create an environment")
     e.add_argument("names", nargs="+", choices=list(envs()))
+    c = sub.add_parser("choose", help="compare the narrators for this computer and pick one")
+    c.add_argument("--if-needed", action="store_true", help="ask only when no narrator is ready")
     a = ap.parse_args(argv)
     config.enter_workspace()
     from kakapo.runtime import registry as rg
@@ -652,31 +659,31 @@ def main(argv=None):
                 except RuntimeError:
                     raise SystemExit(f"setting up {name} failed") from None
         return
+    if a.cmd == "choose":
+        narrators.choose(rg.load(), config.workspace(), if_needed=a.if_needed)
+        return
     if a.cmd == "install":
         reg = rg.load()
         by_id = {m["id"]: m for m in entries()}
         for mid in a.ids:
-            if mid not in by_id:
+            p = reg.get(by_id[mid]["plugin"]) if mid in by_id else speak.find(reg, mid)
+            narrates = p is not None and speak.narrates(p)
+            if mid not in by_id and not (narrates and p.variant.network != "loopback"):
                 candidate = next((p for p in reg.plugins() if p.source == "bundled" and p.manifest.catalogue.get("id") == mid), None)
                 if candidate and candidate.variant and candidate.variant.network == "loopback":
                     raise SystemExit(f"{candidate.name} uses a server on this computer. In Models, choose {candidate.name} → Connect local server.")
                 if candidate and candidate.variant is None:
                     raise SystemExit(su.state(candidate)["next"]["en"])
                 raise SystemExit(f"No installable build for {mid}. Run `kakapo models` to see available downloads.")
-            m = by_id[mid]
-            p = reg.get(m["plugin"])
+            m = by_id.get(mid) or {"name": p.name, "task": "speech", "licence_name": p.manifest.licence.weights, "licence_url": p.manifest.licence.url}
             print(f"{m['name']} is under the {m['licence_name']} ({m['licence_url']}).", flush=True)  # said, never asked
-            said = [None, 0.0]
-
-            def progress(frac, stage, mid=mid, said=said):  # every stage as it starts; download progress every few seconds
-                if stage != said[0] or (stage.startswith("downloading") and time.time() - said[1] > 3):
-                    print(f"{mid}: {stage}" + (f" {round(frac * 100)}%" if stage.startswith("downloading") else ""), flush=True)
-                    said[0], said[1] = stage, time.time()
-
             try:
-                su.set_up(p, progress=progress)
+                su.set_up(p, progress=narrators.progress_printer(mid))
             except su.SetupError as ex:
                 raise SystemExit(f"{mid} failed:\n{ex}") from None
+            if a.narrate and narrates:  # the first one named, and never over an earlier choice
+                a.narrate = False
+                narrators.remember(config.workspace(), speak.model_id(p), replace=False)
             print(f"{mid}: installed. " + {"speech": "Choose it under Models in the studio (a running studio sees it at once).",
                                             "llm": "It is the chat model when no other is chosen; else choose it under Models in the studio.",
                                             "designing": "Design a voice under Speakers (Design a Voice), or let a book's casting design the voices no recorded one fits."}

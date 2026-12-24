@@ -84,7 +84,7 @@ async function starterVoices(check) {  // true when the bank has voices afterwar
   const own = " " + t("To use your own voice instead, cancel and press Record a Voice….");
   if (!s.ready) {
     const ch = OWNCH ? OWNCH.chapter.n : null, mode = MODE;
-    if (await ask(title, about + t("{name} can make three starter voices (a narrator, a woman and a man) from descriptions: synthetic voices, no one's recording. It is a {size} download (once), and it speaks your lines too.", {name: s.need.name, size: gb(s.need.download_mb || 0)}) + own, t("Set Up"))) {
+    if (await ask(title, about + t("{name} can make three starter voices (a narrator, a woman and a man) from descriptions: synthetic voices, no one's recording. It is a {size} download (once), and it speaks your lines too.", {name: s.need.name, size: gb(s.need.download_mb || 0)}) + " " + t("Setting it up accepts its licence: {licence}.", {licence: s.need.licence || t("no licence stated")}) + own, t("Set Up"))) {
       if (typeof check === "function") await check();
       SETUP.queue = []; SETUP.resume = {still: () => MODE === mode && (mode !== "own" || (OWNCH && OWNCH.chapter.n === ch)), run: starterVoices};
       await openSetup(); await plugGo(s.need.id);
