@@ -135,6 +135,9 @@ def links_leaving(folder) -> list:
         for name in dirs + files:
             p = Path(d) / name
             if p.is_symlink() or getattr(os.path, "isjunction", lambda _: False)(p):  # any account can make a junction
+                # os.walk can descend into junctions even with followlinks=False.
+                if name in dirs:
+                    dirs.remove(name)
                 try:
                     ok = p.resolve().is_relative_to(root)
                 except (OSError, RuntimeError):

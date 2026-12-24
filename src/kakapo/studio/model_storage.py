@@ -46,7 +46,9 @@ def _files(paths):
         if portable.is_link(path) or path.is_file():
             yield path
             continue
-        for root, _, names in os.walk(path):
+        for root, dirs, names in os.walk(path):
+            if portable.WINDOWS:
+                dirs[:] = [d for d in dirs if not portable.is_link(Path(root) / d)]
             for name in names:
                 file = Path(root) / name
                 if not file.is_symlink():

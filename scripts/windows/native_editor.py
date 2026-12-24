@@ -173,9 +173,10 @@ def setup(into, uv, source=SOURCE, run=subprocess.run):
                "--only-binary", ":all:", "-r", pins)
             copy = Path(built) / "source"  # a build writes beside what it builds, and would also pick up what an older one left
             copy.mkdir()
-            for item in Path(source).iterdir():
-                if item.is_file():
-                    shutil.copyfile(item, copy / item.name)
+            # A checkout can also be a workspace with private files in its root.
+            for name in ("pyproject.toml", "README.md", "LICENSE", "NOTICE", "docs/LICENSING-SCOPE.md"):
+                (copy / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(Path(source) / name, copy / name)
             for name in ("src", "sdk"):
                 shutil.copytree(Path(source) / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", "*.egg-info", "build"))
             do(uv, "build", "--wheel", "--managed-python", "--python", PYTHON, "--out-dir", built, copy)
@@ -245,7 +246,7 @@ class Studio:
 
     def kill(self):
         """As a crash or a power cut: no chance to finish anything."""
-        if self.process is None:
+        if self.process is None or self.process.poll() is not None:
             return
         if WINDOWS:
             subprocess.run(["taskkill", "/PID", str(self.process.pid), "/T", "/F"], capture_output=True)
@@ -297,11 +298,11 @@ print("RESULT " + json.dumps(out))
 """
 
 
-def tone(seconds=1.0, rate=48000) -> bytes:
+def silent_fixture(seconds=1.0, rate=48000) -> bytes:
     out = io.BytesIO()
     with wave.open(out, "wb") as w:
         w.setparams((1, 2, rate, 0, "NONE", ""))
-        w.writeframes(b"".join(int(8000 * ((i // 60) % 2 * 2 - 1)).to_bytes(2, "little", signed=True) for i in range(int(seconds * rate))))
+        w.writeframes(bytes(2 * int(seconds * rate)))
     return out.getvalue()
 
 
@@ -386,7 +387,7 @@ def smoke(python, report=None, keep=False) -> int:
 
     def import_audio():
         before = set(project()["clips"])
-        studio.upload(f"/api/projects/{seen['project']}/import", "录音 one.wav", tone())
+        studio.upload(f"/api/projects/{seen['project']}/import", "录音 one.wav", silent_fixture())
         new = set(project()["clips"]) - before
         assert len(new) == 1, new
         seen["takes"] = {k: c["takes"] for k, c in project()["clips"].items()}

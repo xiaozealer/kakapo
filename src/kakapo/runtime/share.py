@@ -110,6 +110,8 @@ def where(path) -> int | None:
 
 def _files(folder):
     for root, dirs, names in os.walk(folder):
+        if os.name == "nt":
+            dirs[:] = [d for d in dirs if not os.path.isjunction(os.path.join(root, d))]
         dirs.sort()
         for name in sorted(names):
             p = os.path.join(root, name)
