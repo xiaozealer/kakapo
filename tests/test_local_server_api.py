@@ -72,6 +72,25 @@ def test_unconnected_server_is_never_the_startup_choice(tmp_path, monkeypatch):
     assert config.speech_model() == "drama3"
 
 
+def test_a_connected_server_narrates_after_a_restart_only_if_chosen(tmp_path, monkeypatch):
+    from kakapo import config
+    from kakapo.runtime import setup
+
+    monkeypatch.setenv("KAKAPO_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("KAKAPO_MODELS", str(tmp_path / "models"))
+    monkeypatch.setenv("KAKAPO_BACKEND", "cuda")
+    monkeypatch.delenv("KAKAPO_SPEECH", raising=False)
+    before = config.speech_model()
+    remote_config.set_local(tmp_path, PID, 8011)
+    assert config.speech_model() == before != "drama3"  # no other narrator is set up
+
+    real = setup.state
+    monkeypatch.setattr(setup, "state", lambda p, *a, **k: {**real(p, *a, **k), "ready": p.id in (PID, "openbmb.voxcpm2")})
+    assert config.speech_model() == "voxcpm2"  # Drama 3 comes first in the catalogue, but nobody chose it
+    monkeypatch.setenv("KAKAPO_SPEECH", "drama3")  # Use for narration saves this
+    assert config.speech_model() == "drama3"
+
+
 def test_active_server_cannot_be_replaced_or_disconnected(tmp_path):
     app = FastAPI()
     reg = registry.load(backend="cuda", platform="linux-x86_64", installed=False)

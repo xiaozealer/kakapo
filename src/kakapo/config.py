@@ -501,8 +501,9 @@ def speech_model() -> str:
     """The speech model the studio starts with (KAKAPO_SPEECH, which the studio sets from the model last chosen under
     Models): the id of a speak/1 plugin that can narrate here (services/speak.model_id: its [catalogue] speech id, such as
     "drama3", "voxcpm2" or "2.0", else its plugin id). Unset, or naming none of them: the first narrator that is set up,
-    in [catalogue] order; with none set up, the one this computer should start with (models.default_speech). Read from
-    the plugins' manifests and set-up state, never from a list of names here."""
+    in [catalogue] order; with none set up, the one this computer should start with (models.default_speech). A model on
+    the user's own local server is only ever used when chosen: connecting one must not change the narrator at the next
+    start. Read from the plugins' manifests and set-up state, never from a list of names here."""
     from kakapo.runtime import registry, remote_config, setup
     from kakapo.services import speak  # here: both import this module
 
@@ -515,6 +516,8 @@ def speech_model() -> str:
         ):
             return v
     for p in speak.narrators(reg):
+        if remote_config.is_local_server(p):
+            continue
         try:
             if setup.state(p)["ready"]:
                 return speak.model_id(p)
