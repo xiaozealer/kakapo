@@ -238,7 +238,7 @@ $("bank-file").onchange = e => { const f = e.target.files[0]; e.target.value = "
 $("bank-del").onclick = async () => { const n = INFO.bank.current; if (await ask(t("Delete the voice bank {name}?", {name: n}), t("All its voices and clips are deleted. This cannot be undone."), t("Delete"), true)) deleteBank(n); };
 $("keysclose").onclick = () => $("keys").close();
 
-// ---- keyboard: single keys act on the selected line unless a text field has the focus; ⌘ shortcuts work everywhere
+// ---- keyboard: single keys act on the selected line unless a text field has the focus; ⌘ (elsewhere Ctrl) shortcuts work everywhere
 function stopAll() {
   if (BJOB && BJOB.state === "running") bookPause(true);
   if (BUSY === "generate") genAll(); else if (BUSY === "direct") directAll();

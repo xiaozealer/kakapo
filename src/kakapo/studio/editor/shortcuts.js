@@ -1,3 +1,10 @@
+// The shortcuts that work everywhere, on a Mac with ⌘ and elsewhere with Ctrl. Not Ctrl+Shift+I (the browser's own tools),
+// and nothing with Ctrl+Alt: AltGr types letters with it.
+function studioKey(e, k) {
+  if (e.metaKey) return e.ctrlKey ? {s: "sidebar", i: "inspector", ".": "stop"}[k] : {Enter: "generate", ".": "stop"}[k];
+  if (!MAC && e.ctrlKey && !e.altKey && !e.shiftKey) return {Enter: "generate", ".": "stop", b: "sidebar", i: "inspector"}[k];
+}
+const STUDIO_KEYS = {generate: () => genAll(), stop: () => stopAll(), sidebar: () => toggleSidebar(), inspector: () => toggleInspector()};
 document.addEventListener("keydown", e => {
   if (document.querySelector("dialog[open]")) return;
   if (e.target.closest?.("audio,video")) return;  // leave Space and seeking to native media controls
@@ -7,12 +14,12 @@ document.addEventListener("keydown", e => {
   if (k === "Escape" && floatingSidebar() && !e.isComposing && !e.defaultPrevented && !t.closest?.("[popover]")) {
     e.preventDefault(); setSidebar(false, true); return;
   }
+  const command = studioKey(e, k);
   // Don't send Delete or generation shortcuts to hidden editors.
-  if (document.body.dataset.workspace === "review" && !document.body.classList.contains("exportsmode") && !(e.metaKey && (k === "." || (e.ctrlKey && k === "s")))) return;
-  if (e.metaKey && !e.ctrlKey && k === "Enter" && !(t.id === "src")) { e.preventDefault(); genAll(); return; }
-  if (e.metaKey && k === ".") { e.preventDefault(); stopAll(); return; }
-  if (e.metaKey && e.ctrlKey && k === "s") { e.preventDefault(); toggleSidebar(); return; }
-  if (e.metaKey && e.ctrlKey && k === "i") { e.preventDefault(); toggleInspector(); return; }
+  if (document.body.dataset.workspace === "review" && !document.body.classList.contains("exportsmode") && !["stop", "sidebar"].includes(command)) return;
+  if (command && !(command === "generate" && t.id === "src")) {
+    e.preventDefault(); if (!e.repeat) STUDIO_KEYS[command](); return;  // held down, it would start and stop by turns
+  }
   if (floatingSidebar()) return;  // never send library keystrokes to the covered editor
   if (typing) { if (e.key === "Escape" && t.classList.contains("txt")) { t.blur(); select(SEL[MODE], true); } return; }
   if (document.body.classList.contains("exportsmode")) {  // Space plays or pauses the export that is open
