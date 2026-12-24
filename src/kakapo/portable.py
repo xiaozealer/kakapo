@@ -19,10 +19,19 @@ import signal
 import stat
 import subprocess
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 WINDOWS = os.name == "nt"
 PATIENCE_S = 2.0  # how long a file another program holds open is waited for
+
+
+def windows_tool_path():
+    """Keep tool lookups independent of the project selected as the working directory."""
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
+    # Windows PATH can explicitly include the current directory via an empty
+    # component, "." or a drive-relative directory, even with the flag above.
+    entries = os.environ.get("PATH", "").split(";")
+    os.environ["PATH"] = ";".join(p for p in entries if PureWindowsPath(p.strip('"')).is_absolute())
 
 
 def env_python(folder) -> Path:

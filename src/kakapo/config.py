@@ -626,4 +626,5 @@ def ensure_ffmpeg():
         link = folder / "ffmpeg"
         if not link.exists():
             link.symlink_to(exe)
-    os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
+    previous = os.environ.get("PATH")
+    os.environ["PATH"] = f"{folder}{os.pathsep}{previous}" if previous else str(folder)

@@ -15,7 +15,7 @@ import tempfile
 import threading
 import time
 
-from kakapo import __version__
+from kakapo import __version__, portable
 
 PROTOCOL = 1
 LOOPBACK = "127.0.0.1"
@@ -191,7 +191,7 @@ def main():
         # never search a project folder for an executable.
         if sys.platform == "win32":
             os.environ["PYTHONUTF8"] = "1"
-            os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
+            portable.windows_tool_path()
             os.environ.pop("KAKAPO_BACKEND", None)
         os.environ.setdefault("KAKAPO_PIPELINE_PYTHON", sys.executable)
         try:

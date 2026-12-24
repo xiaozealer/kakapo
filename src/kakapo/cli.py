@@ -5,7 +5,7 @@ import os
 import subprocess
 import sys
 
-from kakapo import __version__
+from kakapo import __version__, portable
 
 COMMANDS = {
     # build the voice bank from audio
@@ -66,8 +66,7 @@ def main(argv=None):
             print("Kakapo needs Python's UTF-8 mode on Windows: start it with python -X utf8 -m kakapo, or set PYTHONUTF8=1.", file=sys.stderr)
             return 2
         os.environ["PYTHONUTF8"] = "1"  # -X is not passed on; every step and worker started from here needs it too
-        # Windows looks for a program in the current folder first, which is the workspace: only PATH counts here
-        os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
+        portable.windows_tool_path()
     if not argv or argv[0] in ("-h", "--help"):
         width = max(map(len, COMMANDS))
         print(f"kakapo {__version__}\n\nusage: kakapo <command> [options]   (kakapo <command> --help for its options)\n\n"

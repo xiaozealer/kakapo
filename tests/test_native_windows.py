@@ -67,6 +67,13 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(self.run_cli(0)[0], 2)
         self.assertEqual(self.run_cli(1), (0, "1"))
 
+    def test_tools_never_use_workspace_relative_search_folders(self):
+        folders = r'C:\Windows\System32;;.;.\bin;C:tools;bin;\tools;"D:\Audio Tools";'
+        with mock.patch.dict(os.environ, {"PATH": folders}):
+            portable.windows_tool_path()
+            self.assertEqual(os.environ["NoDefaultCurrentDirectoryInExePath"], "1")
+            self.assertEqual(os.environ["PATH"], r'C:\Windows\System32;"D:\Audio Tools"')
+
 
 class FilesTest(WorkspaceCase):
     def setUp(self):
