@@ -96,3 +96,16 @@ Hold the merge if rights or scope remain unclear. Send private authorization doc
 ## Security
 
 Use the private reporting process in [SECURITY.md](SECURITY.md) for security problems.
+
+## Building release installers
+
+Publishing a GitHub release or prerelease for a protected version tag (for example,
+`v0.4.0-preview`) automatically rebuilds the macOS, Linux and Windows WSL2 installers.
+The version must match `pyproject.toml`. Use a commit from `main`. The build waits
+for push CI on that commit and uses the tagged source even if the branch advances.
+The release is visible during the build. Only the three installer names are replaced.
+
+To review installers privately first, tag the current green `main` commit and run
+**Actions → Build release installers** on `main` with the tag and a blank release ID.
+This creates a draft. Publishing it later triggers a fresh build. To retry a failed
+build, rerun **Build release installers** for that tag in Actions.

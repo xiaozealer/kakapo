@@ -1,19 +1,46 @@
-name: Draft release
+name: Build release installers
+run-name: Build installers for ${{ inputs.tag }}
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing version tag on the current main commit (e.g. v0.4.0)
+        description: Existing version tag (e.g. v0.4.0)
         required: true
+        type: string
+      release_id:
+        description: Set by GitHub on publication. Leave blank for a private draft.
         type: string
 
 permissions: {}
 concurrency:
-  group: kakapo-release
+  group: kakapo-release-${{ inputs.tag }}
   cancel-in-progress: false
+env:
+  TAG: ${{ inputs.tag }}
+  RELEASE_ID: ${{ inputs.release_id }}
 
 jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.guard.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the release and wait for CI on the exact tagged commit
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/release_guard.py --wait
+
   release:
+    needs: verify
     if: github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: macos-15
     timeout-minutes: 45
@@ -22,38 +49,36 @@ jobs:
       actions: read
       contents: write
     env:
-      # Build against the macOS 26 SDK, including on macOS 15 hosts.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-      TAG: ${{ inputs.tag }}
+      BUILD_SHA: ${{ needs.verify.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the protected branch, existing tag and latest CI run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I .github/scripts/release_guard.py
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_SHA }}
+          path: source
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version-file: .python-version
-      - name: Build and validate the Apple silicon preview
+          python-version-file: source/.python-version
+      - name: Build and validate the Apple silicon disk image
+        working-directory: source
         run: |
+          test "$(git rev-parse HEAD)" = "$BUILD_SHA"
           python -m pip install uv==0.13.10
           uv python install 3.13
           bash scripts/make_dmg.sh "$TAG"
           (cd dist && shasum -a 256 -c "Kakapo-$TAG-macOS-arm64.dmg.sha256")
         shell: bash
       - name: Build Linux and Windows WSL2 installers from the same revision
+        working-directory: source
         run: bash scripts/make_installers.sh "$TAG"
-      - name: Recheck immediately before creating a draft for human review
+      - name: Recheck the tag and CI before attaching all three installers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -I .github/scripts/release_guard.py
-          preview=()
-          if [[ "$TAG" == *-* ]]; then preview=(--prerelease); fi
-          gh release create "$TAG" \
-            "dist/Kakapo-$TAG-macOS-arm64.dmg" \
-            "dist/Kakapo-$TAG-Linux-x86_64-Setup" \
-            "dist/Kakapo-$TAG-Windows-x64-WSL2-Setup.exe" \
-            --draft "${preview[@]}" --verify-tag --title "Kakapo $TAG" --generate-notes
+          python3 -I .github/scripts/release_assets.py

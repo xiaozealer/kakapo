@@ -70,7 +70,7 @@ def test_workflow_permissions_runners_and_pins():
     allowed = {"actions/checkout", "actions/setup-python", "actions/setup-node"}
     assert set(settings["patterns_allowed"]) == {f"{action}@*" for action in allowed}
     files = [p for p in (ROOT / "workflows").iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"ci.yml", "cla.yml", "release.yml", "owner-review.yml", "review-signal.yml"}
+    assert {p.name for p in files} == {"ci.yml", "cla.yml", "release.yml", "release-published.yml", "owner-review.yml", "review-signal.yml"}
     for file in files:
         doc = workflow(file.stem)
         for key, job in doc["jobs"].items():
@@ -79,7 +79,9 @@ def test_workflow_permissions_runners_and_pins():
             rights = job.get("permissions", doc.get("permissions"))
             assert isinstance(rights, dict)
             writes = {k for k, v in rights.items() if v == "write"}
-            assert writes == {"ci": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(), "release": {"contents"}}[file.stem]
+            expected = {"ci": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(),
+                        "release-published": {"actions"}, "release": {"contents"} if key == "release" else set()}
+            assert writes == expected[file.stem]
             if "contents" in writes:
                 assert job["environment"] == "release"
                 assert set(doc["on"]) == {"workflow_dispatch"}
@@ -91,3 +93,19 @@ def test_workflow_permissions_runners_and_pins():
                 assert action in allowed and re.fullmatch("[0-9a-f]{40}", pin)
                 if action == "actions/checkout":
                     assert step["with"]["persist-credentials"] == "false"
+
+
+def test_release_publication_only_dispatches_a_protected_build():
+    trigger = workflow("release-published")
+    assert trigger["on"] == {"release": {"types": ["published"]}}
+    job = trigger["jobs"]["dispatch"]
+    assert "github.ref_protected" in job["if"] and "refs/tags/v" in job["if"]
+    assert job["permissions"] == {"actions": "write"}
+    step, = job["steps"]
+    assert step["run"] == 'gh workflow run release.yml --ref main -f tag="$TAG" -f release_id="$RELEASE_ID"'
+    assert step["env"]["RELEASE_ID"] == "${{ github.event.release.id }}"
+    assert step["env"]["TAG"] == "${{ github.event.release.tag_name }}"
+    jobs = workflow("release")["jobs"]
+    assert jobs["release"]["needs"] == "verify"
+    assert jobs["release"]["env"]["BUILD_SHA"] == "${{ needs.verify.outputs.sha }}"
+    assert jobs["release"]["steps"][1]["with"]["ref"] == "${{ env.BUILD_SHA }}"

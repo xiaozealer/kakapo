@@ -1,0 +1,22 @@
+name: Rebuild published installers
+on:
+  release:
+    types: [published]
+
+permissions: {}
+jobs:
+  dispatch:
+    if: github.ref_protected && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      # A release runs on a tag. Only main can deploy to the release environment.
+      - name: Request a build on protected main without checking out tag code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: gh workflow run release.yml --ref main -f tag="$TAG" -f release_id="$RELEASE_ID"
