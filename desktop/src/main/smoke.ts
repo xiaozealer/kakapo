@@ -9,8 +9,21 @@ const screenshots = process.env.KAKAPO_SMOKE_SCREENSHOTS
 async function capture(win: BrowserWindow, name: string) {
   if (!screenshots) return
   mkdirSync(screenshots, { recursive: true })
-  await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)')
-  await new Promise(resolve => setTimeout(resolve, 450))
+  // Hidden windows can throttle paints enough to capture a partially opened dialog.
+  win.webContents.setBackgroundThrottling(false)
+  await win.webContents.executeJavaScript(`(async () => {
+    await document.fonts.ready
+    const paint = () => new Promise(resolve => requestAnimationFrame(resolve))
+    await paint()
+    const settled = Promise.allSettled(document.getAnimations()
+      .filter(animation => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      .map(animation => animation.finished))
+    await Promise.race([settled, new Promise(resolve => setTimeout(resolve, 2000))])
+    await paint()
+    await paint()
+  })()`)
+  // Give the compositor a chance to submit the new frame on software-rendered runners.
+  await new Promise(resolve => setTimeout(resolve, 900))
   const image = await win.webContents.capturePage()
   if (image.isEmpty()) throw Error('Empty screenshot: ' + name)
   writeFileSync(join(screenshots, name + '.png'), image.toPNG())
@@ -40,7 +53,7 @@ async function captureSample(win: BrowserWindow) {
     if (!PJ.p || !pjShown()) throw Error('Sample project did not open')
   })()`)
   // Allow time for waveform rendering and the project-open notification to clear.
-  await new Promise(resolve => setTimeout(resolve, 3000))
+  await new Promise(resolve => setTimeout(resolve, 4000))
   await capture(win, 'timeline')
   await win.webContents.executeJavaScript('openSetup()')
   await capture(win, 'models')
@@ -51,11 +64,19 @@ async function captureSample(win: BrowserWindow) {
 export async function smokeTest(win: BrowserWindow, origin: string, scratch: string) {
   const page = win.webContents
   if (screenshots) {
+    page.setBackgroundThrottling(false)
     await page.executeJavaScript(`(async () => {
       for (let i = 0; i < 100 && (!OWNCH || !INFO); i++) await new Promise(resolve => setTimeout(resolve, 50))
     })()`)
     const skip = 'dialog.narrator-setup[open] .sh-foot button:not(.primary)'
-    if (await page.executeJavaScript(`!!document.querySelector('${skip}')`)) {
+    // The first-run chooser is optional and loads after the initial workspace.
+    if (await page.executeJavaScript(`(async () => {
+      for (let i = 0; i < 100; i++) {
+        if (document.querySelector('${skip}:enabled')) return true
+        await new Promise(resolve => setTimeout(resolve, 50))
+      }
+      return false
+    })()`)) {
       await capture(win, 'narrator')
       await page.executeJavaScript(`document.querySelector('${skip}')?.click()`)
     }
