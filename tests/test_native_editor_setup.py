@@ -5,6 +5,7 @@ import importlib.util
 import io
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -15,6 +16,20 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("native_editor", ROOT / "scripts/windows/native_editor.py")
 ne = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ne)
+
+
+class BundleTargetTest(unittest.TestCase):
+    def test_windows_uses_python_abi_on_arm_host(self):
+        spec = importlib.util.spec_from_file_location("bundle_editor", ROOT / "scripts/windows/bundle_editor.py")
+        bundle = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, native_editor=ne):
+            spec.loader.exec_module(bundle)
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(bundle.platform, "machine", return_value="ARM64"):
+            with mock.patch.object(bundle.sysconfig, "get_platform", return_value="win-amd64"):
+                self.assertEqual(bundle.build_target(), ("windows", f"cpython-{ne.PYTHON}-windows-x86_64-none"))
+            with mock.patch.object(bundle.sysconfig, "get_platform", return_value="win-arm64"):
+                with self.assertRaisesRegex(RuntimeError, "x64 Python"):
+                    bundle.build_target()
 
 
 class Uv:

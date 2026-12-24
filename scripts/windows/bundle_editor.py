@@ -4,17 +4,28 @@ import platform
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 from pathlib import Path
 
 from native_editor import PROBE, PYTHON, SOURCE, copy_source
 
 UV_VERSION = "0.13.10"
-TARGETS = {("win32", "amd64"): "windows", ("linux", "x86_64"): "linux", ("darwin", "arm64"): "linux"}  # Mac test harness uses the same pins
+TARGETS = {("win32", "win-amd64"): "windows", ("linux", "x86_64"): "linux", ("darwin", "arm64"): "linux"}  # Mac test harness uses the same pins
+
+
+def build_target():
+    # Windows reports the physical ARM64 machine even for an emulated x64 Python.
+    arch = sysconfig.get_platform() if sys.platform == "win32" else platform.machine().lower()
+    target = TARGETS.get((sys.platform, arch))
+    if not target:
+        raise RuntimeError(f"Unsupported editor build platform: {sys.platform} {arch}. Use x64 Python on Windows and Linux.")
+    runtime = f"cpython-{PYTHON}-windows-x86_64-none" if target == "windows" else PYTHON
+    return target, runtime
 
 
 def bundle(destination: Path):
-    target = TARGETS[sys.platform, platform.machine().lower()]
+    target, runtime = build_target()
     lock = SOURCE / "requirements" / f"{target}-editor-py313.txt"
     uv = os.environ.get("UV") or shutil.which("uv")
     if not uv or subprocess.check_output([uv, "--version"], text=True).split()[1] != UV_VERSION:
@@ -30,7 +41,7 @@ def bundle(destination: Path):
         def run(*args, **kw):
             return subprocess.run(args, cwd=root, env=env, check=True, **kw)
 
-        run(uv, "python", "install", "--no-bin", "--no-registry", PYTHON)
+        run(uv, "python", "install", "--no-bin", "--no-registry", runtime)
         standalone, = (root / "python").glob(f"cpython-{PYTHON}-*")
         python = standalone / ("python.exe" if os.name == "nt" else "bin/python3.13")
         query = "import sysconfig; print(sysconfig.get_path('purelib'))"
