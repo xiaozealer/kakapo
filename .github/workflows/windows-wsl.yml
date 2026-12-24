@@ -76,10 +76,8 @@ jobs:
       - name: The studio's log
         if: always()
         timeout-minutes: 2
-        run: wsl -d $env:DISTRO -e bash -c "tail -40 /home/tester/Kakapo/work/studio.log; cp /home/tester/Kakapo/work/studio.log out/ 2>/dev/null; true"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: wsl -d $env:DISTRO -e bash -c "tail -40 /home/tester/Kakapo/work/studio.log; true"
+      - name: Screenshots (base64, one JPEG to a line)
         if: always()
-        with:
-          name: windows-wsl
-          path: out
-          retention-days: 7
+        run: |
+          Get-ChildItem "$env:OUT\*.jpg" -ErrorAction SilentlyContinue | ForEach-Object { "JPEG $($_.Name) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }

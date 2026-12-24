@@ -37,7 +37,7 @@ with sync_playwright() as p:
         expect(go).to_be_disabled()
         dialog.get_by_role("checkbox").check()
         expect(go).to_be_enabled()
-        page.screenshot(path=str(OUT / f"chooser-{lang}.png"))
+        page.screenshot(path=str(OUT / f"chooser-{lang}.jpg"), type="jpeg", quality=45)
         dialog.get_by_role("button", name=skip).click()
         expect(dialog).to_have_count(0)
         page.reload(wait_until="networkidle")
