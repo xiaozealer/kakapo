@@ -1,5 +1,5 @@
 # Fish Audio Drama 3, converted here from fishaudio/drama-3 with mlx-audio (4-bit experts, 8-bit dense layers and
-# audio tower). Mac only: the makers' NVIDIA build runs as a server of its own (SGLang-Omni). Run by the mlx-audio
+# audio tower). A local SGLang-Omni server serves NVIDIA checkpoints. The MLX build is run by the mlx-audio
 # runtime (runtime, family: its worker, environment and take loop) with this folder's adapter.py: Drama 3's loader, its
 # lowering of the direction (lowering.py, drama3_text.py), its batches (drama3_batch.py) and its guard against a take
 # that goes on talking (docs/design/ADAPTERS.md). Facts from models.CATALOGUE and models.LICENCES; sounds as
@@ -14,10 +14,10 @@ homepage = "https://huggingface.co/fishaudio/drama-3"
 code_licence = "Apache-2.0"
 
 [about]
-en = "Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's description of each delivery and sounds such as sighs. The largest: the chat model is unloaded to make room."
-zh = "用克隆的声音朗读句子，支持中文、英文和许多其他语言，按导演对每句演绎的描述来说，也能发出叹气等声音。它最大：会卸载聊天模型来腾出内存。"
+en = "Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's description of each delivery and sounds such as sighs."
+zh = "用克隆的声音朗读句子，支持中文、英文和许多其他语言，按导演对每句演绎的描述来说，也能发出叹气等声音。"
 good_for = ["expressive narration", "many languages", "sounds such as sighs and laughs"]
-not_for = ["machines under 48 GB"]
+not_for = ["machines without enough memory for the selected checkpoint"]
 
 [licence]
 weights = "Fish Audio Community License"
@@ -53,6 +53,15 @@ upstream = "fishaudio/drama-3"
 size_mb = 22730
 store = "dir"
 folder = "drama3_weights_dir"
+
+# The user's server owns the weights and GPU memory. The worker is a loopback-only client.
+[[variant]]
+name = "sglang-omni"
+backend = "cuda"
+env = "main"
+entry = "worker.py"
+network = "loopback"
+memory_gb = 0.1
 
 [[op]]
 contract = "speak/1"
@@ -106,7 +115,7 @@ slight_prefix = "slightly "
 
 [op.options]
 refs = {type = "integer", default = 3, minimum = 1, maximum = 5, label = {en = "Clips per line", zh = "每句片段数"}}
-batch = {type = "integer", default = 8, enum = [1, 2, 4, 8], label = {en = "Batch", zh = "批量"}}
+batch = {type = "integer", default = 8, enum = [1, 2, 4, 8], variants = ["mlx-4bit"], label = {en = "Batch", zh = "批量"}}
 
 # what the studio says beside its Clips and Batch settings under Models (measured: docs/VERIFIED.md)
 [op.notes]

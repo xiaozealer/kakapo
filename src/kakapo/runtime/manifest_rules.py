@@ -678,14 +678,17 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
     weights = _weights(r, v, where)
     if protocol == 0 and not weights:  # a plugin may need none (the template, a tool that is all code); today's models all have some
         r.fail(f"{where} weights", "is missing: give at least one [[variant.weights]]")
+    network = r.str(v, "network", where, required=False, default="install", choices=("install", "never", "run", "loopback"))
+    # Only Studio's own reviewed clients can qualify as local while using a socket.
+    if network == "loopback" and (not r.trusted or remote or env != "main" or weights or protocol != 1):
+        r.fail(f"{where} network", "loopback requires a bundled protocol-1 client in the main environment without weights")
     return Variant(
         name=name, backend=backend, platforms=r.strs(v, "platforms", where), python=python, lock=lock, no_deps=no_deps, entry=entry, module=module,
         args=r.strs(v, "args", where), env=env, memory_gb=memory_gb,
         load_gb=r.num(memory, "load_gb", f"{where} memory", required=False),
         measured=r.bool(v, "measured", where, required=False) or r.bool(memory, "measured", f"{where} memory", required=False),
         measured_on=r.str(v, "measured_on", where, required=False) or r.str(memory, "on", f"{where} memory", required=False),
-        load_s=r.num(v, "load_s", where, required=False), network=r.str(v, "network", where, required=False, default="install",
-                                                                        choices=("install", "never", "run")),
+        load_s=r.num(v, "load_s", where, required=False), network=network,
         stack=r.str(v, "stack", where, required=False), weights=weights)
 
 

@@ -8,6 +8,12 @@ On Apple silicon, a test build exercised **Download Editor** in an empty workspa
 
 The Linux and Windows installers were cross-compiled. Their shared setup flow passed a simulated dependency install, cancellation and repeat installation. The Windows launcher relies on a configured WSL2 distribution. Fresh installations on Linux and Windows hardware remain unverified.
 
+## Local model setup
+
+On a fresh Ubuntu 22.04 container with an NVIDIA RTX PRO 6000, the source installer completed with model downloads disabled. PyTorch detected the GPU. Studio's import, connection and worker tests passed using temporary files and a loopback test server. These tests do not measure Drama 3 inference quality or verify the Windows launcher.
+
+Chrome tests exercised local folder selection and the speech server connection, including retry after a failed health check. The browser tests use simulated model endpoints. Package manager tests use stand-ins for apt, dnf and yum.
+
 ## Runtime management on Apple silicon (2026-12-19)
 
 In a disposable workspace, Settings installed MLX Audio 0.6.10 and Transformers 5.27.0.

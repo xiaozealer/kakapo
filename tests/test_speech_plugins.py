@@ -98,8 +98,9 @@ class FolderTest(unittest.TestCase):
         self.assertEqual((v.runtime, v.family, v.adapter, v.env, v.entry, v.lock), ("kakapo.mlx-audio", "fish_drama3", "adapter.py", "", ("worker.py",), "locks/mlx.txt"))
         self.assertEqual(drama.command("/env/python"), ["/env/python", str(runtime / "worker.py"), "--model", str(PLUGINS / DRAMA),
                                                         "--family", "fish_drama3", "--adapter", str(PLUGINS / DRAMA / "adapter.py")])
-        self.assertFalse((PLUGINS / DRAMA / "worker.py").exists())
-        self.assertIsNone(rg.load(backend="cuda", installed=False).get(DRAMA).variant)  # Mac only
+        server = rg.load(backend="cuda", installed=False).get(DRAMA)
+        self.assertEqual(server.command("/env/python"), ["/env/python", str(PLUGINS / DRAMA / "worker.py")])
+        self.assertEqual((server.variant.network, server.variant.weights), ("loopback", ()))
 
     def test_the_package_ships_the_plugin_files(self):
         text = (ROOT / "pyproject.toml").read_text()

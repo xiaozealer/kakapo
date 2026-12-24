@@ -87,6 +87,23 @@ def _repo_info(repo, revision):
     return HfApi().model_info(repo, revision=revision or "main", files_metadata=True, timeout=20)
 
 
+def matches_file(path, item, should_stop):
+    """Match a regular file to the publisher's LFS checksum or Git blob ID."""
+    size = path.stat().st_size
+    if size != item.size:
+        return False
+    if item.lfs is None:
+        digest, expected = hashlib.sha1(f"blob {size}\0".encode(), usedforsecurity=False), item.blob_id
+    else:
+        digest, expected = hashlib.sha256(), item.lfs.sha256
+    with path.open("rb") as src:
+        while block := src.read(4 * 1024 * 1024):
+            if should_stop and should_stop():
+                return False
+            digest.update(block)
+    return digest.hexdigest() == expected
+
+
 def _payload(folder):
     """Snapshot ordinary files without following links or silently skipping unreadable subtrees."""
     files, pending = {}, [folder]
@@ -137,20 +154,8 @@ def verified_legacy_copy(folder, w, should_stop=None):
         files = _payload(folder)
         if files.keys() != wanted:
             return None
-        for name, (size, *_) in files.items():
-            item = inventory[name]
-            if size != item.size:
-                return None
-            if item.lfs is None:
-                digest, expected = hashlib.sha1(f"blob {size}\0".encode(), usedforsecurity=False), item.blob_id
-            else:
-                digest, expected = hashlib.sha256(), item.lfs.sha256
-            with (folder / name).open("rb") as src:
-                while block := src.read(4 * 1024 * 1024):
-                    if should_stop and should_stop():
-                        return None
-                    digest.update(block)
-            if digest.hexdigest() != expected:
+        for name in files:
+            if not matches_file(folder / name, inventory[name], should_stop):
                 return None
         if _payload(folder) != files or marked(folder) != note:
             return None  # a file changed during verification

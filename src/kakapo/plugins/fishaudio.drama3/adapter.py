@@ -21,7 +21,6 @@ A line is the request lowering.py makes: {"text" (with the line's direction alre
 and the previous one), and a direction stays in the chunk of the words it is for (drama3_text.cues_with_words: alone in a
 chunk it made the model say the clip's words before the line); silence at the ends is cut.
 """
-import re
 import sys
 
 import drama3_text
@@ -33,13 +32,6 @@ from _vs_speech import Assessment, SpeechRequest, TakeResult
 CACHE_LIMIT_MB = 1024
 DEFAULTS = lowering.DEFAULTS  # the settings a line is lowered with (refs: clips per line)
 RETRY_OFFSETS = (104729, 2 * 104729)  # a take that went on talking: again with these added to its seed
-CHARS_PER_S = 4.3  # an audiobook's pace (books.audio_minutes)
-
-
-def too_long(text):
-    """Seconds past which a take of `text` went on talking: three times what its words need, and 8 s more."""
-    need = len(re.sub(r"[\W_]", "", drama3_text.CUE.sub("", text))) / CHARS_PER_S
-    return max(3 * need, need + 8)
 
 
 def lower(item, settings, *, ref_dur=None):
@@ -50,7 +42,7 @@ def lower(item, settings, *, ref_dur=None):
 
 
 def assess(request, result):
-    if result.seconds > too_long(request.text):
+    if result.seconds > drama3_text.too_long(request.text):
         print(f"Drama 3 went on talking ({result.seconds:.1f} s): another take", flush=True)
         return Assessment("retry", reason="runaway")
     return Assessment("accept")

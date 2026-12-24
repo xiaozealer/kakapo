@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ModelFiles from './ModelFiles.vue'
+import LocalServer from './LocalServer.vue'
 import type { Storage } from './modelStorage'
 import SpeechPreview from './SpeechPreview.vue'
 import { ChevronRight } from '@lucide/vue'
@@ -60,7 +61,9 @@ async function narrate(speech: string) {
           >
           <a v-else-if="row.url" :href="row.url" target="_blank" rel="noopener">{{ row.licence }}</a>
           <template v-else>{{ row.licence }}</template>
-          <template v-if="!row.model && !row.added"> · {{ tr('bundled with the studio') }}</template>
+          <template v-if="!row.model && !row.added && !row.server">
+            · {{ tr('bundled with the studio') }}</template
+          >
           <template v-if="row.runtime && !$slots.badges">
             · {{ tr('Runs with {runtime}', { runtime: row.runtime }) }}</template
           >
@@ -81,6 +84,14 @@ async function narrate(speech: string) {
         :aria-valuetext="row.note || undefined"
       />
       <span v-if="row.note" :class="row.failed ? 'err' : 'hint'">{{ row.note }}</span>
+      <LocalServer
+        v-if="row.server"
+        :key="row.id"
+        :id="row.id"
+        :server="row.server"
+        :busy="busy"
+        :active="row.action === 'current'"
+      />
       <SpeechPreview
         v-if="(!file || open) && row.speech && row.action === 'current'"
         :plugin="row.id"

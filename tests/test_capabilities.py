@@ -53,7 +53,7 @@ class View(unittest.TestCase):
 
     def test_a_plugin_that_does_not_run_here(self):
         cuda = rg.load(backend="cuda", installed=False)
-        self.assertIsNone(cap.view(cuda, {"speak": "fishaudio.drama3"})["speak"]["memory_gb"])
+        self.assertIsNone(cap.view(cuda, {"speak": "funaudiollm.cosyvoice3"})["speak"]["memory_gb"])
 
 
 class Sentence(unittest.TestCase):

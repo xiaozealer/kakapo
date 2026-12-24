@@ -26,6 +26,23 @@ test('setup depends on environment, weights and remote configuration', () => {
   }
 })
 
+test('a local service offers narration only after connection and never a download', () => {
+  const service = (set_up: boolean) => ({
+    ...bundled,
+    speech: 'voice',
+    variant: { download_mb: 0, memory_gb: 0 },
+    state: {
+      runs_here: true,
+      environment: { ready: true },
+      ready: set_up,
+      local_server: { set_up, host: set_up ? '127.0.0.1:8000' : '' },
+    },
+  })
+  expect(status(service(false), undefined)).toMatchObject({ action: '', fetches: false, showNext: true })
+  expect(status(service(true), undefined).action).toBe('narrate')
+  expect(status(service(true), undefined, 'voice').action).toBe('current')
+})
+
 test('active chat models and running jobs cannot be removed', () => {
   const chat = { ...bundled, chat: { in_use: false }, state: { ...bundled.state, installed: true } }
   expect(status(chat, undefined)).toMatchObject({ action: 'use', removable: true })

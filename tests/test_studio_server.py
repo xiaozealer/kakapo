@@ -142,7 +142,7 @@ class StudioApiTest(WorkspaceCase):
         with mock.patch.dict(os.environ), mock.patch.object(setup, "state", state):
             m = self.client.get("/api/models").json()
             options = [(o["id"], o["available"]) for o in m["speech"]["options"]]  # no VoxCPM environment in this workspace
-            drama = [("drama3", False)] if config.backend() == "mlx" else []  # Drama 3 is offered on a Mac only
+            drama = [("drama3", False)]  # MLX weights or a separately managed local server
             # then every other speak/1 plugin that clones a voice and runs here (CosyVoice3 on a Mac), not set up in this workspace
             cosy = [("funaudiollm.cosyvoice3", False)] if config.backend() == "mlx" else []
             self.assertEqual((m["speech"]["current"], options), ("2.0", drama + [("voxcpm2", False), ("2.0", True)] + cosy))

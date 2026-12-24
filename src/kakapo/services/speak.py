@@ -105,6 +105,13 @@ def _range(control):
     return None
 
 
+def _option(plugin, name):
+    spec = plugin.manifest.op(OP).options.get(name)
+    if isinstance(spec, dict) and "variants" in spec and (not plugin.variant or plugin.variant.name not in spec["variants"]):
+        return None
+    return spec
+
+
 def facts(plugin) -> dict:
     """What the studio's page and server decide a speech model's controls by, all read from its manifest's speak/1 (never
     from its name): directed in `words` (style_text) or by clips; `takes` (Regenerate makes another take); its `sounds`
@@ -120,7 +127,7 @@ def facts(plugin) -> dict:
     own = own_voices(o)
     d = o.direction
     words = d.get("style_text", "none") != "none"
-    batch = o.options.get("batch")
+    batch = _option(plugin, "batch")
     return {"plugin": m.id, "name": m.name, "words": words, "takes": d.get("takes", "none") != "none",
             "sounds": list(o.events) if d.get("events", "none") != "none" else [], "sound_labels": dict(o.event_labels),
             "mix": d.get("mood", "none") == "native", "delivery": d.get("exemplar", "none") != "none" and not words,
@@ -399,24 +406,24 @@ class SpeakService:
             said_as = {"preset": preset} if preset is not None else {"refs": [self._clip(r, absolute) for r in (ref, *more)]}
             return {"text": text, "lang": language(text).lower(), "seed": seed, "voice": said_as, "direction": dd}
 
-        options = {**self._options(op, OPTION_SETTINGS), **defaults}
+        options = {**self._options(plugin, OPTION_SETTINGS), **defaults}
         keyed = item(False)  # clips as the bank names them (relative to the workspace), so the key survives a moved workspace
         settings = self._settings(plugin)  # what its worker reports (remembered; the worker is started the first time only)
         key = request_key(OP, plugin, {"worker": settings, "options": options}, keyed)[:16]
         base = os.path.join(e.cache, f"{PREFIX}{key}.wav")
         if ref:
             e.remember(f"{PREFIX}{key}", ref["audio"], *[r["audio"] for r in more], exemplar["audio"] if exemplar else None)
-        run = self._options(op, RUN_SETTINGS)
+        run = self._options(plugin, RUN_SETTINGS)
         return cache.with_gain({"base": base, "voice": said, "ref": ref, "exemplar": exemplar, "more": more,
                                 "item": item(True), "keyed": keyed, "options": options, "run_options": {**run, **options},
                                 "settings": settings, "key": key}, gain_db)
 
-    def _options(self, op, settings):
+    def _options(self, plugin, settings):
         """{option: the engine's setting} for the manifest's [op.options] the studio sets (settings: option -> the
         engine's attribute), without a setting that is None or not among the option's choices (its enum)."""
         out = {}
         for name, attr in settings.items():
-            spec, v = op.options.get(name), getattr(self.engine, attr, None)
+            spec, v = _option(plugin, name), getattr(self.engine, attr, None)
             if spec is not None and v is not None and not (isinstance(spec, dict) and spec.get("enum") and v not in spec["enum"]):
                 out[name] = v
         return out

@@ -14,7 +14,28 @@ from pathlib import Path
 
 from . import manifest_rules as _rules
 from .manifest_rules import *  # noqa: F401,F403 - the objects, constants and helpers, as this module always had them
-from .manifest_rules import Manifest, ManifestError
+from .manifest_rules import Manifest, ManifestError, current_platform
+
+
+def unavailable(name, variants, here=None):
+    """Explain the builds a plugin actually ships, including platform-limited CPU builds."""
+    here = here or current_platform()
+    labels = {"darwin-arm64": ("Apple-silicon Mac", "Apple 芯片 Mac"),
+              "linux-x86_64": ("Linux x86-64 / WSL2", "Linux x86-64 / WSL2")}
+
+    def builds(index):
+        def label(v):
+            systems = ", ".join(labels.get(x, (x, x))[index] for x in v.platforms)
+            return f"{v.backend.upper()} ({systems})" if systems else v.backend.upper()
+
+        return " · ".join(dict.fromkeys(label(v) for v in variants))
+
+    en = f"{name} has no compatible build for this setup ({here})."
+    zh = f"{name} 没有适合当前环境（{here}）的版本。"
+    if variants:
+        en += f" Available builds — {builds(0)}."
+        zh += f" 可用版本：{builds(1)}。"
+    return {"en": en, "zh": zh}
 
 
 def parse(data: dict, file="plugin.toml", envs=None, trusted=True) -> Manifest:

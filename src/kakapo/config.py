@@ -157,12 +157,27 @@ def nvidia_gpus() -> tuple:
     return tuple(gpus)
 
 
+def host_backends() -> tuple[str, ...]:
+    """Usable local compute backends in preference order. Plugin manifests specify the builds for each."""
+    forced = os.environ.get("KAKAPO_BACKEND", "").strip().lower()
+    if forced in BACKENDS:
+        return forced, "cpu"
+    if forced == "cpu":
+        return ("cpu",)
+    if apple_silicon():
+        return "mlx", "cpu"
+    return ("cuda", "cpu") if nvidia_gpus() else ("cpu",)
+
+
 def backend() -> str:
     """Which builds of the speech and editing models run here (KAKAPO_BACKEND): "mlx" on a Mac with Apple silicon
     (the MLX ports: tts/mlx_backend, mlx-audio, dots-tts-mlx), "cuda" everywhere else (the makers' own PyTorch code: IndexTTS,
     OpenBMB's voxcpm, dots.tts; on the NVIDIA GPU, or on the CPU, very slowly, when there is none). The Models sheet offers
     the builds of this backend and the speech engine starts their workers."""
-    b = (os.environ.get("KAKAPO_BACKEND") or ("mlx" if apple_silicon() else "cuda")).strip().lower()
+    # The PyTorch distribution also contains the CPU fallback for the legacy speech workers.
+    b = (os.environ.get("KAKAPO_BACKEND") or host_backends()[0]).strip().lower()
+    if b == "cpu" and not os.environ.get("KAKAPO_BACKEND"):
+        b = "cuda"
     if b not in BACKENDS:
         raise SystemExit(f"KAKAPO_BACKEND must be one of {', '.join(BACKENDS)}, not {b!r}")
     return b
@@ -488,14 +503,16 @@ def speech_model() -> str:
     "drama3", "voxcpm2" or "2.0", else its plugin id). Unset, or naming none of them: the first narrator that is set up,
     in [catalogue] order; with none set up, the one this computer should start with (models.default_speech). Read from
     the plugins' manifests and set-up state, never from a list of names here."""
-    from kakapo.runtime import registry, setup
+    from kakapo.runtime import registry, remote_config, setup
     from kakapo.services import speak  # here: both import this module
 
     reg = registry.load()
     v = os.environ.get("KAKAPO_SPEECH")
     if v:
         p = speak.find(reg, v)
-        if p is not None and speak.narrates(p):
+        if p is not None and speak.narrates(p) and (
+            not remote_config.is_local_server(p) or remote_config.status(workspace(), p)["set_up"]
+        ):
             return v
     for p in speak.narrators(reg):
         try:

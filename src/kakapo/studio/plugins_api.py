@@ -52,7 +52,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from kakapo.runtime import capabilities, discovery, plugins_cli, select
@@ -65,6 +65,23 @@ from kakapo.studio import plugin_upload as pu
 POLICY = "personal"  # the default licence policy (select.py): anything
 
 
+def require_local(request: Request):
+    """Model paths and loopback services are controlled only from this computer."""
+    from kakapo.studio.server import LOOPBACK, passed_on
+
+    if not request.client or request.client.host not in LOOPBACK or passed_on(request):
+        raise HTTPException(403, "Manage local models from the computer running Kakapo.")
+
+
+class LocalServer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    port: int | None = Field(..., strict=True, ge=1024, le=65535)  # explicit null disconnects
+
+
+class LocalFolder(BaseModel):
+    folder: str | None = None
+
+
 class Jobs:
     """The set-up jobs, each in a thread of its own; one per plugin at a time."""
 
@@ -73,7 +90,7 @@ class Jobs:
         self.jobs = {}
         self.lock = threading.Lock()
 
-    def start(self, plugin) -> str:
+    def start(self, plugin, local_folder=None) -> str:
         with self.lock:
             busy = next((j for j in self.jobs.values() if j["plugin"] == plugin.id and j["state"] == "running"), None)
             if busy:
@@ -84,10 +101,10 @@ class Jobs:
             job = {"job": jid, "plugin": plugin.id, "state": "running", "frac": 0.0, "stage": "starting",
                    "progress": snapshot("starting"), "error": None, "said": None, "describe": None, "_stop": threading.Event()}
             self.jobs[jid] = job
-        threading.Thread(target=self._go, args=(job, plugin), daemon=True).start()
+        threading.Thread(target=self._go, args=(job, plugin, local_folder), daemon=True).start()
         return jid
 
-    def _go(self, job, plugin):
+    def _go(self, job, plugin, local_folder):
         from kakapo.runtime.progress import snapshot
 
         def progress(frac, stage):
@@ -102,7 +119,7 @@ class Jobs:
 
         try:
             r = su.set_up(plugin, self.workspace, progress=progress, should_stop=job["_stop"].is_set, run=self.run, fetch=self.fetch,
-                          access=self.access, report=report)
+                          access=self.access, report=report, local_folder=local_folder)
             end("done", frac=1.0, said=r["said"], describe=r["describe"])
         except su.Stopped:
             end("stopped")
@@ -399,6 +416,27 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
                 "problems": [{"folder": x.folder, "id": Path(x.folder).name, "problem": x.message} for x in r.problems],
                 "findable": hub.findable(r)}  # the kinds of work a model can be found for on Hugging Face (the model picker)
 
+    @router.get("/api/models/local")
+    def local_models(request: Request):
+        """Explicit discovery. Cache hits are suggestions only, never automatically selected."""
+        from kakapo import models
+        from kakapo.runtime import local_weights, weights
+        from kakapo.studio import chat_hub
+
+        require_local(request)
+        caches = list(dict.fromkeys((models.hf_cache(), models.shared_hf_cache())))
+        audio = []
+        for p in reg().plugins():
+            if chosen := local_weights.target(p, ws):
+                w, _ = chosen
+                paths = []
+                for cache in caches:
+                    if snap := weights.snapshot(cache, w.repo, w.revision):
+                        if snap.resolve().is_relative_to(cache.resolve()):
+                            paths.append(str(snap))
+                audio.append(dict(id=p.id, name=p.name, repo=w.repo, paths=paths))
+        return {"audio": audio, "chat": chat_hub.cached_models(caches), "offline": local_weights.offline()}
+
     @router.get("/api/plugins/jobs/{jid}")
     def job(jid: str):
         return jobs.view(jid)
@@ -416,14 +454,45 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         return {"plugin": p.id, "name": p.name, "weights": p.manifest.licence.weights, "url": p.manifest.licence.url or None,
                 "text": view["text"], "hf": view["hf"], "problem": view["problem"], "repo_url": view["repo_url"]}
 
+    @router.post("/api/plugins/{pid}/local-server")
+    def local_server(pid: str, body: LocalServer, request: Request):
+        from kakapo.runtime import remote_config
+
+        require_local(request)
+        p = plugin(pid)
+        if p.source != "bundled" or not remote_config.is_local_server(p):
+            raise HTTPException(400, "This model does not use a local server on this platform.")
+        try:
+            if body.port is not None:
+                remote_config.check_local(body.port)
+            with jobs.lock:
+                if jobs.busy(pid):
+                    raise HTTPException(409, "Wait for setup to finish.")
+                if in_use and remote_config.status(ws, p)["set_up"] and (reason := in_use(p)):
+                    raise HTTPException(409, reason)
+                if body.port is None:
+                    remote_config.remove(ws, pid)
+                else:
+                    remote_config.set_local(ws, pid, body.port)
+                return remote_config.status(ws, p)
+        except remote_config.RemoteConfigError as ex:
+            raise HTTPException(400, str(ex)) from ex
+
     @router.post("/api/plugins/{pid}/setup")
-    def setup(pid: str):
+    def setup(pid: str, request: Request, body: LocalFolder | None = None):
+        folder = body.folder if body else None
+        if folder is not None:
+            require_local(request)
+            if not folder.strip() or len(folder) > 4096:
+                raise HTTPException(400, "Choose a local model folder.")
         p = plugin(pid)
         if p.variant is None:
-            raise HTTPException(400, f"{p.name} has no build that runs on this computer.")
+            raise HTTPException(400, su.state(p, ws)["next"]["en"])
+        if p.variant.network == "loopback":
+            raise HTTPException(400, f"Choose Connect local server for {p.name} under Models.")
         if before_setup is not None and not jobs.busy(p.id):
             before_setup(p)
-        return {"job": jobs.start(p)}
+        return {"job": jobs.start(p, folder) if folder is not None else jobs.start(p)}
 
     @router.delete("/api/plugins/{pid}")
     def delete(pid: str):

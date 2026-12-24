@@ -135,6 +135,8 @@ def _none(en, zh) -> Choice:
 def _why(m, v, policy, budget_gb, installed, op, how) -> dict:
     """The reason for choosing m: what it fits, what it may be used for, whether it needs a download."""
     en, zh = [], []
+    if v.network == "loopback":
+        return {"en": f"Using {m.name} through its local server.", "zh": f"通过本地服务使用 {m.name}。"}
     if budget_gb is not None:
         en.append(f"it fits in the {_gb(budget_gb)} GB free here")
         zh.append(f"能放进这里可用的 {_gb(budget_gb)} GB 内存")
@@ -198,11 +200,14 @@ def choose(op, needs, plugins, policy, backend, platform, budget_gb, installed, 
     hosts = None if hosts is None else dict(hosts)
     set_up = set(hosts) if hosts is not None else installed
     runnable = [(p, local_variant(_manifest(p), backend, platform)) for p in licensed]
-    runnable = [(p, v) for p, v in runnable if v is not None]
+    waiting = {_manifest(p).id for p, v in runnable if v and v.network == "loopback" and _manifest(p).id not in installed}
+    runnable = [(p, v) for p, v in runnable if v is not None and _manifest(p).id not in waiting]
     far = [(p, remote_variant(_manifest(p))) for p in licensed]
     far = [(p, v) for p, v in far if v is not None]
     usable_far = [(p, v) for p, v in far if remote and _manifest(p).id in set_up]
     if not runnable and not usable_far:
+        if waiting:
+            return _none("Connect a local server under Models to use this model.", "请在模型中连接此模型的本地服务。")
         if far and not remote:
             return _none("The only models that can do this run somewhere else, and this project keeps everything on this computer.",
                          "能做这件事的模型都在别处运行，而这个项目只在这台电脑上处理。")
@@ -262,7 +267,8 @@ def choose(op, needs, plugins, policy, backend, platform, budget_gb, installed, 
     if preferred:
         named = next((_manifest(x) for x in pool if _manifest(x).id == preferred), None)
         label = named.name if named else preferred
-        why = _not_used(named, op, needs, policy, attested, backend, platform, budget_gb, remote, set_up)
+        why = (("needs a local server connection", "需要连接本地服务") if preferred in waiting else
+               _not_used(named, op, needs, policy, attested, backend, platform, budget_gb, remote, set_up))
         reason = {"en": f"{reason['en'][:-1]}; {label}, the one chosen, {why[0]}.", "zh": f"{reason['zh'][:-1]}；你选的 {label} {why[1]}。"}
     return Choice(p, v, reason)
 

@@ -121,7 +121,7 @@ class RegistryTest(Stand):
         e = self.engine("drama3", attach=False)
         from kakapo.services.speak import SpeakService
 
-        e._speech = SpeakService(e, registry=host.registry(self.plugdir, backend="cuda"), pool=vox.speech.pool)
+        e._speech = SpeakService(e, registry=host.registry(self.plugdir, backend="cpu"), pool=vox.speech.pool)
         for call in (e.plugin, lambda: e.synth("走吧。", "W")):
             with self.assertRaises(ValueError) as said:
                 call()

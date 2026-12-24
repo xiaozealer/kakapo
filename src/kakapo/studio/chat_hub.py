@@ -7,7 +7,7 @@ import shutil
 import threading
 from pathlib import Path
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
 from kakapo import config, hub, llm_builtin, models
@@ -30,6 +30,48 @@ class Snapshot(BaseModel):
 
 class RuntimeSetup(BaseModel):
     runtime: str = Field(max_length=64)
+
+
+class LocalChat(BaseModel):
+    folder: str = Field(min_length=1, max_length=4096)
+
+
+def local_runtime(folder):
+    """Inspect metadata only. Never execute code from an imported checkpoint."""
+    if not folder.is_absolute() or not config.is_llm_folder(folder):
+        raise ValueError("Choose a local folder with config.json, tokenizer.json and safetensors weights.")
+    index = folder / "model.safetensors.index.json"
+    if index.is_file():
+        if index.stat().st_size > 16 * 1024 * 1024:
+            raise ValueError("Oversized model shard index.")
+        obj = json.loads(index.read_text(encoding="utf-8"))
+        mapping = obj.get("weight_map") if isinstance(obj, dict) else None
+        if not isinstance(mapping, dict) or not mapping or any(
+            not isinstance(name, str) or Path(name).name != name or not name.endswith(".safetensors")
+            or not (folder / name).is_file() for name in mapping.values()
+        ):
+            raise ValueError("The model folder has missing or invalid weight shards.")
+    elif any(folder.glob("model-*-of-*.safetensors")):
+        raise ValueError("The model folder is missing its shard index.")
+    return chat_runtimes.resolve(folder, llm_builtin.engine())
+
+
+def cached_models(caches):
+    """Look in the configured Hub caches only. Do not launch workers or contact the Hub."""
+    found = {}
+    for cache in caches:
+        for folder in sorted(cache.glob("models--*/snapshots/*")):
+            repo = folder.parents[1].name[8:].replace("--", "/")
+            if not re.fullmatch(REPO, repo):
+                continue
+            try:
+                if not folder.resolve().is_relative_to(cache.resolve()):
+                    continue
+                runtime = local_runtime(folder)
+            except (OSError, ValueError, ImportError, RecursionError):
+                continue
+            found[str(folder.resolve())] = dict(repo=repo, folder=str(folder), runtime=runtime)
+    return list(found.values())
 
 
 def _target(repo):
@@ -241,6 +283,21 @@ class Download:
 
 def mount(app, before_download):
     job = Download()
+
+    @app.post("/api/chat-hub/local")
+    def local(body: LocalChat, request: Request):
+        from kakapo.studio.plugins_api import require_local
+
+        require_local(request)
+        try:
+            folder = Path(body.folder).expanduser()
+            runtime = local_runtime(folder)
+            chat_validation.check(folder, runtime)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from None
+        except (OSError, RuntimeError, ImportError):
+            raise HTTPException(400, "Check the local model path and installed runtimes.") from None
+        return {"folder": str(folder), "runtime": runtime}
 
     @app.get("/api/chat-hub/search")
     def search(q: str):

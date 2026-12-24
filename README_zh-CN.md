@@ -17,7 +17,7 @@
 </tr>
 </table>
 
-<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>下载安装包</strong></a> · <a href="#快速开始">快速开始</a> · <a href="#音频试听">音频试听</a> · <a href="docs/USAGE.md">使用指南</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="#快速开始"><strong>安装 Kakapo</strong></a> · <a href="#音频试听">音频试听</a> · <a href="docs/USAGE.md">使用指南</a> · <a href="README.md">English</a></p>
 
 ## 预告片
 
@@ -132,13 +132,17 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## 快速开始
 
-在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 选择适合你设备的安装包。Mac（Apple 芯片）首次启动时可仅下载编辑器，之后再通过 **Kakapo → 下载 AI 工具…** 添加 AI 功能。模型在工作室内按需下载。
+目前请从源码安装。安装包尚未发布，发布后会放在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases)。
 
-Linux x86-64 和 Windows x64（需 WSL2）安装包仍处于实验阶段，需要 NVIDIA 显卡。首次安装会下载约 6 GB 的依赖。[环境要求](docs/USAGE.md#requirements)
+需要 Apple 芯片的 Mac，或配有 NVIDIA 显卡的 x86-64 Linux 或 WSL2。Linux 和 WSL2 仍处于实验阶段。[环境要求](docs/USAGE.md#requirements)
 
-预览版尚未通过 Apple 公证，Windows 安装包未签名。安装前，请核对下载文件的 SHA-256 校验值是否与 GitHub 发布页上安装包旁的值一致。
+在 Linux 或 WSL2 中，请先安装系统工具：
 
-**从源码运行**
+| Ubuntu 或 Debian | Fedora |
+| --- | --- |
+| `sudo apt-get update && sudo apt-get install git curl build-essential` | `sudo dnf install git curl tar procps-ng gcc gcc-c++ make` |
+
+然后在任一平台运行：
 
 ```bash
 git clone https://github.com/xiaozealer/kakapo.git
@@ -147,7 +151,9 @@ KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
 bash scripts/launch.sh start
 ```
 
-打开 [localhost:8770](http://localhost:8770)。以上命令只安装依赖，跳过模型下载。
+打开 [localhost:8770](http://localhost:8770)。首次安装在 Mac 上约下载 2 GB，在 Linux 上约 6 GB。以上命令不下载模型，也不创建桌面快捷方式，模型可稍后在工作室内选择。[安装选项与更新](docs/USAGE.md#setup)
+
+已有模型？在**模型 → 添加模型 → 使用本地文件**中[选择本地目录或缓存](docs/MODELS.md#reuse-a-model-you-already-have)。在 NVIDIA 上使用 Drama 3 时，可直接[连接本地 SGLang-Omni 服务](docs/MODELS.md#local-speech-server)。
 
 ### 试着混一段
 

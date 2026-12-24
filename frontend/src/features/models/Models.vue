@@ -5,6 +5,7 @@ import GeneralSettings from './GeneralSettings.vue'
 import { settingsSection as section } from './preferences'
 import ModelFiles from './ModelFiles.vue'
 import ChatHub from './ChatHub.vue'
+import LocalImport from './LocalImport.vue'
 import { useModelStorage, fileSize } from './modelStorage'
 import Runtimes from './Runtimes.vue'
 import type { Role } from './catalog'
@@ -47,6 +48,7 @@ const adding = ref(false)
 function showAdd(add: boolean) {
   adding.value = add
   discover.value = false
+  importing.value = false
   cleanup.value = false
   query.value = ''
 }
@@ -56,6 +58,11 @@ function missingRuntime(row: Row) {
   return local && local.needs_setup ? local.runtime : undefined
 }
 const discover = ref(false)
+const importing = ref(false)
+function togglePanel(panel: 'importing' | 'discover') {
+  importing.value = panel === 'importing' && !importing.value
+  discover.value = panel === 'discover' && !discover.value
+}
 const cleanup = ref(false)
 const query = ref('')
 const storage = useModelStorage(
@@ -319,7 +326,18 @@ function sizeLabel(row: Row) {
           <button class="linkbtn" @click="showAdd(false)">
             <ChevronLeft :size="15" />{{ ui('My models', '我的模型') }}
           </button>
-          <button class="linkbtn" :aria-expanded="discover || hub?.running" @click="discover = !discover">
+          <button
+            class="linkbtn"
+            :aria-expanded="importing"
+            @click="togglePanel('importing')"
+          >
+            <HardDrive :size="15" />{{ ui('Use local files', '使用本地文件') }}
+          </button>
+          <button
+            class="linkbtn"
+            :aria-expanded="discover || hub?.running"
+            @click="togglePanel('discover')"
+          >
             <CloudDownload :size="15" />{{ words.findChat }}
           </button>
         </template>
@@ -344,6 +362,12 @@ function sizeLabel(row: Row) {
       </div>
       <p v-if="storage.notice" role="status" class="small">{{ storage.notice }}</p>
       <p v-if="storage.error" role="alert" class="small warn">{{ storage.error }}</p>
+      <LocalImport
+        v-if="adding && importing"
+        :lang="lang"
+        :busy="view.busy || storage.locked || !!hub?.disabled"
+        :selection="selection"
+      />
       <div v-show="(adding && discover) || hub?.running" class="discover-panel">
         <ChatHub
           ref="hub"
