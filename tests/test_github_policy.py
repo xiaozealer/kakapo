@@ -109,3 +109,15 @@ def test_release_publication_only_dispatches_a_protected_build():
     assert jobs["release"]["needs"] == "verify"
     assert jobs["release"]["env"]["BUILD_SHA"] == "${{ needs.verify.outputs.sha }}"
     assert jobs["release"]["steps"][1]["with"]["ref"] == "${{ env.BUILD_SHA }}"
+
+
+def test_mac_release_provisions_the_compiler_required_by_the_installers():
+    steps = workflow("release")["jobs"]["release"]["steps"]
+    version = re.search(r"export GOTOOLCHAIN=(go[0-9.]+)", (ROOT.parent / "scripts/make_installers.sh").read_text())[1]
+    build = next(i for i, step in enumerate(steps) if "bash scripts/make_installers.sh" in step.get("run", ""))
+    prepare = steps[build - 1]
+    assert prepare["working-directory"] == "${{ runner.temp }}"
+    run = prepare["run"]
+    assert f"https://go.dev/dl/{version}.darwin-arm64.tar.gz" in run
+    assert re.search(r'[a-f0-9]{64}  go.tar.gz" \| shasum -a 256 -c -', run)
+    assert run.index("shasum") < run.index("tar -xzf") < run.index("$GITHUB_PATH")
