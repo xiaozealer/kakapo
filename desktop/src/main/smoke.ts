@@ -54,13 +54,12 @@ export async function smokeTest(win: BrowserWindow, origin: string, scratch: str
     await page.executeJavaScript(`(async () => {
       for (let i = 0; i < 100 && (!OWNCH || !INFO); i++) await new Promise(resolve => setTimeout(resolve, 50))
     })()`)
-    await capture(win, 'first-launch')
-    const skipped = await page.executeJavaScript(`(() => {
-      const skip = document.querySelector('dialog.narrator-setup[open] .sh-foot button:not(.primary)')
-      skip?.click()
-      return !!skip
-    })()`)
-    if (skipped) await capture(win, 'studio')
+    const skip = 'dialog.narrator-setup[open] .sh-foot button:not(.primary)'
+    if (await page.executeJavaScript(`!!document.querySelector('${skip}')`)) {
+      await capture(win, 'narrator')
+      await page.executeJavaScript(`document.querySelector('${skip}')?.click()`)
+    }
+    await capture(win, 'studio')
   }
   writeFileSync(join(scratch, 'range.wav'), '0123456789')
   const ok = await page.executeJavaScript(`(async () => {
