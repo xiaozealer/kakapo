@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import ModelFiles from './ModelFiles.vue'
 import LocalServer from './LocalServer.vue'
 import type { Storage } from './modelStorage'
 import SpeechPreview from './SpeechPreview.vue'
 import { ChevronRight } from '@lucide/vue'
-import { tr } from '../../api/shared'
+import { lang as language, serverText, tr } from '../../api/shared'
 import Icon from '../../components/Icon.vue'
+import { focusRow } from './reveal'
 import { commands as api, type ModelRow } from './catalog'
 const props = defineProps<{
   row: ModelRow
@@ -15,22 +16,40 @@ const props = defineProps<{
   sourceUrl?: string
   storage?: Storage
   missingRuntime?: string
+  connected?: boolean // its local server was connected just now: say so and offer the next step
 }>()
-const emit = defineEmits<{ setupRuntime: [runtime: string] }>()
+const emit = defineEmits<{
+  setupRuntime: [runtime: string]
+  connected: [id: string]
+  disconnected: [id: string]
+}>()
+const lang = () => props.storage?.lang ?? language()
+const ui = (en: string, zh: string) => (lang() === 'zh' ? zh : en)
 const file = computed(() => props.storage?.index.plugins.get(props.row.id))
 const open = ref(false)
+const el = ref<HTMLElement>()
 const selecting = ref(false)
+const switched = ref(false)
+const refused = ref<string>()
 async function narrate(speech: string) {
+  if (selecting.value) return
   selecting.value = true
+  switched.value = false
+  refused.value = undefined
   try {
     await api.narrate(speech)
+    switched.value = true
+    await nextTick()
+    focusRow(el.value) // the button that had it is gone
+  } catch (err) {
+    refused.value = err instanceof Error ? serverText(err.message) : ''
   } finally {
     selecting.value = false
   }
 }
 </script>
 <template>
-  <div class="gr setrow" :data-plugin="row.id">
+  <div ref="el" class="gr setrow" :data-plugin="row.id">
     <div class="glabel">
       <button v-if="file" class="expand" :aria-expanded="open" @click="open = !open">
         {{ row.name }}<ChevronRight :size="14" />
@@ -88,10 +107,26 @@ async function narrate(speech: string) {
         v-if="row.server"
         :key="row.id"
         :id="row.id"
+        :name="row.name"
+        :lang="lang()"
         :server="row.server"
-        :busy="busy"
+        :busy="busy || selecting"
         :active="row.action === 'current'"
+        @connected="emit('connected', $event)"
+        @disconnected="emit('disconnected', $event)"
       />
+      <span v-if="refused !== undefined" class="err" role="alert"
+        >{{ ui('Your narrator was not changed.', '旁白模型未更改。') }} {{ refused }}</span
+      >
+      <span v-else-if="switched && row.action === 'current'" class="outcome" role="status">{{
+        ui(`Now narrating with ${row.name}.`, `已改用 ${row.name} 朗读旁白。`)
+      }}</span>
+      <span v-else-if="connected && row.action === 'narrate'" class="outcome" role="status">{{
+        ui(
+          'Connected. Choose Use for narration when you want to switch to it.',
+          '已连接。需要切换时，请点击“用于旁白”。',
+        )
+      }}</span>
       <SpeechPreview
         v-if="(!file || open) && row.speech && row.action === 'current'"
         :plugin="row.id"
@@ -112,10 +147,11 @@ async function narrate(speech: string) {
       <button
         v-else-if="row.action === 'narrate' && row.speech"
         class="btn"
+        :class="{ primary: connected }"
         :disabled="selecting"
         @click="narrate(row.speech)"
       >
-        {{ tr('Use for narration') }}
+        {{ selecting ? ui('Switching…', '正在切换…') : tr('Use for narration') }}
       </button>
       <button v-else-if="row.action === 'use'" class="btn" @click="api.use(row.id)">{{ tr('Use') }}</button>
       <button
@@ -159,5 +195,10 @@ async function narrate(speech: string) {
   height: 6px;
   margin: 6px 0 2px;
   accent-color: var(--accent);
+}
+.outcome {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
 }
 </style>

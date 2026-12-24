@@ -153,7 +153,7 @@ bash scripts/launch.sh start
 
 Open [localhost:8770](http://localhost:8770). The first install downloads about 2 GB on a Mac or 6 GB on Linux. These commands skip models and the desktop shortcut; choose models later in the studio. [Setup options and updates](docs/USAGE.md#setup)
 
-Already have models? Choose **Models → Add model → Use local files** to [reuse a folder or cached checkpoint](docs/MODELS.md#reuse-a-model-you-already-have). For Drama 3 on NVIDIA, [connect your local SGLang-Omni server](docs/MODELS.md#local-speech-server).
+Already have models? Choose **Models → Add model → Use local files** (or **Use local files or server**) to [reuse a folder or cached checkpoint](docs/MODELS.md#reuse-a-model-you-already-have). For Drama 3 on NVIDIA, [connect your local SGLang-Omni server](docs/MODELS.md#local-speech-server).
 
 ### Try the scene
 

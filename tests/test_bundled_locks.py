@@ -24,6 +24,9 @@ SETTINGS = ("KAKAPO_MODELS", "KAKAPO_SPEECH_WEIGHTS", "KAKAPO_CUDA_WEIGHTS", "KA
 REWORDED = {("asr", "about"): ("Hears recordings in Chinese, English and 28 other languages, with punctuation and the time of every word: the "
                                "sentences of uploaded voices and audiobooks, and the words of a project's clips."),  # Edit Audio is gone (2026-12-07)
             ("drama3", "env"): "",  # run by the mlx-audio runtime, in the environment of its lock (2026-12-19, docs/design/ADAPTERS.md)
+            ("drama3", "about"): ("Speaks the lines in a cloned voice in Chinese, English and many other languages, following the director's "
+                                 "description of each delivery and sounds such as sighs."),  # external servers manage their own memory
+            ("drama3", "about_zh"): "用克隆的声音朗读句子，支持中文、英文和许多其他语言，按导演对每句演绎的描述来说，也能发出叹气等声音。",
             ("mlx", "voxcpm2", "env"): "",  # on a Mac too (its NVIDIA build keeps the voxcpm environment)
             ("breeze-tts-2", "env"): ""}  # and Breeze TTS 2 (Mac only)
 # rows the catalogue gained since that day: the quality scorer, whose files set-up now fetches by address (store = "torch_hub")

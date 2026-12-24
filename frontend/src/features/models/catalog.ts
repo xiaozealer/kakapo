@@ -115,7 +115,9 @@ export interface Transfer {
 declare function api(url: '/api/models/test', body: { path: string }): Promise<{ tools: boolean }>
 declare function api(
   url: '/api/models' | '/api/model',
-  body?: Partial<Record<'assistant' | 'llm' | 'reviewer', string>> & { local_translation?: boolean },
+  body?: Partial<Record<'assistant' | 'llm' | 'reviewer' | 'speech', string>> & {
+    local_translation?: boolean
+  },
 ): Promise<Models>
 declare function api(url: `/api/chat-hub/search?q=${string}`): Promise<string[]>
 export interface LocalModels {
@@ -138,7 +140,6 @@ declare function api(
   url: string,
   body: { plugin: string; text: string; voice: string },
 ): Promise<{ url: string }>
-declare function pickModel(kind: string, id: string): Promise<void>
 declare function renderPlugins(): void
 declare function pollProgress(): Promise<void>
 declare const PLUG: {
@@ -200,10 +201,9 @@ declare function tj(s: string[]): string
 
 export const commands = {
   localModels: () => api('/api/models/local'),
-  async localServer(id: string, port: number | null) {
-    await api(`/api/plugins/${encodeURIComponent(id)}/local-server`, { port })
-    await Promise.all([loadPlugins(), loadModels()])
-  },
+  // Checks that the server answers, then saves its port. The caller refreshes the lists.
+  localServer: (id: string, port: number | null) =>
+    api(`/api/plugins/${encodeURIComponent(id)}/local-server`, { port }),
   localChat: (folder: string) => api('/api/chat-hub/local', { folder }),
   localAudio: (id: string, folder: string) => plugSetup(id, folder),
   setup: (id: string) => plugGo(id),
@@ -234,8 +234,11 @@ export const commands = {
     await loadPlugins()
     return saved
   },
+  // Throws when the switch is refused, so the row can keep the reason on screen.
   async narrate(speech: string) {
-    await pickModel('speech', speech)
+    await api('/api/model', { speech })
+    await refreshSpeech()
+    void loadModels()
     renderPlugins()
   },
   preview: (plugin: string, text: string, voice: string) =>

@@ -40,7 +40,7 @@ Hugging Face there to add a model outside the catalog. Select a downloaded model
 
 #### Reuse a model you already have
 
-Choose **Models → Add model → Use local files**. Select a role or audio model, then choose a detected Hugging Face snapshot or paste the absolute path to its folder. In WSL2, use a Linux path such as `/mnt/c/Models/my-model`.
+Choose **Models → Add model → Use local files** (or **Use local files or server**). Select a role or audio model, then choose a detected Hugging Face snapshot or paste the absolute path to its folder. In WSL2, use a Linux path such as `/mnt/c/Models/my-model`.
 
 - **Chat models** run from the selected folder. Kakapo checks the model locally before assigning it. Leave the original files in place.
 - **Audio models** must match the selected plugin's checkpoint. For supported single-repository downloads, **Verify and copy** checks file hashes against Hugging Face metadata and copies the verified files into an empty destination. This step requires internet access. Kakapo won't overwrite a partial install or fetch missing weights to complete the import. Runtime installation can require a separate download.
@@ -218,7 +218,7 @@ On NVIDIA Linux or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLan
 
 If your server is running on this machine, skip to step 3.
 
-1. Install the compiler tools in the [setup guide](USAGE.md#setup). In a **separate environment** follow the [SGLang-Omni instructions for Drama 3](https://sgl-project.github.io/sglang-omni/cookbook/fishaudio_drama3.html), including the Fish Audio dependencies. The [INT4 checkpoint](https://huggingface.co/fishaudio/drama-3-int4) needs about 20.8 GB for engine weights alone. Leave additional VRAM for the cache, preprocessing and vocoder.
+1. Install the compiler tools in the [setup guide](USAGE.md#setup). In a **separate environment** follow the [SGLang-Omni instructions for Drama 3](https://sgl-project.github.io/sglang-omni/cookbook/fishaudio_drama3.html), including the Fish Audio dependencies. The [INT4 checkpoint](https://huggingface.co/fishaudio/drama-3-int4) needs about 20.8 GB for engine weights alone. Leave additional VRAM for the cache, preprocessing and vocoder. Check that `nvcc` matches the CUDA version in the server’s PyTorch build. Allow network access on first launch to fetch the audio codec, even with local engine weights.
 2. Start the server in the same Linux or WSL2 environment as Kakapo. Substitute your checkpoint folder below. To download weights instead, use `fishaudio/drama-3-int4` as the model path.
 
    ```bash

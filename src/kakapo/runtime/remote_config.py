@@ -180,7 +180,7 @@ def _local_base(port: int) -> str:
 
 
 def check_local(port: int) -> None:
-    """Explicit setup only. Send no audio or credentials and never use a proxy or follow redirects."""
+    """Explicit connection or selection only. Send no audio or credentials and never use a proxy or follow redirects."""
     _local_base(port)
     conn = HTTPConnection("127.0.0.1", port, timeout=3)
     try:
@@ -196,6 +196,15 @@ def check_local(port: int) -> None:
 
 def set_local(workspace, plugin_id, port: int) -> Remote:
     return set(workspace, plugin_id, _local_base(port))
+
+
+def check_selected(workspace, plugin) -> None:
+    """Recheck a saved port on a switch. Never overwrite a newer setting with a stale browser value."""
+    if is_local_server(plugin):
+        port = _local_port(get(workspace, plugin.id))
+        if port is None:
+            raise RemoteConfigError("Connect the local server under Models first.")
+        check_local(port)
 
 
 def _local_port(e: Remote | None) -> int | None:

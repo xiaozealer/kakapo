@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { commands, type LocalModels, type Role } from './catalog'
+import LocalServer from './LocalServer.vue'
+import { commands, type LocalModels, type ModelRow, type Role } from './catalog'
 import type { ModelRoles } from './modelRoles'
 import { serverText } from '../../api/shared'
 
-const props = defineProps<{ lang: 'en' | 'zh'; busy: boolean; selection: ModelRoles }>()
+const props = defineProps<{
+  lang: 'en' | 'zh'
+  busy: boolean
+  selection: ModelRoles
+  servers: ModelRow[] // models this computer runs from the user's own server
+}>()
+const emit = defineEmits<{ connected: [id: string]; show: [id: string] }>()
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 const local = ref<LocalModels>()
 const target = ref('assistant')
@@ -76,6 +83,32 @@ async function submit() {
 
 <template>
   <div class="discover-panel import-local">
+    <section v-for="s in servers" :key="s.id" class="from-server" :data-server="s.id" :aria-label="s.name">
+      <b>{{ s.name }}</b>
+      <template v-if="s.server?.set_up">
+        <span class="hint">{{ ui('Connected', '已连接') }} · {{ s.server.host }}</span>
+        <button type="button" class="linkbtn" @click="emit('show', s.id)">
+          {{ ui('Show in My models', '在我的模型中查看') }}
+        </button>
+      </template>
+      <template v-else-if="s.server">
+        <span class="hint">{{
+          ui(
+            'Already downloaded or running? Kakapo uses it through your own server, with no second download. Start the server with your model folder, then connect.',
+            '已下载或正在运行？Kakapo 会通过你自己的服务使用它，无需重复下载。请先用模型目录启动服务，再连接。',
+          )
+        }}</span>
+        <LocalServer
+          :id="s.id"
+          :name="s.name"
+          :lang="lang"
+          :server="s.server"
+          :busy="busy"
+          :active="false"
+          @connected="emit('connected', $event)"
+        />
+      </template>
+    </section>
     <label class="small"
       >{{ ui('Use files for', '用于') }}
       <select v-model="target" class="field" :disabled="disabled">
@@ -162,12 +195,21 @@ async function submit() {
   gap: 8px;
   grid-template-columns: minmax(0, 1fr);
 }
-.import-local .field {
+.import-local > label .field {
   display: block;
   width: 100%;
   margin-top: 4px;
 }
 .import-local button {
   justify-self: start;
+}
+.from-server {
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--sep);
+}
+.from-server .hint {
+  display: block;
+  margin-top: 2px;
 }
 </style>

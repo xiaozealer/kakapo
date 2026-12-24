@@ -35,7 +35,7 @@ import {
   type Capability,
   type Series,
 } from './capabilities'
-import { revealedModel } from './reveal'
+import { focusRow, revealedModel } from './reveal'
 import AssistantModel from './AssistantModel.vue'
 import AssistantHooks from './AssistantHooks.vue'
 import AssistantLimits from './AssistantLimits.vue'
@@ -47,10 +47,44 @@ const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 const adding = ref(false)
 function showAdd(add: boolean) {
   adding.value = add
+  if (add) connected.value = ''
   discover.value = false
   importing.value = false
   cleanup.value = false
   query.value = ''
+}
+// Models that run from the user's own server on this computer, connected or not.
+const servers = computed(() =>
+  props.view.groups.flatMap((g) => g.rows.filter((r) => r.server && r.runsHere)),
+)
+const connected = ref('') // the server connected last: its row in My models offers the next step
+const library = ref<HTMLElement>()
+const notice = ref<HTMLElement>()
+async function showModel(id: string) {
+  showAdd(false)
+  await nextTick()
+  focusRow(library.value?.querySelector<HTMLElement>(`[data-plugin="${CSS.escape(id)}"]`))
+}
+function serverConnected(id: string) {
+  connected.value = id
+  storage.notice = ''
+}
+// The refreshed list no longer has the row under Add model. Follow it to My models.
+watch(
+  () => servers.value.some((r) => r.id === connected.value && r.server?.set_up),
+  (ready) => {
+    if (ready && adding.value) void showModel(connected.value)
+  },
+)
+async function serverDisconnected(id: string) {
+  connected.value = ''
+  const name = servers.value.find((r) => r.id === id)?.name ?? id
+  storage.notice = ui(
+    `Disconnected ${name}. Kakapo does not stop your server. Connect again from Add model.`,
+    `已断开 ${name}。Kakapo 不会停止你的服务，可从“添加模型”重新连接。`,
+  )
+  await nextTick()
+  notice.value?.focus() // the row and its button are about to leave this list
 }
 const onDisk = (r: Row) => r.installed || storage.index.plugins.has(r.id)
 function missingRuntime(row: Row) {
@@ -308,7 +342,7 @@ function sizeLabel(row: Row) {
     <ModelOptions ref="settings" :lang="lang" :busy="view.busy || selection.saving" :options="options" />
   </div>
   <div v-show="section === 'library'">
-    <div class="library" :class="{ downloaded: !adding }">
+    <div ref="library" class="library" :class="{ downloaded: !adding }">
       <div class="overview">
         <template v-if="!adding">
           <span class="small" v-if="storage.report"
@@ -326,12 +360,12 @@ function sizeLabel(row: Row) {
           <button class="linkbtn" @click="showAdd(false)">
             <ChevronLeft :size="15" />{{ ui('My models', '我的模型') }}
           </button>
-          <button
-            class="linkbtn"
-            :aria-expanded="importing"
-            @click="togglePanel('importing')"
-          >
-            <HardDrive :size="15" />{{ ui('Use local files', '使用本地文件') }}
+          <button class="linkbtn" :aria-expanded="importing" @click="togglePanel('importing')">
+            <HardDrive :size="15" />{{
+              servers.length
+                ? ui('Use local files or server', '使用本地文件或服务')
+                : ui('Use local files', '使用本地文件')
+            }}
           </button>
           <button
             class="linkbtn"
@@ -360,13 +394,18 @@ function sizeLabel(row: Row) {
           <RefreshCw :size="15" aria-hidden="true" />
         </button>
       </div>
-      <p v-if="storage.notice" role="status" class="small">{{ storage.notice }}</p>
+      <p v-if="storage.notice" ref="notice" tabindex="-1" role="status" class="small">
+        {{ storage.notice }}
+      </p>
       <p v-if="storage.error" role="alert" class="small warn">{{ storage.error }}</p>
       <LocalImport
         v-if="adding && importing"
         :lang="lang"
         :busy="view.busy || storage.locked || !!hub?.disabled"
         :selection="selection"
+        :servers="servers"
+        @connected="serverConnected"
+        @show="showModel"
       />
       <div v-show="(adding && discover) || hub?.running" class="discover-panel">
         <ChatHub
@@ -468,7 +507,10 @@ function sizeLabel(row: Row) {
               :row="chosen(u)"
               :show-id="g.duplicates.has(chosen(u).id)"
               :missing-runtime="missingRuntime(chosen(u))"
+              :connected="connected === chosen(u).id"
               @setup-runtime="setupRuntime"
+              @connected="serverConnected"
+              @disconnected="serverDisconnected"
               :storage="storage"
               :busy="view.busy || storage.pending"
             >
