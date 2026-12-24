@@ -26,7 +26,7 @@ $flag = if ($action -eq 'test') { '--smoke-test' } else { '' }
 foreach ($old in $log, "$log.exit") {
   if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
 }
-"@`"$exe`" $flag > $log 2>&1`r`n@echo %errorlevel%> $log.exit" | Out-File C:\tools\run.cmd -Encoding ascii
+"@`"$exe`" $flag > $log 2>&1`r`n@> $log.exit echo %errorlevel%" | Out-File C:\tools\run.cmd -Encoding ascii
 $task = @{ Action = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c C:\tools\run.cmd'
   Principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive }
 Register-ScheduledTask kakapo @task -Force | Out-Null
