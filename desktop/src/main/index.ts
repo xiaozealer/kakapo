@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bundledLaunch, localLaunch, startBackend, wslLaunch } from './backend.ts'
-import { smokeTest } from './smoke.ts'
+import { captureSetup, smokeTest } from './smoke.ts'
 import { createStudio, flush } from './studio.ts'
 
 type Selection = { mode: 'wsl' | 'native'; installation: string; workspace: string; distro: string; user: string }
@@ -202,10 +202,11 @@ async function start() {
         const form = document.forms[0]
         for (let i = 0; i < 50 && form.hidden; i++) await new Promise(resolve => setTimeout(resolve, 50))
         if (form.hidden || !form.checkValidity() || new FormData(form).has('installation')) return false
-        form.requestSubmit()
         return true
       })()`)
       if (!valid) throw Error('Bundled Studio was not ready on first launch.')
+      await captureSetup(setup)
+      await page.executeJavaScript('document.forms[0].requestSubmit()')
       return
     }
     const installation = process.env.KAKAPO_TEST_INSTALLATION || join(app.getAppPath(), '..')

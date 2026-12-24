@@ -1,12 +1,67 @@
 import type { BrowserWindow } from 'electron'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { flush } from './studio.ts'
+
+// Opt-in only for the disposable smoke workspace. Capture the app content, never the desktop.
+const screenshots = process.env.KAKAPO_SMOKE_SCREENSHOTS
+
+async function capture(win: BrowserWindow, name: string) {
+  if (!screenshots) return
+  mkdirSync(screenshots, { recursive: true })
+  await win.webContents.executeJavaScript('document.fonts.ready.then(() => true)')
+  await new Promise(resolve => setTimeout(resolve, 450))
+  const image = await win.webContents.capturePage()
+  if (image.isEmpty()) throw Error('Empty screenshot: ' + name)
+  writeFileSync(join(screenshots, name + '.png'), image.toPNG())
+}
+
+export async function captureSetup(win: BrowserWindow) {
+  if (!screenshots) return
+  await capture(win, 'setup')
+  if (process.platform === 'win32') {
+    const selectMode = (mode: 'wsl' | 'bundled') => win.webContents.executeJavaScript(`
+      document.querySelector('#mode').value = '${mode}'
+      document.querySelector('#mode').dispatchEvent(new Event('change'))
+    `)
+    await selectMode('wsl')
+    await capture(win, 'wsl')
+    await selectMode('bundled')
+  }
+}
+
+async function captureSample(win: BrowserWindow) {
+  if (!screenshots) return
+  const example = readFileSync(join(process.env.GITHUB_WORKSPACE || process.cwd(), 'docs/media/last-train.vsproj'), 'base64')
+  await win.webContents.executeJavaScript(`(async () => {
+    const bytes = Uint8Array.from(atob('${example}'), ch => ch.charCodeAt(0))
+    await pjOpenFile(new File([bytes], 'last-train.vsproj'))
+    for (let i = 0; i < 100 && !PJ.p; i++) await new Promise(resolve => setTimeout(resolve, 50))
+    if (!PJ.p || !pjShown()) throw Error('Sample project did not open')
+  })()`)
+  // Allow time for waveform rendering and the project-open notification to clear.
+  await new Promise(resolve => setTimeout(resolve, 3000))
+  await capture(win, 'timeline')
+  await win.webContents.executeJavaScript('openSetup()')
+  await capture(win, 'models')
+}
 
 // Always called with a fresh temporary workspace. Keep this path in packaged
 // builds so a target runner can check the actual renderer, preload and server.
 export async function smokeTest(win: BrowserWindow, origin: string, scratch: string) {
   const page = win.webContents
+  if (screenshots) {
+    await page.executeJavaScript(`(async () => {
+      for (let i = 0; i < 100 && (!OWNCH || !INFO); i++) await new Promise(resolve => setTimeout(resolve, 50))
+    })()`)
+    await capture(win, 'first-launch')
+    const skipped = await page.executeJavaScript(`(() => {
+      const skip = document.querySelector('dialog.narrator-setup[open] .sh-foot button:not(.primary)')
+      skip?.click()
+      return !!skip
+    })()`)
+    if (skipped) await capture(win, 'studio')
+  }
   writeFileSync(join(scratch, 'range.wav'), '0123456789')
   const ok = await page.executeJavaScript(`(async () => {
     if (window.require || window.process || window.kakapoSetup || !window.isSecureContext) return false
@@ -37,5 +92,6 @@ export async function smokeTest(win: BrowserWindow, origin: string, scratch: str
   if (saved.preferences.lang !== 'zh' || saved.preferences.timelineHeight !== '220') throw Error('Desktop state did not reach disk.')
   const text = await page.executeJavaScript("api('/api/books/' + OWN_BOOK + '/chapters/' + OWNCH.chapter.n).then(c => c.text)")
   if (text !== 'Kakapo 录音') throw Error('Closing lost a pending edit.')
+  await captureSample(win)
   console.log('Kakapo desktop smoke passed: editor, HTTPS, API, audio range, recording worklet, preferences, pending chapter save.')
 }
