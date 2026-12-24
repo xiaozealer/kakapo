@@ -9,7 +9,7 @@ Download them in the studio under **Models → Manage Models…**, or from the c
 
 ```bash
 kakapo models                                  # what is installed
-kakapo models install drama3 --accept          # set up its environment and download it
+kakapo models install voxcpm2                 # download the build for this computer
 ```
 
 **Where they are kept.** Every model is downloaded into one folder, `work/models` of the workspace
@@ -37,6 +37,14 @@ shares its disk space, elsewhere as a link). Studio uses `.venv`. Named runtimes
 Open **Models** or **Settings → My models** to see downloaded files, disk usage and model assignments.
 Choose **Add model** to browse available downloads, including the recommended narrator and Director. Search
 Hugging Face there to add a model outside the catalog. Select a downloaded model's name to expand its controls.
+
+#### Reuse a model you already have
+
+Choose **Models → Add model → Use local files** (or **Use local files or server**). Select a role or audio model, then choose a detected Hugging Face snapshot or paste the absolute path to its folder. In WSL2, use a Linux path such as `/mnt/c/Models/my-model`.
+
+- **Chat models** run from the selected folder. Kakapo checks the model locally before assigning it. Leave the original files in place.
+- **Audio models** must match the selected plugin's checkpoint. For supported single-repository downloads, **Verify and copy** checks file hashes against Hugging Face metadata and copies the verified files into an empty destination. This step requires internet access. Kakapo won't overwrite a partial install or fetch missing weights to complete the import. Runtime installation can require a separate download.
+- **Already running Drama 3 on NVIDIA?** [Connect its local server](#local-speech-server) and keep your existing checkpoint where it is.
 
 **Uninstall** removes that model's local weights after confirmation. Studio shows the affected roles and keeps
 your projects, plugins and runtimes. Wait for running jobs to finish. A removed recommendation is still available
@@ -96,8 +104,7 @@ is next needed). Its weights,
 [zealerx/drama-3-mlx-4bit](https://huggingface.co/zealerx/drama-3-mlx-4bit) (with the licence and a NOTICE of the
 changes), are converted from [fishaudio/drama-3](https://huggingface.co/fishaudio/drama-3) with mlx-audio's converter
 (`mlx_audio.tts.models.fish_drama3.convert`, `--expert-bits 4 --dense-bits 8 --tower-bits 8`; the audio tower stays
-at 8 bits because 4 bits cost it most of its agreement with the full model, per mlx-audio). The makers' NVIDIA build
-runs as a server of its own (SGLang-Omni or vLLM-Omni) and is not offered here.
+at 8 bits because 4 bits cost it most of its agreement with the full model, per mlx-audio). On NVIDIA, [connect a local SGLang-Omni server](#local-speech-server) to use the original checkpoint.
 
 Breeze TTS 2 only makes voices: it designs one from a description, and the studio keeps it as clips like a recorded
 voice, which the speech model in use then speaks from. Its worker runs mlx-audio's port at full precision (bf16, the
@@ -205,6 +212,41 @@ lowering with the folder's `adapter.py`), or the kit's template
 and offers it under Models; nothing is added to [`models.py`](../src/kakapo/models.py), which reads the bundled
 plugins' manifests.
 
+## Local speech server
+
+On NVIDIA Linux or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLang-Omni. Use the NVIDIA checkpoint you already have. The MLX conversion in the table above is for Apple silicon.
+
+If your server is running on this machine, skip to step 3.
+
+1. Install the compiler tools in the [setup guide](USAGE.md#setup). In a **separate environment** follow the [SGLang-Omni instructions for Drama 3](https://sgl-project.github.io/sglang-omni/cookbook/fishaudio_drama3.html), including the Fish Audio dependencies. The [INT4 checkpoint](https://huggingface.co/fishaudio/drama-3-int4) needs about 20.8 GB for engine weights alone. Leave additional VRAM for the cache, preprocessing and vocoder. Check that `nvcc` matches the CUDA version in the server’s PyTorch build. Allow network access on first launch to fetch the audio codec, even with local engine weights.
+2. Start the server in the same Linux or WSL2 environment as Kakapo. For a 32 GB card, see the [RTX 5090 example](#drama-3-on-a-32-gb-rtx-5090). Substitute your checkpoint folder below. To download weights instead, use `fishaudio/drama-3-int4` as the model path.
+
+   ```bash
+   sgl-omni serve --model-path /path/to/drama-3-int4 --host 127.0.0.1 --port 8000
+   ```
+
+3. Open **Models → Add model** and search for **Fish Audio Drama 3**. Enter the port and choose **Connect local server**. Kakapo checks `/health` before saving the port. The check sends no text or recordings. Only connect a server you trust.
+4. Under **My models**, choose **Use for narration**. Speech generation sends text and reference clips to `127.0.0.1` on that port. No cloud key or remote project setting is required. Stop the external server yourself to free its GPU memory. Switch to another narrator before using **Disconnect**.
+
+If the server is unavailable, start it again and check `curl -f http://127.0.0.1:8000/health` from the shell running Kakapo. Replace 8000 if needed. A healthy endpoint alone does not establish that the expected model is loaded.
+
+### Drama 3 on a 32 GB RTX 5090
+
+The default server settings ran out of room for the attention cache on our test card. With [SGLang-Omni at a23f168](https://github.com/sgl-project/sglang-omni/tree/a23f168d890cc4d3802e4770669455d109a19ee8), we used this command for step 2. First launch can take several minutes while CUDA kernels compile.
+
+```bash
+SGLANG_OMNI_STARTUP_TIMEOUT=1200 sgl-omni serve \
+  --model-path fishaudio/drama-3-int4 --host 127.0.0.1 --port 8000 \
+  --tts_engine.gpu_memory_fraction 0.73 \
+  --preprocessing.total_reserve_bytes 3GiB \
+  --preprocessing.factory.reference_encode_graph_max_seconds 0 \
+  --tts_engine.factory.max_running_requests 2 \
+  --tts_engine.factory.max_new_tokens 512 \
+  --vocoder.factory.non_streaming_cuda_graph_max_frames 128
+```
+
+This limits each request to 512 generated tokens. Keep lines short to avoid cutting off longer takes. Leave room for the server before loading other models on the same GPU.
+
 ## NVIDIA GPUs
 
 On Linux (x86_64) with an NVIDIA GPU, the speech and editing models are their makers' own PyTorch code and weights,
@@ -240,10 +282,9 @@ music removal, Nemotron 3 Diarization, MERaLiON-SER, the studio's pages themselv
 
 Each model runs in its own process and stays loaded until it has been idle a while (speech 30 minutes, editing 10),
 so plan for the sum of the ones you use together (speech and editing together: about 14 GB), or lower
-`KAKAPO_IDLE_UNLOAD_S`. Any one model should fit a 12 GB card (the largest measured 7.9 GB), not tested; 8 GB cards are untested and likely too small for IndexTTS. The helper models of IndexTTS
+`KAKAPO_IDLE_UNLOAD_S`. Any one model in the table above should fit a 12 GB card (the largest measured 7.9 GB), not tested; 8 GB cards are untested and likely too small for IndexTTS. The helper models of IndexTTS
 (w2v-BERT 2.0, the MaskGCT semantic codec, CAM++ and BigVGAN, 3.2 GB) are what the official code downloads; 2.0 and
-2.5 share one copy. Music removal needs a C compiler to install (`sudo apt-get install build-essential`; the installer
-offers it); nothing else does.
+2.5 share one copy. Music removal and some SGLang-Omni dependencies need a compiler. Install it with `sudo apt-get install build-essential` on Ubuntu or `sudo dnf install gcc gcc-c++ make` on Fedora.
 
 What is the same and what differs from a Mac:
 

@@ -274,7 +274,9 @@ manual | Set the assistant's resource limits: the model has no tool that changes
 manual | Choose how a new assistant chat starts (Draft renders without a click): the user's own approval preference, never set by the assistant | AssistantMode.model.drafts
 manual | Let the Director's local model translate (Settings › AI models): the user's own opt-in, never set by the assistant; dedicated translators and policy still decide | Models.selection.translateLocally
 manual | Show another size of one model or a task's folded alternatives in Model Library: changes only what the library shows | Models.pick Models.toggle ModelRow.open LocalModelRow.open Models.showAdd
-manual | Choose a remote model source or inspect a previous download before reinstalling | Models.discover Models.find.assistant Models.reinstall
+manual | Choose a remote model source or inspect a previous download before reinstalling | Models.togglePanel.discover Models.find.assistant Models.reinstall
+manual | The user chooses a local folder and role and confirms verification or import of files on this computer | Models.togglePanel.importing LocalImport.model.path LocalImport.model.target LocalImport.path LocalImport.submit LocalImport.emit.show
+manual | The user selects a trusted local speech server port and connects or disconnects it | LocalServer.model.port LocalServer.save LocalServer.connect
 manual | Review cached or interrupted downloads and confirm removal of local files | Models.cleanup ModelFiles.storage.remove Models.storage.remove
 guided tool.online_model_search tool.model_setup | Search online and install models | #hubform plans.splitSetup findModel Models.api.find ModelSearch.api.task ModelSearch.api.add ModelRow.api.setup dynamic.onclick
 direct tool.search_models | Refresh or search local models by name or installation state | Models.model.query Models.refresh

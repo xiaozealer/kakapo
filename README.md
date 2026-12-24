@@ -17,7 +17,7 @@
 </tr>
 </table>
 
-<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>Download Kakapo</strong></a> · <a href="#quick-start">Quick start</a> · <a href="#audio-gallery">Audio gallery</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
+<p align="center"><a href="#quick-start"><strong>Install Kakapo</strong></a> · <a href="#audio-gallery">Audio gallery</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
 
 ## Trailer
 
@@ -132,13 +132,17 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## Quick start
 
-Choose your installer in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases). On Apple silicon, download just the editor at first launch or include the AI tools. You can add them later from **Kakapo → Download AI Tools…**. Choose individual models in the studio.
+Install from source for now. Packaged installers aren’t published yet; they’ll appear in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases).
 
-The Linux x86-64 and Windows x64 (WSL2) installers are experimental. They require NVIDIA hardware and download about 6 GB of dependencies on first install. [Requirements](docs/USAGE.md#requirements)
+You need a Mac with Apple silicon, or x86-64 Linux or WSL2 with an NVIDIA GPU. Linux and WSL2 are experimental. [Requirements](docs/USAGE.md#requirements)
 
-The Mac preview has not been notarized and the Windows installer is unsigned. Before installing, compare your download’s SHA-256 checksum with the digest shown next to the installer on GitHub.
+On Linux or inside WSL2, install the system tools first:
 
-**Run from source**
+| Ubuntu or Debian | Fedora |
+| --- | --- |
+| `sudo apt-get update && sudo apt-get install git curl build-essential` | `sudo dnf install git curl tar procps-ng gcc gcc-c++ make` |
+
+Then, on any platform:
 
 ```bash
 git clone https://github.com/xiaozealer/kakapo.git
@@ -147,7 +151,9 @@ KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
 bash scripts/launch.sh start
 ```
 
-Open [localhost:8770](http://localhost:8770). The commands above skip model downloads.
+Open [localhost:8770](http://localhost:8770). The first install downloads about 2 GB on a Mac or 6 GB on Linux. These commands skip models and the desktop shortcut; choose models later in the studio. [Setup options and updates](docs/USAGE.md#setup)
+
+Already have models? Choose **Models → Add model → Use local files** (or **Use local files or server**) to [reuse a folder or cached checkpoint](docs/MODELS.md#reuse-a-model-you-already-have). For Drama 3 on NVIDIA, [connect your local SGLang-Omni server](docs/MODELS.md#local-speech-server).
 
 ### Try the scene
 

@@ -580,8 +580,10 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
     v = plugin.variant
     out = {"plugin": plugin.id, "variant": v.name if v else None, "runs_here": v is not None}
     if v is None:
+        from kakapo.runtime.manifest import unavailable
+
         out.update(environment=None, weights=[], missing_mb=0, ready=False,
-                   next={"en": f"{plugin.name} has no build that runs on this computer.", "zh": f"{plugin.name} 没有能在这台电脑上运行的版本。"})
+                   next=unavailable(plugin.name, plugin.manifest.variants))
         return out
     kind = "existing" if v.env else "remote" if v.backend == "remote" else "own"
     py = env_python(plugin, ws)
@@ -614,11 +616,14 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
                         checked=any(w["on_computer"] == "found" for w in lacking),
                         whole=bool(lacking) and all(w["on_computer"] == "whole" for w in lacking), convert=convert, fetched=not lacking)
     out["catalogue"] = plugin.manifest.catalogue.get("id") if _catalogued(plugin) else None  # its row in the Models sheet
-    if kind == "remote":  # nothing to install here, but it is ready only once it is told where its service is
+    if kind == "remote" or v.network == "loopback":
         from kakapo.runtime import remote_config
 
         r = remote_config.status(ws, plugin)
-        out["remote"] = {"set_up": r["set_up"], "host": r["host"]}
+        out["remote" if kind == "remote" else "local_server"] = {"set_up": r["set_up"], "host": r["host"]}
+        if v.network == "loopback":
+            out["installed"] = out["ready"] = r["set_up"] and env_ok
+            out["next"] = {"en": r["en"], "zh": r["zh"]}
         if out["ready"] and not r["set_up"]:
             out["ready"], out["next"] = False, {"en": r["en"], "zh": r["zh"]}
     return out
@@ -712,7 +717,8 @@ def run_command(cmd, should_stop=None, log=None, env=None, unset=()):
     if code != 0:
         why = "\n".join(tail[-6:]) or f"{cmd[0]} failed"
         if any(f"'{c}'" in why or f"{c}: not found" in why or f"{c}: command not found" in why for c in ("c++", "cc", "gcc", "g++")):
-            why += "\nA package here has to be compiled and no C compiler was found: install one (Ubuntu: sudo apt-get install build-essential), then try again."
+            why += ("\nA package needs a C compiler. On Ubuntu run sudo apt-get install build-essential. "
+                    "On Fedora run sudo dnf install gcc gcc-c++ make. Then try again.")
         raise RuntimeError(why)
 
 
@@ -834,7 +840,7 @@ def _short(ex) -> str:
 
 # ---------------- set up
 def set_up(plugin, workspace=None, progress=None, should_stop=None, run=None, fetch=None, verify=True, share=None, adopt=None,
-           access=None, report=None) -> dict:
+           access=None, report=None, local_folder=None) -> dict:
     """Make the picked variant runnable: its environment (from its lock, with the Python it names), its weights, then a
     check that the worker starts and answers describe (protocol 1). Returns {"describe": answer or None, "said": {en, zh},
     "state": state(...)}. This is how every model is installed: the studio's own (the bundled plugins of the Models
@@ -880,6 +886,13 @@ def set_up(plugin, workspace=None, progress=None, should_stop=None, run=None, fe
 
     if v is None:
         raise SetupError(f"{name} has no build that runs on this computer.")
+    if v.network == "loopback":
+        raise SetupError(f"{name} uses an existing local server. Connect it under Models.")
+    if local_folder is not None:
+        from kakapo.runtime import local_weights
+
+        if local_weights.offline():
+            raise SetupError("Offline mode is on. New audio folders need one online file check. Existing models remain available.")
     approved = set()
     for repo in gated_repos(plugin, ws):
         status = (access or hf_access)(repo)
@@ -888,6 +901,10 @@ def set_up(plugin, workspace=None, progress=None, should_stop=None, run=None, fe
         need = access_said(plugin, repo, status)  # "unknown" (offline): the download says why
         if need:
             raise SetupError(need["en"])
+    if local_folder is not None:
+        check()
+        say(0.01, "checking the existing model files", step="verify_weights")
+        local_weights.install(plugin, ws, local_folder, stop)
     st = state(plugin, ws)
     check()
 

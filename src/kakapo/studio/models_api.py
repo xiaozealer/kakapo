@@ -80,13 +80,13 @@ def mount(app, engine):
     settings = WorkspaceSettings(engine.root)
     selecting = threading.Lock()
 
-    def speech_choices():
+    def speech_choices(reg=None):
         """The chapter's speech models: every speak/1 plugin here that can narrate, bundled or added (read again on each
         call, so one just added is listed), in their [catalogue] order (services/speak.choices)."""
         from kakapo.runtime import registry
         from kakapo.services import speak as speak_service
 
-        return speak_service.choices(registry.load(workspace=engine.root), engine.root)
+        return speak_service.choices(reg or registry.load(workspace=engine.root), engine.root)
 
     @app.get("/api/models")
     def get_models():
@@ -127,8 +127,16 @@ def mount(app, engine):
         with selecting:
             changes = {}
             if speech is not None:
-                if not any(c["id"] == speech and c["available"] for c in speech_choices()):
+                from kakapo.runtime import registry, remote_config
+
+                reg = registry.load(workspace=engine.root)
+                choice = next((c for c in speech_choices(reg) if c["id"] == speech and c["available"]), None)
+                if not choice:
                     raise HTTPException(400, f"the speech model {speech} is not installed")
+                try:
+                    remote_config.check_selected(engine.root, reg.get(choice["plugin"]))
+                except remote_config.RemoteConfigError as ex:
+                    raise HTTPException(503, str(ex)) from ex
                 if engine.lock.locked():
                     raise HTTPException(409, "a line is being generated; stop it or wait, then switch")
                 changes["speech"] = speech

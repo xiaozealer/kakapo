@@ -28,6 +28,7 @@ export interface Plugin {
     installed?: boolean
     ready?: boolean
     remote?: { set_up: boolean }
+    local_server?: { set_up: boolean; host: string }
     weights?: { present: boolean }[]
     environment?: { ready?: boolean; makes?: boolean }
     download_mb?: number
@@ -114,9 +115,22 @@ export interface Transfer {
 declare function api(url: '/api/models/test', body: { path: string }): Promise<{ tools: boolean }>
 declare function api(
   url: '/api/models' | '/api/model',
-  body?: Partial<Record<'assistant' | 'llm' | 'reviewer', string>> & { local_translation?: boolean },
+  body?: Partial<Record<'assistant' | 'llm' | 'reviewer' | 'speech', string>> & {
+    local_translation?: boolean
+  },
 ): Promise<Models>
 declare function api(url: `/api/chat-hub/search?q=${string}`): Promise<string[]>
+export interface LocalModels {
+  offline: boolean
+  audio: { id: string; name: string; repo: string; paths: string[] }[]
+  chat: { repo: string; folder: string; runtime: string }[]
+}
+declare function api(url: '/api/models/local'): Promise<LocalModels>
+declare function api(
+  url: `/api/plugins/${string}/local-server`,
+  body: { port: number | null },
+): Promise<void>
+declare function api(url: '/api/chat-hub/local', body: { folder: string }): Promise<{ folder: string }>
 declare function api(url: `/api/chat-hub/inspect?repo=${string}`): Promise<ChatSnapshot>
 declare function api(
   url: '/api/chat-hub/status' | '/api/chat-hub/download' | '/api/chat-hub/stop' | '/api/chat-hub/setup',
@@ -126,7 +140,6 @@ declare function api(
   url: string,
   body: { plugin: string; text: string; voice: string },
 ): Promise<{ url: string }>
-declare function pickModel(kind: string, id: string): Promise<void>
 declare function renderPlugins(): void
 declare function pollProgress(): Promise<void>
 declare const PLUG: {
@@ -174,6 +187,7 @@ declare function plugBusy(): boolean
 declare function plugAdds(tasks?: unknown[]): string
 declare function plugDiskLine(p: Plugin): string
 declare function plugGo(id: string): void
+declare function plugSetup(id: string, folder: string): Promise<void>
 declare function plugStop(id: string): void
 declare function plugLicence(id: string): void
 declare function plugRemove(id: string): void
@@ -186,6 +200,12 @@ declare function cap(s: string): string
 declare function tj(s: string[]): string
 
 export const commands = {
+  localModels: () => api('/api/models/local'),
+  // Checks that the server answers, then saves its port. The caller refreshes the lists.
+  localServer: (id: string, port: number | null) =>
+    api(`/api/plugins/${encodeURIComponent(id)}/local-server`, { port }),
+  localChat: (folder: string) => api('/api/chat-hub/local', { folder }),
+  localAudio: (id: string, folder: string) => plugSetup(id, folder),
   setup: (id: string) => plugGo(id),
   stop: (id: string) => plugStop(id),
   licence: (id: string) => plugLicence(id),
@@ -214,8 +234,11 @@ export const commands = {
     await loadPlugins()
     return saved
   },
+  // Throws when the switch is refused, so the row can keep the reason on screen.
   async narrate(speech: string) {
-    await pickModel('speech', speech)
+    await api('/api/model', { speech })
+    await refreshSpeech()
+    void loadModels()
     renderPlugins()
   },
   preview: (plugin: string, text: string, voice: string) =>
@@ -307,6 +330,7 @@ function row(p: Plugin) {
     running,
     installed,
     runsHere: !!st.runs_here,
+    server: st.local_server,
     failed: job?.state === 'failed',
     note,
     progress,

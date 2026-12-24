@@ -135,7 +135,8 @@ class CatalogueFromManifests(WorkspaceCase):
                         self.assertEqual((got[k][:2], Path(got[k][2]())), (want[k][:2], Path(want[k][2]())), f"{backend} {got['id']}: weights")
                     else:
                         self.assertEqual(got[k], want[k], f"{backend} {got['id']}: {k}")
-            self.assertEqual({e["id"]: e["plugin"] for e in mine if e["id"] in BUNDLED}, {k: v for k, v in BUNDLED.items() if reg.get(v).variant is not None}, backend)
+            downloads = {k: v for k, v in BUNDLED.items() if (variant := reg.get(v).variant) and variant.network != "loopback"}
+            self.assertEqual({e["id"]: e["plugin"] for e in mine if e["id"] in BUNDLED}, downloads, backend)
 
     def test_an_added_plugin_is_never_a_model_of_the_sheet(self):
         text = (rg.BUNDLED / "openbmb.voxcpm2/plugin.toml").read_text(encoding="utf-8").replace('id = "openbmb.voxcpm2"', 'id = "acme.copy"')
@@ -152,7 +153,7 @@ class CatalogueFromManifests(WorkspaceCase):
         with mock.patch.dict(os.environ, {"KAKAPO_BACKEND": "cuda"}):
             reg = rg.load(installed=False)
         self.assertEqual(reg.backend, "cuda")
-        self.assertIsNone(reg.get("fishaudio.drama3").variant)  # Mac only
+        self.assertEqual(reg.get("fishaudio.drama3").variant.network, "loopback")  # connected, never downloaded
         self.assertEqual([e["id"] for e in reg.catalogue_entries()][:3], ["voxcpm2", "indextts-2.0", "dots-edit"])  # speech and editing first
         self.assertNotIn("drama3", [e["id"] for e in reg.catalogue_entries()])
 
@@ -223,7 +224,7 @@ class BundledFacts(unittest.TestCase):
         self.assertEqual([p.id for p in self.reg.serving("speak/1")], [p.id for p in self.reg.serving("speak")])
         self.assertEqual([p.id for p in self.reg.serving("edit_speech")], ["dots.tts-edit"])
         cuda = rg.load(backend="cuda", installed=False)
-        self.assertEqual(sorted(p.id for p in cuda.serving("speak")), [*REMOTE, "indexteam.indextts2", "openbmb.voxcpm2"])
+        self.assertEqual(sorted(p.id for p in cuda.serving("speak")), ["fishaudio.drama3", *REMOTE, "indexteam.indextts2", "openbmb.voxcpm2"])
         self.assertEqual([p.id for p in cuda.serving("design_voice")], ["openbmb.voxcpm2"])  # the starter voices; Breeze TTS 2 is a Mac's
 
     def test_platform_picks_variants(self):

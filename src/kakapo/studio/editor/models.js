@@ -185,8 +185,12 @@ async function plugGo(id) {  // Download (or Set Up); weights gated on Hugging F
   if (gated) return plugLicence(id, true);  // the sheet says what to do there; its Download starts once it can
   await plugSetup(id);
 }
-async function plugSetup(id) {
-  try { const r = await plugCall("POST", `/api/plugins/${encodeURIComponent(id)}/setup`); PLUG.jobs[id] = {job: r.job, plugin: id, state: "running", frac: 0, stage: "starting"}; }
+async function plugSetup(id, folder) {
+  try {
+    const r = folder ? await api(`/api/plugins/${encodeURIComponent(id)}/setup`, {folder})
+      : await plugCall("POST", `/api/plugins/${encodeURIComponent(id)}/setup`);
+    PLUG.jobs[id] = {job: r.job, plugin: id, state: "running", frac: 0, stage: "starting"};
+  }
   catch (e) { toast(t("Could not start: {err}", {err: e.message}), 5000); return loadPlugins(); }
   if (modelPreview?.plugin === id && !modelPreview.job) modelPreview.job = PLUG.jobs[id].job;
   renderPlugins(); plugWatch();

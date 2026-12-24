@@ -10,7 +10,7 @@ function modelStatus(plugin, job, currentSpeech) {
   const model = !!plugin.runtime || (!added && !!variant && variant.download_mb > 0);
   const installed = !!state.installed, active = !!plugin.chat?.in_use || (!!state.ready && !!plugin.speech && plugin.speech === currentSpeech);
   const running = job?.state === "running";
-  const local = state.runs_here && (!state.remote || state.remote.set_up);
+  const local = state.runs_here && (!state.remote || state.remote.set_up) && (!state.local_server || state.local_server.set_up);
   const setup = local && (state.environment?.ready || state.environment?.makes);
   const fetches = model && (state.weights || []).some(w => !w.present);
   const removable = !running && !active && !plugin.in_use && (added || (model && installed));

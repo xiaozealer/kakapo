@@ -34,7 +34,10 @@ A remote variant (backend = "remote", a model that runs somewhere else) is diffe
 that speaks protocol 1 and makes the calls. It runs with the studio's own interpreter (nothing to set up), gets its
 address and options from <workspace>/work/remote.json in load's params and its key in its own environment
 (runtime/remote_config.py), is not a memory resident and does not take the GPU lane. It is not started until it is set
-up there (EnvironmentMissing with the sentence that says how)."""
+up there (EnvironmentMissing with the sentence that says how).
+
+A bundled loopback client also uses the studio interpreter. It gets just a port, never a credential, and still
+shares the GPU lane with other local jobs. The user manages the local server's memory and lifetime."""
 from __future__ import annotations
 
 import json
@@ -66,7 +69,7 @@ def default_env_python(plugin) -> str:
     v = plugin.variant
     if v is None:
         raise EnvironmentMissing(f"{plugin.name} has no build that runs on this computer.")
-    if v.backend == "remote":
+    if remote_config.is_service(plugin):
         return remote_python(plugin)
     if v.env:
         from kakapo import models
@@ -182,7 +185,9 @@ class Pool:
 
     def _settings_key(self, plugin, python=None) -> str:
         k = f"{plugin.id}@{plugin.manifest.version}/{plugin.variant.name if plugin.variant else ''}"
-        if remote_config.is_remote(plugin):  # a remote worker's settings follow where it is pointed: one entry per address
+        if remote_config.is_local_server(plugin):
+            k += "#" + remote_config.status(self.workspace, plugin)["host"]
+        elif remote_config.is_remote(plugin):  # a remote worker's settings follow where it is pointed: one entry per address
             import hashlib
 
             opts = remote_config.load_params(self.workspace, plugin, {}).get("options") or {}
@@ -256,9 +261,9 @@ class Pool:
         if plugin.manifest.protocol != 1:
             raise EnvironmentMissing(f"{plugin.name} is run by the studio's own engines, not as a plugin worker.")
         slot = slot_of(plugin)
-        remote = remote_config.is_remote(plugin)
+        service = remote_config.is_service(plugin)
         with self._lock:
-            python = remote_python(plugin, self.workspace) if remote else self.env_python(plugin)
+            python = remote_python(plugin, self.workspace) if service else self.env_python(plugin)
             command = plugin.command(python)
             origin = self._origin(plugin, command)
             c = self.clients.get(slot)
@@ -271,12 +276,12 @@ class Pool:
                 from kakapo import config
 
                 env = config.child_env
-            if remote:
+            if service:
                 # the studio's own python, no memory resident, its address and options in load's params, its key in
                 # its own environment only
                 ws = self.workspace
                 c = WorkerClient(command, protocol=1, name=plugin.name, log_path=self.log_path,
-                                 env=self._environment(env, plugin, remote=True), resident=None, make_room=False,
+                                 env=self._environment(env, plugin, remote=remote_config.is_remote(plugin)), resident=None, make_room=False,
                                  idle_unload_s=self.idle_unload_s, watch_idle=self.idle_unload_s > 0,
                                  load_params=lambda: remote_config.load_params(ws, plugin, self.load_params(plugin)))
             else:
@@ -285,9 +290,9 @@ class Pool:
                                  held=self.held, load_params=lambda: self.load_params(plugin),
                                  idle_unload_s=self.idle_unload_s, watch_idle=True)  # its idle time may be set later (services/speak.py)
             c.origin, c.settings_key = origin, self._settings_key(plugin, python)
-            if not remote:
+            if not service:
                 c.timings = self.timings
-            if not remote and runtime_plugins.runtime_id(plugin):
+            if not service and runtime_plugins.runtime_id(plugin):
                 runtime_plugins.track(c, python)
             self.clients[slot], self.plugins[slot] = c, plugin
             return c
@@ -300,7 +305,7 @@ class Pool:
 
         params = self.load_params(plugin)
         extra = {"files": plugin_stamp(plugin)}
-        if remote_config.is_remote(plugin):
+        if remote_config.is_service(plugin):
             params = remote_config.load_params(self.workspace, plugin, params)
             e = remote_config.get(self.workspace, plugin.id)
             extra["key_env"] = e.key_env if e is not None else ""

@@ -1,4 +1,7 @@
-"""Where a model that runs somewhere else is reached: `<workspace>/work/remote.json`.
+"""Where a model running in a separate service is reached: `<workspace>/work/remote.json`.
+
+A bundled loopback-only variant accepts a single port. Only the port is passed to its worker, even if this
+file has been edited outside the studio. Remote plugins may use the address and credentials below.
 
     {"plugins": {"generic.http-speech": {"base_url": "http://127.0.0.1:8880/v1",
                                          "key_env": "MY_SPEECH_KEY",
@@ -22,6 +25,7 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -169,6 +173,50 @@ def remove(workspace, plugin_id) -> bool:
     return True
 
 
+def _local_base(port: int) -> str:
+    if type(port) is not int or not 1024 <= port <= 65535:
+        raise RemoteConfigError("Choose a local server port from 1024 to 65535.")
+    return f"http://127.0.0.1:{port}/v1"
+
+
+def check_local(port: int) -> None:
+    """Explicit connection or selection only. Send no audio or credentials and never use a proxy or follow redirects."""
+    _local_base(port)
+    conn = HTTPConnection("127.0.0.1", port, timeout=3)
+    try:
+        conn.request("GET", "/health")
+        with conn.getresponse() as response:
+            if response.status != 200:
+                raise RemoteConfigError(f"The local server on port {port} returned HTTP {response.status} for /health.")
+    except (OSError, HTTPException):
+        raise RemoteConfigError(f"Start the local server and wait for /health on port {port} to respond.") from None
+    finally:
+        conn.close()
+
+
+def set_local(workspace, plugin_id, port: int) -> Remote:
+    return set(workspace, plugin_id, _local_base(port))
+
+
+def check_selected(workspace, plugin) -> None:
+    """Recheck a saved port on a switch. Never overwrite a newer setting with a stale browser value."""
+    if is_local_server(plugin):
+        port = _local_port(get(workspace, plugin.id))
+        if port is None:
+            raise RemoteConfigError("Connect the local server under Models first.")
+        check_local(port)
+
+
+def _local_port(e: Remote | None) -> int | None:
+    """Recheck persisted settings. A hand-edited entry must never turn a local project into a remote call."""
+    if not e or e.key_env or e.options:
+        return None
+    port = urlsplit(e.base_url).port
+    if port and port >= 1024 and e.base_url == _local_base(port):
+        return port
+    return None
+
+
 def hosts(workspace=None) -> dict:
     """{plugin id: host} of every plugin that is set up, for the reasons the studio gives when it chooses one."""
     return {pid: e.host for pid, e in read(workspace).items()}
@@ -179,11 +227,26 @@ def is_remote(plugin) -> bool:
     return v is not None and v.backend == "remote"
 
 
+def is_local_server(plugin) -> bool:
+    return getattr(getattr(plugin, "variant", None), "network", None) == "loopback"
+
+
+def is_service(plugin) -> bool:
+    return is_remote(plugin) or is_local_server(plugin)
+
+
 def status(workspace, plugin) -> dict:
     """Whether a remote plugin is set up, in a sentence: {"set_up": bool, "host": str, "en": …, "zh": …}."""
     name = getattr(plugin, "name", str(plugin))
     pid = getattr(plugin, "id", str(plugin))
     e = get(workspace, pid)
+    if is_local_server(plugin):
+        if not _local_port(e):
+            return {"set_up": False, "host": "",
+                    "en": f"Start {name} with {plugin.variant.name} on this computer, then connect the local server under Models.",
+                    "zh": f"在本机通过 {plugin.variant.name} 启动 {name}，然后在模型中连接本地服务。"}
+        return {"set_up": True, "host": e.host, "en": f"{name} uses the local server at {e.host}.",
+                "zh": f"{name} 使用本地服务 {e.host}。"}
     if e is None:
         return {"set_up": False, "host": "",
                 "en": f"{name} is not set up: give the address of its service (and the name of the variable holding its key) in work/remote.json.",
@@ -212,6 +275,11 @@ def load_params(workspace, plugin, base: dict) -> dict:
     remote.json's options, then base_url. The key is not among them."""
     e = get(workspace, plugin.id)
     params = dict(base or {})
+    if is_local_server(plugin):
+        port = _local_port(e)
+        if not port:
+            raise RemoteConfigError(f"Connect {plugin.name} to a local server under Models.")
+        return {**params, "options": {"port": port}}
     opts = {**defaults(plugin), **dict(params.get("options") or {})}
     if e is not None:
         opts.update(e.options)
@@ -223,6 +291,8 @@ def load_params(workspace, plugin, base: dict) -> dict:
 def worker_env(workspace, plugin, environ=None) -> dict:
     """What the plugin's worker gets in its environment: {KEY_ENV: the key} when the plugin names a variable that holds
     one, else {}."""
+    if is_local_server(plugin):
+        return {}
     environ = os.environ if environ is None else environ
     e = get(workspace, plugin.id)
     if e is None or not e.key_env:

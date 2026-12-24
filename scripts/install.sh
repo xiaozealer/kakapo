@@ -58,19 +58,55 @@ if [ "$KIND" = linux ]; then
   fi
 fi
 
-# 0b. Linux: a C compiler, which a few packages without prebuilt wheels need
-if [ "$KIND" = linux ] && ! command -v cc >/dev/null; then
-  echo "No C compiler was found. Music removal needs one to install (the other models do not)."
-  if command -v apt-get >/dev/null && ask "Install Ubuntu's build tools (build-essential, about 250 MB) now?"; then
-    if [ "$(id -u)" = 0 ]; then apt-get update -qq && apt-get install -y -qq build-essential
-    else sudo apt-get update -qq && sudo apt-get install -y -qq build-essential; fi
-  else
-    echo "Skipped. Install it later with: sudo apt-get install build-essential (or your system's C compiler)."
+# 0b. Linux: the system tools the install uses, named for this distribution (apt-get on Ubuntu, dnf on Fedora)
+export PATH="$HOME/.local/bin:$PATH"
+PM=""; BUILD="gcc g++ make"; PROCPS="procps"
+if [ "$KIND" = linux ]; then
+  if command -v apt-get >/dev/null; then PM="apt-get"; BUILD="build-essential"
+  elif command -v dnf >/dev/null || command -v yum >/dev/null; then
+    if command -v dnf >/dev/null; then PM="dnf"; else PM="yum"; fi
+    BUILD="gcc gcc-c++ make"; PROCPS="procps-ng"
+  fi
+fi
+by_hand() {  # how to install these packages yourself
+  if [ -n "$PM" ]; then echo "sudo $PM install $1"; else echo "$1, from your distribution's package manager"; fi
+}
+add_packages() {  # $1 is a list: split on purpose
+  local run="sudo"
+  if [ "$(id -u)" = 0 ]; then run=""; fi
+  # shellcheck disable=SC2086
+  case "$PM" in
+    apt-get) $run apt-get update -qq && $run apt-get install -y -qq $1 ;;
+    dnf|yum) $run "$PM" install -y -q $1 ;;
+    *) return 1 ;;
+  esac
+}
+if [ "$KIND" = linux ]; then
+  NEED=""
+  if ! command -v uv >/dev/null; then  # uv's own installer uses these
+    for TOOL in curl tar; do command -v "$TOOL" >/dev/null || NEED="${NEED:+$NEED }$TOOL"; done
+  fi
+  if [ -n "$NEED" ]; then
+    echo "The install needs: $NEED."
+    if [ -z "$PM" ] || ! ask "Install with $PM now?" || ! add_packages "$NEED"; then
+      echo "Install it, then run this again: $(by_hand "$NEED")"
+      exit 1
+    fi
+  fi
+  if ! command -v ps >/dev/null; then
+    echo "Note: scripts/launch.sh needs ps to stop the studio. Install it with: $(by_hand "$PROCPS")"
+  fi
+  if ! command -v cc >/dev/null; then  # a few packages have no prebuilt wheels
+    echo "No C compiler was found. Music removal and some local speech server dependencies need build tools."
+    if [ -z "$PM" ] || ! ask "Install the build tools ($BUILD) with $PM now?"; then
+      echo "Skipped. Install them later with: $(by_hand "$BUILD")"
+    elif ! add_packages "$BUILD"; then
+      echo "That did not work; the rest of the install continues. Install them later with: $(by_hand "$BUILD")"
+    fi
   fi
 fi
 
 # 1. uv: installs Python and the packages; nothing else is needed beforehand
-export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null; then
   step "Installing uv, the Python package manager (astral.sh, about 40 MB)"
   curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh

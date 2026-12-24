@@ -28,7 +28,6 @@ import hashlib
 import importlib.metadata
 import importlib.util
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -103,14 +102,7 @@ def is_plugin_runtime(runtime):
 def host_backends():
     """The backends whose builds run on this computer, best first. CUDA only where there is an NVIDIA GPU (or
     KAKAPO_BACKEND says cuda): not every Linux computer has one. The CPU last, everywhere."""
-    forced = (os.environ.get("KAKAPO_BACKEND") or "").strip().lower()
-    if forced in ("mlx", "cuda"):
-        return (forced, "cpu")
-    if forced == "cpu":
-        return ("cpu",)
-    if config.apple_silicon():
-        return ("mlx", "cpu")
-    return ("cuda", "cpu") if config.nvidia_gpus() else ("cpu",)
+    return config.host_backends()
 
 
 @functools.cache

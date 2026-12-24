@@ -67,6 +67,12 @@ def whole_whisper(text, style, sound):
 CUE = re.compile(r"\[[^\[\]]*\]|<\|[^|>]*\|>")  # a [bracketed] cue or a special token: markup, nothing to say
 
 
+def too_long(text):
+    """Seconds past which a take went on talking. Shared by the native and server adapters."""
+    need = len(re.sub(r"[\W_]", "", CUE.sub("", text))) / 4.3  # audiobook pace, books.audio_minutes
+    return max(3 * need, need + 8)
+
+
 def worded(chunk):
     """Whether a chunk of the text has anything to say besides its cues."""
     return bool(re.sub(r"[\W_]", "", CUE.sub("", chunk)))

@@ -10,13 +10,56 @@ Start with [Last Train Home](../README.md#try-the-scene). It’s a 16-second mix
 | --- | --- |
 | macOS | Apple silicon. Compatible workers use MLX. |
 | Linux | x86-64, NVIDIA GPU and driver 580 or newer. Check [GPU memory](MODELS.md#nvidia-gpus). |
-| Windows | WSL2 with the NVIDIA WSL driver. Use the Linux instructions inside WSL. |
+| Windows | WSL2 with the NVIDIA WSL driver. Use the Linux instructions inside Ubuntu or Fedora. |
 
-The source preview was tested on Apple silicon. Fresh Linux and WSL2 installs still need verification. The installer sets up Python 3.13. Kakapo can use bundled FFmpeg for editing. Install `ffprobe` as well for audiobook ingestion.
+The source preview was tested on Apple silicon. Fresh source installs also passed on Ubuntu 22.04 with an NVIDIA RTX 5090 and RTX PRO 6000. WSL2 still needs verification. The installer sets up Python 3.13. Kakapo can use bundled FFmpeg for editing. Install `ffprobe` as well for audiobook ingestion. It comes with `ffmpeg` on Homebrew and Ubuntu, and `ffmpeg-free` on Fedora.
 
 ## Setup
 
-**Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, use the source instructions below. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+Install from source for now. The [packaged previews](#packaged-previews) aren’t published yet.
+
+**1. Prepare Linux or WSL2.** Skip this step on a Mac. If macOS offers to install the command line developer tools when you run `git`, accept and run the command again.
+
+For WSL2, install the NVIDIA driver on Windows. Run `wsl --list --online` in PowerShell to see the current distribution names, then `wsl --install -d <name>` with Ubuntu or Fedora. Run every later command inside that distribution and keep the checkout in its home folder, not under `/mnt/c`.
+
+Install Git, the download tools and a C compiler:
+
+```bash
+# Ubuntu or Debian
+sudo apt-get update && sudo apt-get install git curl build-essential
+```
+
+```bash
+# Fedora
+sudo dnf install git curl tar procps-ng gcc gcc-c++ make
+```
+
+Music removal and some [local Drama 3 server](MODELS.md#local-speech-server) dependencies need a compiler. If it is missing, `scripts/install.sh` offers to install it with `apt-get`, `dnf` or `yum`. On distributions that only provide `yum`, substitute it for `dnf` above.
+
+**2. Install and start Kakapo.**
+
+```bash
+git clone https://github.com/xiaozealer/kakapo.git
+cd kakapo
+KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
+bash scripts/launch.sh start
+```
+
+The first install downloads about 2 GB on a Mac or 6 GB on Linux. If it stops, run it again to continue. Open [localhost:8770](http://localhost:8770). If another workspace uses that port, set `export KAKAPO_PORT=8771` before starting and open the matching port. Run one server per workspace.
+
+**Options.** Leave out `KAKAPO_MODELS=none` to be offered the default speech model. Leave out `KAKAPO_APP=none` to add Kakapo to Applications on a Mac, the applications menu on Linux or the Start menu from WSL2.
+
+**Update.** From the checkout, run `git pull`, the same install command and `bash scripts/launch.sh restart`.
+
+### Start and stop the studio
+
+Use `bash scripts/launch.sh status` to check the server and selected models. Use `stop` to shut it down or `restart` after updating. Quit the Mac app to stop its own server. Run `.venv/bin/kakapo studio` to see logs in a terminal.
+
+### Packaged previews
+
+These instructions apply once installers appear in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases). You can also build them yourself.
+
+**Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
 **Mac preview builds** · On Apple silicon, open the DMG and drag Kakapo to Applications. At first launch, choose **Download Editor** (about 80 MB) or **Editor + AI Tools**. To add AI tools later, choose **Kakapo → Download AI Tools…**, then reopen the app. Use **Models** to download the models you want. Once installed, the editor starts offline. To try a project, download [Last Train Home](media/last-train.vsproj) separately. The app stores your workspace in `~/.local/share/kakapo` by default.
 
@@ -42,7 +85,7 @@ Before distributing it publicly, review the runtime licences and verify the fina
 
 </details>
 
-**Linux and Windows preview installers** · Use the matching x86-64 installer below. Both include the editor, its source and two sample projects. Setup downloads about 6 GB of dependencies on the first run. Choose models separately in Kakapo.
+**Linux and Windows preview installers** · Use the matching x86-64 installer. Both include the editor, its source and two sample projects. Setup downloads about 6 GB of dependencies on the first run. Choose models separately in Kakapo.
 
 | Platform | How to install | How to open |
 | --- | --- | --- |
@@ -57,19 +100,6 @@ Both installers use `~/.local/share/kakapo` inside Linux. Projects and models li
 With Git, Bash and Go 1.27.5 installed, run `bash scripts/make_installers.sh`. It packages the tracked application from the current Git commit and cross-compiles the installers using the Go standard library. Find both files and a shared SHA-256 list in `dist/`. Pass `--verify` to either executable to check its embedded archive without installing anything.
 
 </details>
-
-**From source** · From the checkout, install dependencies and start the editor without downloading models or replacing a desktop launcher.
-
-```bash
-KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
-bash scripts/launch.sh start
-```
-
-Open [localhost:8770](http://localhost:8770). If another workspace uses that port, set `export KAKAPO_PORT=8771` before starting and open the matching port. Run one server per workspace.
-
-### Start and stop the studio
-
-Use `bash scripts/launch.sh status` to check the server and selected models. Use `stop` to shut it down or `restart` after updating. Quit the Mac app to stop its own server. Run `.venv/bin/kakapo studio` to see logs in a terminal.
 
 ### Studio shortcuts and search
 

@@ -82,7 +82,8 @@ class Runtime:
         nh = self.table.get("not_here")
         self.not_here = nh if isinstance(nh, dict) and nh.get("en") and nh.get("zh") else None
         self.label = f"{self.table.get('runtime', plugin.name)} {self.native_version or self.table.get('version', plugin.manifest.version)}"
-        self.platforms = sorted({x for v in plugin.manifest.variants for x in v.platforms})
+        variants = plugin.manifest.variants
+        self.platforms = sorted({x for v in variants for x in v.platforms}) if all(v.platforms for v in variants) else []
         tried = Path(plugin.folder) / "tried.toml"  # the families a maintainer verified (runtime/verify.py ship)
         self.tried = tomllib.loads(tried.read_text(encoding="utf-8")) if tried.is_file() else {}
 
@@ -323,9 +324,8 @@ def judge(x, rt, config=None, platform=None, task="speech", native=False) -> dic
     if rt.platforms and here not in rt.platforms:
         if rt.not_here:
             return no(rt.not_here["en"], rt.not_here["zh"])
-        if rt.platforms == ["darwin-arm64"]:
-            return no("These are MLX models, which run on Apple-silicon Macs only.", "这些是 MLX 模型，只能在 Apple 芯片的 Mac 上运行。")
-        return no(f"{runtime} does not run on this computer.", f"{runtime} 不能在这台电脑上运行。")
+        out["why"] = mf.unavailable(runtime, rt.plugin.manifest.variants, here)
+        return out
     libs = {str(x.get("library_name") or "").lower()} | {str(t).lower() for t in x.get("tags") or []}
     conv = converted(x, rt, fam, contract, config)
     if rule and rule.library and rule.library not in libs and not original(x, rt, fam, contract, config) and not conv:
@@ -472,7 +472,7 @@ def _listed(rt, fam, row, task, platform=None, installed=None) -> dict:
            "clone": bool(row.get("clone")), "tried": bool(row.get("tried")), "runtime": rt.id, "contract": contract}
     if rt.platforms and here not in rt.platforms:
         out["runs"] = False
-        out["why"] = dict(rt.not_here) if rt.not_here else {"en": f"{rt.label} does not run on this computer.", "zh": f"{rt.label} 不能在这台电脑上运行。"}
+        out["why"] = dict(rt.not_here) if rt.not_here else mf.unavailable(rt.label, rt.plugin.manifest.variants, here)
         return out
     out["notes"] = _notes(contract, row, rt.label)
     return out

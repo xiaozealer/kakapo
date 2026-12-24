@@ -4,6 +4,7 @@ import os
 import py_compile
 import shutil
 import subprocess
+import sys
 import tempfile
 import types
 import unittest
@@ -269,6 +270,66 @@ class InstallerTest(unittest.TestCase):
         self.assertIn("NVIDIA GPU: NVIDIA GeForce RTX 3090", r.stdout)
         self.assertIn("driver 535 is older than 580", r.stdout)
         self.assertNotEqual(r.returncode, 0)
+
+    def linux(self, *, manager=None, have=("cc", "ps", "uv", "curl", "tar"), answer=None, works=True):
+        """Run the installer as Linux with only these tools on PATH, up to uv (a stand-in that fails, so nothing is
+        downloaded). answer: typed on a terminal; None: no terminal. Returns the output, the exit code and what the
+        package manager was asked for."""
+        with tempfile.TemporaryDirectory() as d:
+            tools, log = Path(d) / "bin", Path(d) / "asked.txt"
+            tools.mkdir()
+            for name in ("bash", "sh", "awk", "cut", "dirname", "env", "grep", "head", "id", "cat"):
+                (tools / name).symlink_to(shutil.which(name))
+            stand_ins = {"uname": '[ "$1" = -m ] && echo x86_64 || echo Linux', "nvidia-smi": "echo 'Test GPU, 24576 MiB, 580.1'",
+                         "sudo": 'exec "$@"', **{name: "exit 7" for name in have}}
+            if manager:
+                stand_ins[manager] = f'echo "{manager} $*" >> "{log}"; exit {0 if works else 1}'
+            for name, body in stand_ins.items():
+                (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+                (tools / name).chmod(0o755)
+            command = [str(tools / "bash"), str(ROOT / "scripts/install.sh")]
+            if answer is not None:  # a terminal of its own, so the script's /dev/tty is this one and not the developer's
+                command = [sys.executable, "-c", "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))", *command]
+            r = subprocess.run(command, capture_output=True, text=True, timeout=60, start_new_session=True,
+                               env={"PATH": str(tools), "HOME": d},
+                               **({"stdin": subprocess.DEVNULL} if answer is None else {"input": answer}))
+            return r.stdout, r.returncode, log.read_text().splitlines() if log.exists() else []
+
+    def test_a_missing_compiler_is_named_for_the_distribution(self):
+        for manager, command in (("apt-get", "sudo apt-get install build-essential"),
+                                 ("dnf", "sudo dnf install gcc gcc-c++ make"),
+                                 ("yum", "sudo yum install gcc gcc-c++ make"),
+                                 (None, "gcc g++ make, from your distribution's package manager")):
+            with self.subTest(manager=manager):
+                out, _, asked = self.linux(manager=manager, have=("ps", "uv"))
+                self.assertIn("No C compiler was found", out)
+                self.assertIn(command, out)
+                self.assertEqual(asked, [])  # nobody said yes
+                self.assertIn("The install stopped at: Setting up", out)  # optional: the install went on to uv
+
+    def test_the_build_tools_are_installed_on_a_yes(self):
+        for manager, expected in (("apt-get", ["apt-get update -qq", "apt-get install -y -qq build-essential"]),
+                                  ("dnf", ["dnf install -y -q gcc gcc-c++ make"]),
+                                  ("yum", ["yum install -y -q gcc gcc-c++ make"])):
+            with self.subTest(manager=manager):
+                out, _, asked = self.linux(manager=manager, have=("ps", "uv"), answer="y\n")
+                self.assertEqual(asked, expected, out)
+
+    def test_a_failed_build_tools_install_does_not_stop_the_rest(self):
+        out, _, asked = self.linux(manager="dnf", have=("ps", "uv"), answer="y\n", works=False)
+        self.assertEqual(asked, ["dnf install -y -q gcc gcc-c++ make"], out)
+        self.assertIn("the rest of the install continues", out)
+        self.assertIn("The install stopped at: Setting up", out)
+
+    def test_missing_download_tools_stop_the_install_with_the_command(self):
+        out, code, _ = self.linux(manager="dnf", have=("cc", "ps"))
+        self.assertEqual(code, 1)
+        self.assertIn("sudo dnf install curl tar", out)
+        self.assertNotIn("Installing uv", out)
+
+    def test_a_missing_ps_is_mentioned(self):
+        self.assertIn("sudo dnf install procps-ng", self.linux(manager="dnf", have=("cc", "uv"))[0])
+        self.assertNotIn("procps", self.linux(manager="dnf")[0])
 
 
 if __name__ == "__main__":

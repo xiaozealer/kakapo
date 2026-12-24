@@ -657,7 +657,12 @@ def main(argv=None):
         by_id = {m["id"]: m for m in entries()}
         for mid in a.ids:
             if mid not in by_id:
-                raise SystemExit(f"{mid} has no build for {'a Mac' if config.backend() == 'mlx' else 'an NVIDIA GPU'}: `kakapo models` lists the ones that run here.")
+                candidate = next((p for p in reg.plugins() if p.source == "bundled" and p.manifest.catalogue.get("id") == mid), None)
+                if candidate and candidate.variant and candidate.variant.network == "loopback":
+                    raise SystemExit(f"{candidate.name} uses a server on this computer. In Models, choose {candidate.name} → Connect local server.")
+                if candidate and candidate.variant is None:
+                    raise SystemExit(su.state(candidate)["next"]["en"])
+                raise SystemExit(f"No installable build for {mid}. Run `kakapo models` to see available downloads.")
             m = by_id[mid]
             p = reg.get(m["plugin"])
             print(f"{m['name']} is under the {m['licence_name']} ({m['licence_url']}).", flush=True)  # said, never asked

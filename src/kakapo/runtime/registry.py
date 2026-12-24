@@ -22,7 +22,7 @@ somewhere else), so a plugin whose variants are all remote is found whatever the
 and a remote variant gets the local one. Whether a remote variant may be used is decided per project by
 select.choose (`remote`), never here. Plugins are read and started by path, never imported.
 
-    reg = registry.load()              # the backend in use; every platform
+    reg = registry.load()              # the backend and platform in use
     reg.plugins()                      # every plugin that loaded
     reg.serving("speak")               # those with a variant here that serve an operation ("speak" or "speak/1")
     reg.get("openbmb.voxcpm2")
@@ -247,7 +247,7 @@ def catalogue_entry(m: mf.Manifest, v: mf.Variant) -> dict:
         e["default"] = True
     if v.measured:
         e["measured"] = True
-    backends = {x.backend for x in m.variants}
+    backends = {x.backend for x in m.variants if x.network != "loopback"}
     if len(backends) == 1:
         e["only"] = v.backend
     if c.get("speech"):
@@ -424,7 +424,7 @@ class Registry:
             if not m.catalogue:
                 continue
             for v in m.variants:
-                if v.backend == b:
+                if v.backend == b and v.network != "loopback":  # service weights are managed outside Kakapo
                     try:
                         out.append((m.catalogue.get("order", 1e9), m.id, catalogue_entry(m, v)))
                     except mf.ManifestError as e:
@@ -454,5 +454,7 @@ def _replace_licence(m, **changes):
 
 
 def load(backend=None, platform=None, workspace=None, **kw) -> Registry:
-    """The registry of the backend in use (or `backend`) with the bundled and installed plugins."""
+    """Filter live builds by host. Explicit backend overrides also support cross-platform catalogue inspection."""
+    if platform is None and backend is None and not os.environ.get("KAKAPO_BACKEND"):
+        platform = mf.current_platform()
     return Registry(backend=backend, platform=platform, workspace=workspace, **kw)
