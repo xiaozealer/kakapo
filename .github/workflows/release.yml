@@ -73,6 +73,14 @@ jobs:
           bash scripts/make_dmg.sh "$TAG"
           (cd dist && shasum -a 256 -c "Kakapo-$TAG-macOS-arm64.dmg.sha256")
         shell: bash
+      - name: Install the pinned Go compiler for cross-compilation
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 https://go.dev/dl/go1.27.5.darwin-arm64.tar.gz -o go.tar.gz
+          echo "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0  go.tar.gz" | shasum -a 256 -c -
+          tar -xzf go.tar.gz
+          echo "$RUNNER_TEMP/go/bin" >> "$GITHUB_PATH"
       - name: Build Linux and Windows WSL2 installers from the same revision
         working-directory: source
         run: bash scripts/make_installers.sh "$TAG"
