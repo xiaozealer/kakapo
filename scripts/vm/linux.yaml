@@ -1,0 +1,53 @@
+# An Arm Ubuntu guest that runs the x86-64 Kakapo build through Rosetta. Use it through vm.sh.
+# CI covers Ubuntu 22.04, so this is the newer release that many people have.
+minimumLimaVersion: "2.3.0"
+base: template:_images/ubuntu-24.04
+vmType: vz
+cpus: 8
+memory: 8GiB
+disk: 40GiB
+vmOpts: {vz: {rosetta: {enabled: true, binfmt: true}}}
+# The checkout is also a private workspace, so the guest never sees it. vm.sh copies in the source files alone.
+mounts: []
+containerd: {system: false, user: false}
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eu
+      [ -e /var/lib/kakapo-vm-ready ] && exit 0
+      export DEBIAN_FRONTEND=noninteractive
+      # Ubuntu serves the two architectures from different hosts.
+      dpkg --add-architecture amd64
+      sed -i '/^Architectures:/d; s/^Types:.*/&\nArchitectures: arm64/' /etc/apt/sources.list.d/ubuntu.sources
+      cat > /etc/apt/sources.list.d/amd64.sources <<'S'
+      Types: deb
+      URIs: http://archive.ubuntu.com/ubuntu
+      Suites: noble noble-updates noble-security
+      Components: main universe
+      Architectures: amd64
+      Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+      S
+      apt-get update
+      apt-get install -y --no-install-recommends curl ca-certificates xz-utils binutils xvfb xauth x11vnc openbox imagemagick x11-utils \
+        fonts-noto-cjk dbus-x11 libc6:amd64 libcrypt1:amd64 libstdc++6:amd64 zlib1g:amd64 libgtk-3-0t64:amd64 libnss3:amd64 libasound2t64:amd64 \
+        libgbm1:amd64 libxss1:amd64 libxtst6:amd64 libnotify4:amd64 libsecret-1-0:amd64 libatspi2.0-0t64:amd64 libgl1:amd64
+      touch /var/lib/kakapo-vm-ready
+  - mode: user
+    script: |
+      #!/bin/bash
+      set -eu
+      [ -x ~/tools/bin/uv ] && exit 0
+      mkdir -p ~/tools/bin ~/tools/node && cd "$(mktemp -d)"
+      # x86-64 Node and uv, so the package they build is the one people download.
+      site=https://nodejs.org/dist/latest-v24.x
+      curl -fsSLO $site/SHASUMS256.txt
+      node=$(grep -o 'node-v24.*-linux-x64.tar.xz' SHASUMS256.txt)
+      curl -fsSLO "$site/$node"
+      grep " $node\$" SHASUMS256.txt | sha256sum -c
+      tar -xJf "$node" -C ~/tools/node --strip-components=1
+      uv=uv-x86_64-unknown-linux-gnu.tar.gz
+      curl -fsSLO "https://github.com/astral-sh/uv/releases/download/0.13.10/$uv"
+      curl -fsSLO "https://github.com/astral-sh/uv/releases/download/0.13.10/$uv.sha256"
+      sha256sum -c "$uv.sha256"
+      tar -xzf "$uv" --strip-components=1 -C ~/tools/bin

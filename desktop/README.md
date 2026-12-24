@@ -55,6 +55,6 @@ The main process starts the selected interpreter, checks the protocol, package v
 
 To save UI screenshots locally, set `KAKAPO_SMOKE_SCREENSHOTS` to an absolute output directory and run the packaged executable with `--smoke-test` from the repository root. It opens the bundled editor in a temporary workspace, skips any narrator download and imports `docs/media/last-train.vsproj`. The captures include the test workspace path. Normal launches do not capture anything.
 
-To try Linux on an Apple silicon Mac, [scripts/vm/vm.sh](../scripts/vm/vm.sh) builds and tests the `.deb` in a disposable Ubuntu 24.04 VM.
+To try Linux or Windows on an Apple silicon Mac, [scripts/vm/vm.sh](../scripts/vm/vm.sh) builds and tests the `.deb` in a disposable Ubuntu 24.04 VM. It does the same for the Windows app in a Windows 11 VM.
 
 The packaged Mac build is only a test harness. Keep using the Swift DMG on macOS.
