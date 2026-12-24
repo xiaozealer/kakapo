@@ -1,13 +1,13 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { realpathSync } from 'node:fs'
-import { join, posix, win32, isAbsolute } from 'node:path'
+import { realpathSync, statSync } from 'node:fs'
+import { join, posix, win32, isAbsolute, relative, sep } from 'node:path'
 
 export type Launch = { program: string; args: string[]; workspace: string; cwd?: string }
 const moduleArgs = ['-I', '-B', '-m', 'kakapo.studio.desktop_host']
 
 // Installations are trusted executable code. Never infer a Python executable from a project.
-export function localLaunch(installation: string, workspace: string): Launch {
+function localPaths(installation: string, workspace: string) {
   if (!isAbsolute(installation) || !isAbsolute(workspace)) throw Error('Use absolute local paths.')
   if (process.platform === 'win32' && [installation, workspace].some(p => !/^[a-z]:[\\/]/i.test(p)))
     throw Error('Choose folders on a local Windows drive.')
@@ -16,9 +16,25 @@ export function localLaunch(installation: string, workspace: string): Launch {
   if (process.platform === 'win32' && [root, cwd].some(p => !/^[a-z]:\\/i.test(p))) {
     throw Error('Native Windows preview requires a local drive and a separate library.')
   }
-  const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
   const args = process.platform === 'win32' ? ['-X', 'utf8', ...moduleArgs] : moduleArgs
+  return { root, cwd, args }
+}
+
+export function localLaunch(installation: string, workspace: string): Launch {
+  const { root, cwd, args } = localPaths(installation, workspace)
+  const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
   return { program: join(root, '.venv', python), args, cwd, workspace: cwd }
+}
+
+export function bundledLaunch(resources: string, workspace: string): Launch {
+  const { root, cwd, args } = localPaths(resources, workspace)
+  const python = process.platform === 'win32' ? 'python.exe' : 'bin/python3.13'
+  try {
+    const program = realpathSync.native(join(root, 'runtime', python))
+    if (relative(root, program).startsWith('runtime' + sep) && statSync(program).isFile())
+      return { program, args, cwd, workspace: cwd }
+  } catch { /* Missing or unreadable runtime. Never fall back to a system Python. */ }
+  throw Error('The bundled editor is missing or damaged. Reinstall Kakapo Preview.')
 }
 
 export function wslLaunch(distro: string, user: string, installation: string, workspace: string, windows: string): Launch {

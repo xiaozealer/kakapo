@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { connect } from 'node:tls'
-import { localLaunch, startBackend } from '../src/main/backend.ts'
+import { bundledLaunch, localLaunch, startBackend } from '../src/main/backend.ts'
 import { matchesPin } from '../src/main/policy.ts'
 
 const installation = process.env.KAKAPO_TEST_INSTALLATION
+const resources = process.env.KAKAPO_TEST_RESOURCES
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 
 async function health(endpoint, token) {
@@ -32,14 +33,15 @@ async function health(endpoint, token) {
 }
 
 test('real Studio accepts one owner, releases its workspace and rotates credentials on restart', {
-  skip: installation ? false : 'Set KAKAPO_TEST_INSTALLATION to an absolute Kakapo installation with .venv',
+  skip: resources || installation ? false : 'Set KAKAPO_TEST_RESOURCES or KAKAPO_TEST_INSTALLATION to run Studio',
   timeout: 120000
 }, async () => {
   const workspace = await mkdtemp(join(tmpdir(), 'Kakapo Studio 鸮 '))
   const children = []
   const env = process.env
   function launch() {
-    const child = startBackend(localLaunch(installation, workspace), version)
+    const plan = resources ? bundledLaunch(resources, workspace) : localLaunch(installation, workspace)
+    const child = startBackend(plan, version)
     children.push(child)
     return child
   }

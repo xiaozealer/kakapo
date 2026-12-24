@@ -15,12 +15,16 @@
   "build": {
     "appId": "org.kakapo.studio.preview",
     "productName": "Kakapo Preview",
+    "afterPack": "./bundle.cjs",
     "files": [
       "out/**/*"
     ],
     "win": {
       "target": "nsis",
       "icon": "../docs/media/icon.png"
+    },
+    "nsis": {
+      "runAfterFinish": false
     },
     "linux": {
       "target": "AppImage",

@@ -16,7 +16,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
-      KAKAPO_TEST_INSTALLATION: ${{ github.workspace }}
       HF_HUB_OFFLINE: '1'
       PYTHONUTF8: '1'
     steps:
@@ -31,36 +30,48 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - name: Stage the native editor and run the Windows project checks
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          python -m pip install uv==0.13.10
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $install = Join-Path $env:RUNNER_TEMP 'Kakapo Native'
-          python scripts/windows/native_editor.py setup --into $install
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "KAKAPO_TEST_INSTALLATION=$install" >> $env:GITHUB_ENV
-          python scripts/windows/native_editor.py smoke --into $install
-      - name: Prepare the Linux editor without AI workers
-        if: runner.os == 'Linux'
-        run: |
-          python -m venv .venv
-          .venv/bin/python -m pip install -e '.[studio,books,desktop]'
-          .venv/bin/python -m pip check
-      - name: Verify the host and build the unpacked preview
+      - name: Build installer including private Python and editor
         working-directory: desktop
         shell: bash
         run: |
+          python -m pip install uv==0.13.10
           npm ci
-          npm test
-          npm run package -- --dir --x64
-      - name: Open the native Windows editor and verify a save
+          npm run package -- --x64
+      - name: Install the Windows package for the current user
         if: runner.os == 'Windows'
         shell: pwsh
+        timeout-minutes: 5
         run: |
-          $app = Start-Process -FilePath '.\desktop\dist\win-unpacked\Kakapo Preview.exe' -ArgumentList '--smoke-test' -Wait -PassThru
-          exit $app.ExitCode
-      - name: Open the Linux editor and verify a save
+          $installer = Get-Item 'desktop/dist/*Setup*.exe'
+          $install = Join-Path $env:RUNNER_TEMP 'Kakapo Preview'
+          $result = Start-Process $installer.FullName -ArgumentList "/S /D=$install" -PassThru -Wait
+          if ($result.ExitCode) { exit $result.ExitCode }
+          if (!(Test-Path "$install\resources\runtime\python.exe")) { throw "Missing bundled Python" }
+          "KAKAPO_TEST_RESOURCES=$install\resources" >> $env:GITHUB_ENV
+          python scripts/windows/native_editor.py smoke --python "$install\resources\runtime\python.exe"
+      - name: Extract the Linux AppImage on the runner without FUSE
         if: runner.os == 'Linux'
-        run: xvfb-run -a desktop/dist/linux-unpacked/kakapo-desktop --smoke-test
+        run: |
+          desktop/dist/*.AppImage --appimage-extract > /dev/null
+          test -x squashfs-root/resources/runtime/bin/python3.13
+          echo "KAKAPO_TEST_RESOURCES=$PWD/squashfs-root/resources" >> "$GITHUB_ENV"
+          python scripts/windows/native_editor.py smoke --python squashfs-root/resources/runtime/bin/python3.13
+      - name: Check the installed backend, workspace ownership and restart
+        working-directory: desktop
+        run: npm test
+      - name: Open the installed Windows editor and verify a save
+        if: runner.os == 'Windows'
+        timeout-minutes: 4
+        shell: pwsh
+        run: |
+          $exe = Join-Path (Split-Path $env:KAKAPO_TEST_RESOURCES) 'Kakapo Preview.exe'
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $app = Start-Process $exe -ArgumentList '--smoke-test' -PassThru -RedirectStandardOutput stdout.log -RedirectStandardError stderr.log
+          $done = $app.WaitForExit(160000)
+          Get-Content stdout.log,stderr.log
+          if (!$done) { throw 'Windows desktop smoke test timed out' }
+          exit $app.ExitCode
+      - name: Open the Linux AppImage editor and verify a save
+        if: runner.os == 'Linux'
+        timeout-minutes: 4
+        run: xvfb-run -a squashfs-root/AppRun --smoke-test

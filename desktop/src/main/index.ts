@@ -1,13 +1,14 @@
 import { app, BrowserWindow, dialog, Menu, powerMonitor } from 'electron'
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { localLaunch, startBackend, wslLaunch } from './backend.ts'
+import { bundledLaunch, localLaunch, startBackend, wslLaunch } from './backend.ts'
 import { smokeTest } from './smoke.ts'
 import { createStudio, flush } from './studio.ts'
 
 type Selection = { mode: 'wsl' | 'native'; installation: string; workspace: string; distro: string; user: string }
+  | { mode: 'bundled'; workspace: string }
 const smoke = process.argv.includes('--smoke-test')
 const scratch = smoke ? mkdtempSync(join(tmpdir(), 'Kakapo preview 音频 ')) : ''
 if (smoke) {
@@ -18,6 +19,7 @@ if (smoke) {
   })
 }
 const locationFile = join(app.getPath('userData'), 'last-workspace.json')
+const defaultWorkspace = app.isPackaged ? join(app.getPath('userData'), 'Workspace') : ''
 let setup: BrowserWindow
 let studio: BrowserWindow | undefined
 let backend: ReturnType<typeof startBackend> | undefined
@@ -57,7 +59,7 @@ function status(busy: boolean, error = '') {
   if (!busy && !error) {
     try { previous = JSON.parse(readFileSync(locationFile, 'utf8')) } catch { /* first launch */ }
   }
-  setup.webContents.send('setup:status', { busy, error, previous })
+  setup.webContents.send('setup:status', { busy, error, previous, defaultWorkspace })
   if (!smoke) setup.show()
 }
 
@@ -77,21 +79,36 @@ async function recover(owner: typeof backend, reason: string) {
   status(false, reason)
 }
 
+function launchPlan(selection: Selection) {
+  const { mode, workspace } = selection
+  if (mode === 'bundled') {
+    if (!app.isPackaged) throw Error('The bundled editor requires a packaged app.')
+    if (workspace === defaultWorkspace) mkdirSync(workspace, { recursive: true, mode: 0o700 })
+    return bundledLaunch(process.resourcesPath, workspace)
+  }
+  const { installation, distro, user } = selection
+  if (mode === 'wsl') {
+    if (process.platform !== 'win32') throw Error('WSL2 requires Windows.')
+    return wslLaunch(distro, user, installation, workspace, process.env.SystemRoot || 'C:\\Windows')
+  }
+  if (mode !== 'native') throw Error('Unknown editor mode.')
+  const plan = localLaunch(installation, workspace)
+  if (!smoke && process.platform === 'win32' &&
+      plan.workspace.toLowerCase() === realpathSync.native(installation).toLowerCase())
+    throw Error('Select a separate native Windows test workspace.')
+  return plan
+}
+
 async function open(selection: Selection) {
   if (backend || ending) return
   status(true)
   let owner: ReturnType<typeof startBackend> | undefined
   try {
-    const { mode, workspace, installation, distro, user } = selection
-    if (mode === 'wsl' && process.platform !== 'win32') throw Error('WSL2 requires Windows.')
-    const plan = mode === 'wsl'
-      ? wslLaunch(distro, user, installation, workspace, process.env.SystemRoot || 'C:\\Windows')
-      : localLaunch(installation, workspace)
-    if (!smoke && process.platform === 'win32' && mode === 'native' &&
-        plan.workspace.toLowerCase() === realpathSync.native(installation).toLowerCase())
-      throw Error('Select a separate native Windows test workspace.')
+    const plan = launchPlan(selection)
+    if (smoke) console.log('Starting Studio with ' + selection.mode + ' editor.')
     owner = backend = startBackend(plan, app.getVersion())
     const endpoint = await owner.ready
+    if (smoke) console.log('Studio backend ready.')
     if (ending) return
     const win: BrowserWindow = studio = createStudio(endpoint, owner.token, zh)
     const page = win.webContents
@@ -128,7 +145,7 @@ async function open(selection: Selection) {
     })()`)
     if (!mounted) throw Error('Could not open the editor. Check the installation and preserve work/desktop-state.json for recovery.')
     if (smoke) {
-      await smokeTest(win, endpoint.origin, scratch)
+      await smokeTest(win, endpoint.origin, plan.workspace)
       return exit()
     }
     // Prefill only. A saved path never authorizes starting an executable on its own.
@@ -163,7 +180,10 @@ async function start() {
     return result.filePaths[0]
   })
   page.ipc.on('setup:start', (event, selection) => {
-    if (trusted(event) && !smoke) void open(selection)
+    if (!trusted(event)) return
+    if (smoke && (!app.isPackaged || selection?.mode !== 'bundled' || selection.workspace !== defaultWorkspace))
+      return void exit(1)
+    void open(selection)
   })
   setup.on('close', event => {
     event.preventDefault()
@@ -172,13 +192,25 @@ async function start() {
   })
   powerMonitor.on('resume', () => backend?.ping())
   await setup.loadFile(file)
+  status(false)
   if (smoke) {
     if (!await page.executeJavaScript("!!window.kakapoSetup && !window.kakapoDesktop && !!document.forms[0].onsubmit"))
       throw Error('Setup page did not initialize.')
+    if (app.isPackaged) {
+      // Exercise the same first launch as a new user, including form validation.
+      const valid = await page.executeJavaScript(`(async () => {
+        const form = document.forms[0]
+        for (let i = 0; i < 50 && form.hidden; i++) await new Promise(resolve => setTimeout(resolve, 50))
+        if (form.hidden || !form.checkValidity() || new FormData(form).has('installation')) return false
+        form.requestSubmit()
+        return true
+      })()`)
+      if (!valid) throw Error('Bundled Studio was not ready on first launch.')
+      return
+    }
     const installation = process.env.KAKAPO_TEST_INSTALLATION || join(app.getAppPath(), '..')
     return open({ mode: 'native', installation, workspace: scratch, user: '', distro: '' })
   }
-  status(false)
 }
 
 if (!app.requestSingleInstanceLock()) app.exit(smoke ? 1 : 0)
@@ -199,7 +231,13 @@ else {
   app.on('window-all-closed', () => {})
   app.whenReady().then(start).catch(error => { console.error(error.message); void exit(1) })
   if (smoke) {
-    setTimeout(() => void exit(1), 120000).unref()
-    app.once('quit', () => rmSync(scratch, { recursive: true, force: true, maxRetries: 2 }))
+    // Avoid native error dialogs blocking an unattended smoke run.
+    process.once('uncaughtException', error => { console.error(error); app.exit(1) })
+    setTimeout(() => { console.error('Desktop smoke test timed out.'); void exit(1) }, 120000).unref()
+    app.once('quit', () => {
+      // Chromium may still hold profile files open on Windows.
+      try { rmSync(scratch, { recursive: true, force: true, maxRetries: 2 }) }
+      catch { console.warn('Could not fully remove the temporary smoke profile.') }
+    })
   }
 }

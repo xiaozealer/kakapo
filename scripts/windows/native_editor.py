@@ -139,6 +139,18 @@ def switch(now, staged, old, check):
             discard(old)
 
 
+def copy_source(source, built):
+    copy = Path(built) / "source"  # a build writes beside what it builds, and would also pick up what an older one left
+    copy.mkdir()
+    # A checkout can also be a workspace with private files in its root.
+    for name in ("pyproject.toml", "README.md", "LICENSE", "NOTICE", "docs/LICENSING-SCOPE.md"):
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(source) / name, copy / name)
+    for name in ("src", "sdk"):
+        shutil.copytree(Path(source) / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", "*.egg-info", "build"))
+    return copy
+
+
 def setup(into, uv, source=SOURCE, run=subprocess.run):
     into = Path(into).absolute()
     into.mkdir(parents=True, exist_ok=True)
@@ -171,14 +183,7 @@ def setup(into, uv, source=SOURCE, run=subprocess.run):
             print("Installing audio tools", flush=True)
             do(uv, "pip", "install", "--python", env_python(staged), "--no-deps", *(["--require-hashes"] if HASHED else []),
                "--only-binary", ":all:", "-r", pins)
-            copy = Path(built) / "source"  # a build writes beside what it builds, and would also pick up what an older one left
-            copy.mkdir()
-            # A checkout can also be a workspace with private files in its root.
-            for name in ("pyproject.toml", "README.md", "LICENSE", "NOTICE", "docs/LICENSING-SCOPE.md"):
-                (copy / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(Path(source) / name, copy / name)
-            for name in ("src", "sdk"):
-                shutil.copytree(Path(source) / name, copy / name, ignore=shutil.ignore_patterns("__pycache__", "*.egg-info", "build"))
+            copy = copy_source(source, built)
             do(uv, "build", "--wheel", "--managed-python", "--python", PYTHON, "--out-dir", built, copy)
             wheel, = Path(built).glob("kakapo-*.whl")
             do(uv, "pip", "install", "--python", env_python(staged), "--no-deps", wheel)

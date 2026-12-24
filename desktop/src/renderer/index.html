@@ -28,9 +28,9 @@
 <p id="hint"></p>
 <progress hidden></progress>
 <form hidden>
-  <select id="mode" hidden><option value="wsl">WSL2</option><option value="native">Native Windows (experimental)</option></select>
+  <select id="mode" hidden></select>
   <div id="guest" class="row"><label><span id="dist"></span><input name="distro" placeholder="Ubuntu"></label><label><span id="login"></span><input name="user" placeholder="alex"></label></div>
-  <label><span id="install"></span><div class="row"><input required name="installation"><button type="button">…</button></div></label>
+  <label id="custom"><span id="install"></span><div class="row"><input required name="installation"><button type="button">…</button></div></label>
   <label><span id="folder"></span><div class="row"><input required name="workspace"><button type="button">…</button></div></label>
   <div id="error" role="alert"></div>
   <button type="submit"></button>
