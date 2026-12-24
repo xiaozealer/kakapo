@@ -54,7 +54,7 @@ class ConfigTest(WorkspaceCase):
             self.assertEqual(config.speech_model(), "2.0")  # only IndexTTS 2.0 set up
             ready.add("openbmb.voxcpm2")
             self.assertEqual(config.speech_model(), "voxcpm2")  # the first in [catalogue] order
-            if config.backend() == "mlx":  # Drama 3 runs on a Mac only
+            if config.backend() == "mlx":  # The local server build requires an explicit choice
                 ready.add("fishaudio.drama3")
                 self.assertEqual(config.speech_model(), "drama3")
                 ready.discard("fishaudio.drama3")

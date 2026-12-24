@@ -12,7 +12,7 @@ Start with [Last Train Home](../README.md#try-the-scene). It’s a 16-second mix
 | Linux | x86-64, NVIDIA GPU and driver 580 or newer. Check [GPU memory](MODELS.md#nvidia-gpus). |
 | Windows | WSL2 with the NVIDIA WSL driver. Use the Linux instructions inside Ubuntu or Fedora. |
 
-The source preview was tested on Apple silicon. A fresh source install also passed on Ubuntu 22.04 with an NVIDIA RTX PRO 6000. WSL2 still needs verification. The installer sets up Python 3.13. Kakapo can use bundled FFmpeg for editing. Install `ffprobe` as well for audiobook ingestion. It comes with `ffmpeg` on Homebrew and Ubuntu, and `ffmpeg-free` on Fedora.
+The source preview was tested on Apple silicon. Fresh source installs also passed on Ubuntu 22.04 with an NVIDIA RTX 5090 and RTX PRO 6000. WSL2 still needs verification. The installer sets up Python 3.13. Kakapo can use bundled FFmpeg for editing. Install `ffprobe` as well for audiobook ingestion. It comes with `ffmpeg` on Homebrew and Ubuntu, and `ffmpeg-free` on Fedora.
 
 ## Setup
 

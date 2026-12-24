@@ -10,7 +10,9 @@ The Linux and Windows installers were cross-compiled. Their shared setup flow pa
 
 ## Local model setup
 
-On a fresh Ubuntu 22.04 container with an NVIDIA RTX PRO 6000, the source installer completed with model downloads disabled. PyTorch detected the GPU. Studio's import, connection and worker tests passed using temporary files and a loopback test server. These tests do not measure Drama 3 inference quality or verify the Windows launcher.
+The source installer completed with model downloads disabled in fresh Ubuntu 22.04 containers on an NVIDIA RTX 5090 and an RTX PRO 6000. PyTorch detected both GPUs. Studio's import, connection and worker tests passed using temporary files and a loopback test server. These tests do not measure Drama 3 inference quality or verify the Windows launcher.
+
+On the RTX 5090, [these settings](MODELS.md#drama-3-on-a-32-gb-rtx-5090) brought up the real `fishaudio/drama-3-int4` server with CUDA 13.0 and PyTorch 2.14.1. GPU memory use at readiness was 29,279 MiB. Studio detected the CUDA plugin, connected to the healthy server and listed it for narration without downloading another copy of the weights. We checked startup with and without an explicit narrator choice, then disconnected. No speech was generated in this test.
 
 Chrome tests exercised local folder selection and the speech server connection, including retry after a failed health check. The browser tests use simulated model endpoints. Package manager tests use stand-ins for apt, dnf and yum.
 

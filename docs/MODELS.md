@@ -219,7 +219,7 @@ On NVIDIA Linux or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLan
 If your server is running on this machine, skip to step 3.
 
 1. Install the compiler tools in the [setup guide](USAGE.md#setup). In a **separate environment** follow the [SGLang-Omni instructions for Drama 3](https://sgl-project.github.io/sglang-omni/cookbook/fishaudio_drama3.html), including the Fish Audio dependencies. The [INT4 checkpoint](https://huggingface.co/fishaudio/drama-3-int4) needs about 20.8 GB for engine weights alone. Leave additional VRAM for the cache, preprocessing and vocoder. Check that `nvcc` matches the CUDA version in the server’s PyTorch build. Allow network access on first launch to fetch the audio codec, even with local engine weights.
-2. Start the server in the same Linux or WSL2 environment as Kakapo. Substitute your checkpoint folder below. To download weights instead, use `fishaudio/drama-3-int4` as the model path.
+2. Start the server in the same Linux or WSL2 environment as Kakapo. For a 32 GB card, see the [RTX 5090 example](#drama-3-on-a-32-gb-rtx-5090). Substitute your checkpoint folder below. To download weights instead, use `fishaudio/drama-3-int4` as the model path.
 
    ```bash
    sgl-omni serve --model-path /path/to/drama-3-int4 --host 127.0.0.1 --port 8000
@@ -229,6 +229,23 @@ If your server is running on this machine, skip to step 3.
 4. Under **My models**, choose **Use for narration**. Speech generation sends text and reference clips to `127.0.0.1` on that port. No cloud key or remote project setting is required. Stop the external server yourself to free its GPU memory. Switch to another narrator before using **Disconnect**.
 
 If the server is unavailable, start it again and check `curl -f http://127.0.0.1:8000/health` from the shell running Kakapo. Replace 8000 if needed. A healthy endpoint alone does not establish that the expected model is loaded.
+
+### Drama 3 on a 32 GB RTX 5090
+
+The default server settings ran out of room for the attention cache on our test card. With [SGLang-Omni at a23f168](https://github.com/sgl-project/sglang-omni/tree/a23f168d890cc4d3802e4770669455d109a19ee8), we used this command for step 2. First launch can take several minutes while CUDA kernels compile.
+
+```bash
+SGLANG_OMNI_STARTUP_TIMEOUT=1200 sgl-omni serve \
+  --model-path fishaudio/drama-3-int4 --host 127.0.0.1 --port 8000 \
+  --tts_engine.gpu_memory_fraction 0.73 \
+  --preprocessing.total_reserve_bytes 3GiB \
+  --preprocessing.factory.reference_encode_graph_max_seconds 0 \
+  --tts_engine.factory.max_running_requests 2 \
+  --tts_engine.factory.max_new_tokens 512 \
+  --vocoder.factory.non_streaming_cuda_graph_max_frames 128
+```
+
+This limits each request to 512 generated tokens. Keep lines short to avoid cutting off longer takes. Leave room for the server before loading other models on the same GPU.
 
 ## NVIDIA GPUs
 

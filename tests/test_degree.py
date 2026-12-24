@@ -113,7 +113,7 @@ class EngineTest(WorkspaceCase):
 
     def test_drama3_and_voxcpm2_get_the_words_at_that_degree(self):
         if config.backend() != "mlx":
-            self.skipTest("Drama 3 runs on a Mac only")
+            self.skipTest("This exercises the MLX worker for Drama 3")
         d = self.engine("drama3")
 
         def text(**kw):
@@ -189,7 +189,7 @@ class StudioTest(WorkspaceCase):
     def test_the_studio_shows_sets_and_remembers_the_batch(self):
         info = self.client.get("/api/info").json()
         if config.backend() != "mlx":
-            self.skipTest("Drama 3, the bundled model with a batch option, runs on a Mac only")
+            self.skipTest("The batch option belongs to the MLX build of Drama 3")
         info = self.client.get("/api/info").json()
         self.assertEqual((info["batch"], info["batch_default"], info["batches"]), (8, 8, [1, 2, 4, 8]))  # its manifest's batch option
         self.assertEqual(self.client.post("/api/batch", json={"n": 2}).json(), {"batch": 2})

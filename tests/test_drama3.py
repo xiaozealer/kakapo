@@ -167,7 +167,7 @@ class Drama3EngineTest(WorkspaceCase):
     def test_without_its_environment_a_line_fails_in_one_sentence(self):
         """Made only by its plugin: with no VoxCPM environment its worker cannot start, and the line says so; the chat
         model is not unloaded for it."""
-        mac = mock.patch.dict(os.environ, {"KAKAPO_BACKEND": "mlx"})  # its plugin has a variant for the Mac only (CI runs on Linux)
+        mac = mock.patch.dict(os.environ, {"KAKAPO_BACKEND": "mlx"})  # exercise the MLX environment path on Linux CI
         mac.start()
         self.addCleanup(mac.stop)
         eng = SpeechEngine(idle_unload_s=0, version="2.0")
@@ -237,7 +237,7 @@ class Drama3DefaultTest(unittest.TestCase):
             with mock.patch.object(models, "memory_gb", return_value=36.0):
                 self.assertEqual(models.default_speech(), "voxcpm2")  # 27 GB at its peak does not fit a 36 GB Mac (25 GB budget)
         with mock.patch.object(config, "backend", return_value="cuda"), mock.patch.object(config, "nvidia_gpus", return_value=[]):
-            self.assertEqual(models.default_speech(), "voxcpm2")  # Mac only
+            self.assertEqual(models.default_speech(), "voxcpm2")  # local servers are never automatic defaults
 
 
 @unittest.skipUnless(HAVE_WEB, "needs fastapi and httpx")
