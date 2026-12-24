@@ -194,7 +194,7 @@ class FilesTest(WorkspaceCase):
         planted = Path(self.ws) / "work/bin/ffmpeg.exe"  # came with a workspace, and has the same size
         planted.parent.mkdir(parents=True)
         planted.write_bytes(b"evil")
-        with mock.patch.object(portable, "WINDOWS", True), mock.patch("shutil.which", return_value=None), \
+        with mock.patch.object(portable, "WINDOWS", True), mock.patch("shutil.which", return_value=None) as which, \
                 mock.patch("imageio_ffmpeg.get_ffmpeg_exe", return_value=str(exe)), \
                 mock.patch.dict(os.environ, {"LOCALAPPDATA": str(private), "PATH": "before"}):
             def tool():
@@ -202,7 +202,9 @@ class FilesTest(WorkspaceCase):
                 config.ensure_ffmpeg()
                 self.assertEqual(os.environ["NoDefaultCurrentDirectoryInExePath"], "1")
                 return Path(os.environ["PATH"].split(os.pathsep)[0]) / "ffmpeg.exe"
+            which.return_value = "ffmpeg.EXE"  # a relative match in the workspace cannot replace the bundled binary
             made = tool()
+            which.return_value = None
             self.assertTrue(made.is_relative_to(private))
             self.assertEqual(made.read_bytes(), b"tool")
             self.assertEqual([p.name for p in made.parent.iterdir()], ["ffmpeg.exe"])

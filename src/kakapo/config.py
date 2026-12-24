@@ -607,7 +607,10 @@ def ensure_ffmpeg():
 
     if portable.WINDOWS:  # a program in the current folder, the workspace, is not one of the system's
         os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
-    if shutil.which("ffmpeg"):
+    # A relative Windows PATH entry can still resolve to the project folder even
+    # with NoDefaultCurrentDirectoryInExePath. It cannot satisfy this check.
+    found = shutil.which("ffmpeg")
+    if found and (not portable.WINDOWS or os.path.isabs(found)):
         return
     try:
         import imageio_ffmpeg

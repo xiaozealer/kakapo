@@ -211,6 +211,10 @@ class Studio:
         env = {k: v for k, v in os.environ.items() if not k.startswith("KAKAPO_") and k not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV")}
         # nothing is downloaded, and the models this computer already has are neither used nor touched
         env.update(KAKAPO_WORKSPACE=str(self.workspace), PYTHONUTF8="1", HF_HUB_OFFLINE="1", HF_HOME=str(self.workspace / "no-models"))
+        if WINDOWS:
+            # Exercise the bundled FFmpeg even on CI runners with a system copy.
+            system = Path(os.environ["SystemRoot"])
+            env["PATH"] = os.pathsep.join((str(system / "System32"), str(system)))
         kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}
         self.process = subprocess.Popen([str(self.python), "-X", "utf8", "-m", "kakapo", "studio", "--port", str(self.port)],
                                         cwd=self.workspace, env=env, stdin=subprocess.DEVNULL, stdout=self.log, stderr=self.log, **kw)
