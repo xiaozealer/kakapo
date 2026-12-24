@@ -49,15 +49,17 @@ def test_untrusted_or_failed_run(key, value):
         check(SHA, TAG, data.__getitem__)
 
 
-@pytest.mark.parametrize("state", ["main moved", "unprotected", "tag moved", "missing ci", "incomplete", "missing job", "skipped"])
+@pytest.mark.parametrize("state", ["workflow off main", "unprotected", "tag off main", "missing ci", "incomplete", "missing job", "skipped"])
 def test_fail_closed(state):
     data = replies()
-    if state == "main moved":
+    if state == "workflow off main":
         data["branches/main"]["commit"]["sha"] = "b" * 40
+        data[f"compare/{SHA}...{'b' * 40}"] = {"status": "diverged"}
     elif state == "unprotected":
         data["branches/main"]["protected"] = False
-    elif state == "tag moved":
+    elif state == "tag off main":
         data[f"git/ref/tags/{TAG}"]["object"]["sha"] = "c" * 40
+        data[f"compare/{'c' * 40}...{SHA}"] = {"status": "behind"}
     elif state == "missing ci":
         data[RUNS]["workflow_runs"] = []
     elif state == "incomplete":
@@ -70,14 +72,16 @@ def test_fail_closed(state):
         check(SHA, TAG, data.__getitem__)
 
 
-def test_published_draft_rebuilds_exact_green_tag_after_main_moves():
+@pytest.mark.parametrize("release_id", ["", "77"])
+def test_builds_exact_green_tag_after_main_moves(release_id):
     data = replies()
     data["branches/main"]["commit"]["sha"] = "c" * 40
+    data[f"compare/{SHA}...{'c' * 40}"] = {"status": "ahead", "merge_base_commit": {"sha": SHA}}
     data["releases/77"] = {"tag_name": TAG, "draft": False}
-    assert check("c" * 40, TAG, data.__getitem__, release_id="77") == SHA
+    assert check("c" * 40, TAG, data.__getitem__, release_id=release_id) == SHA
     data[RUNS]["workflow_runs"][0]["conclusion"] = "failure"
     with pytest.raises(SystemExit):
-        check("c" * 40, TAG, data.__getitem__, release_id="77")
+        check("c" * 40, TAG, data.__getitem__, release_id=release_id)
 
 
 @pytest.mark.parametrize("changes", [{"draft": True}, {"tag_name": "v1.0.0"}, {"immutable": True}])
@@ -94,3 +98,15 @@ def test_wait_until_ci_completes(monkeypatch):
     run["status"] = "in_progress"
     monkeypatch.setattr("time.sleep", lambda seconds: run.update(status="completed"))
     assert check(SHA, TAG, data.__getitem__, wait=True) == SHA
+
+
+def test_main_advances_while_waiting_for_a_runner():
+    data = replies()
+    tip, workflow = "d" * 40, "b" * 40
+    data["branches/main"]["commit"]["sha"] = tip
+    for commit in (SHA, workflow):
+        data[f"compare/{commit}...{tip}"] = {"status": "ahead", "merge_base_commit": {"sha": commit}}
+    assert check(workflow, TAG, data.__getitem__) == SHA
+    data[f"compare/{SHA}...{tip}"]["merge_base_commit"]["sha"] = workflow
+    with pytest.raises(SystemExit):
+        check(workflow, TAG, data.__getitem__)

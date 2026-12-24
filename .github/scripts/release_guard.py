@@ -34,9 +34,14 @@ def check(sha, tag, get=api, *, release_id="", wait=False):
         release = get(f"releases/{release_id}")
         require(release["tag_name"] == tag and release["draft"] is False, "Published release does not match tag")
         require(not release.get("immutable"), "Release assets are immutable")
-        sha = ref["sha"]
-    else:
-        require(tip["commit"]["sha"] == sha == ref["sha"], "Draft tag must point to the current main commit")
+    # A merge can land while a release waits for a runner. Both the trusted
+    # workflow revision and the immutable build tag must remain on main.
+    main = tip["commit"]["sha"]
+    for commit in {sha, ref["sha"]} - {main}:
+        comparison = get(f"compare/{commit}...{main}")
+        require(comparison["status"] == "ahead" and comparison["merge_base_commit"]["sha"] == commit,
+                "Expected an ancestor of protected main")
+    sha = ref["sha"]
 
     path = f"actions/workflows/ci.yml/runs?event=push&branch=main&head_sha={sha}&per_page=1"
     deadline = time.monotonic() + (3600 if wait else 0)
