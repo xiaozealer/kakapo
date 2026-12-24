@@ -55,7 +55,7 @@ function pjEditControls(c) {
     ${pjHasStems(c) ? `<button class="btn" onclick="pjEditAudio('solo-stems')">${t("Solo separated tracks")}</button>` : ""}
     <button class="btn" onclick="pjEditAudio('split')">${t("Split at playhead")}</button>
     ${pjMergeIds(c).length ? `<button class="btn" onclick="pjEditAudio('merge')">${pjMergeLabel()}</button>` : ""}
-    </div><div class="small">${t("⌘-click or Ctrl-click more clips on this track to merge them.")}</div></div>`;
+    </div><div class="small">${t("{key}-click more clips on this track to merge them.", {key: MAC ? "⌘" : "Ctrl"})}</div></div>`;
 }
 async function pjEditAudio(action, options = {}, c = pjClip(PJ.sel)) {
   const {at = pjShown() ? PJ.t : AB.t, take} = options;

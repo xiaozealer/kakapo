@@ -1,6 +1,6 @@
 <main id="main">
   <header class="toolbar" id="toolbar">
-    <button class="tb" id="sidebtn" title="Show or hide the sidebar (⌃⌘S)" aria-label="Sidebar" aria-pressed="true" aria-keyshortcuts="Control+Meta+S" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sidebar"/></svg></button>
+    <button class="tb" id="sidebtn" title="Show or hide the sidebar (⌃⌘S)" aria-label="Sidebar" aria-pressed="true" aria-keyshortcuts="Control+Meta+S" data-pc-keys="Ctrl B" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-sidebar"/></svg></button>
     <div class="ttl"><b id="crumb">Sample chapter</b><input class="pj-name" id="ownname" hidden aria-label="Name of the chapter" spellcheck="false" autocomplete="off" maxlength="120" data-i18n-aria><span id="subtitle"></span></div>
     <div class="activity" id="activity">
       <button class="what" id="activitybtn" data-studio-command="show_model_activity" title="Models: choose the speech model and the LLM" aria-haspopup="dialog" data-i18n-title>
@@ -12,9 +12,9 @@
       <button class="tb opt-pad" id="direct" title="An LLM reads the story around each line and picks the narrator's real clip to copy the delivery from" data-i18n-title><svg class="i"><use href="#i-sparkles"/></svg><span class="lbl opt" data-i18n>Direct</span></button>
       <button class="tb opt-pad" id="playall" data-studio-command="play_chapter_from_cursor" title="Play from the selected line to the end (from the top when the first or the last line is selected); press again to pause and to go on (Esc stops)" data-i18n-title><svg class="i"><use href="#i-play"/></svg><span class="lbl opt" data-i18n>Play All</span></button>
       <button class="tb opt-pad" id="export" title="Export the chapter as one MP3 (generates missing lines first)" data-i18n-title><svg class="i"><use href="#i-export"/></svg><span class="lbl opt" data-i18n>Export MP3</span></button>
-      <button class="tb prominent" id="genall" title="Generate every line that has no audio yet (⌘↩)" aria-keyshortcuts="Meta+Enter" data-i18n-title><svg class="i"><use href="#i-wave"/></svg><span class="lbl" data-i18n>Generate All</span></button>
+      <button class="tb prominent" id="genall" title="Generate every line that has no audio yet (⌘↩)" aria-keyshortcuts="Meta+Enter" data-pc-keys="Ctrl Enter" data-i18n-title><svg class="i"><use href="#i-wave"/></svg><span class="lbl" data-i18n>Generate All</span></button>
       <button class="tb" id="chmore" data-studio-command="open_chapter_actions" aria-haspopup="menu" title="Chapter actions" aria-label="Chapter actions" hidden data-i18n-title data-i18n-aria><svg class="i"><use href="#i-more"/></svg></button>
-      <button class="tb" id="inspbtn" title="Show or hide the inspector (⌃⌘I)" aria-label="Inspector" aria-pressed="false" aria-keyshortcuts="Control+Meta+I" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-inspector"/></svg></button>
+      <button class="tb" id="inspbtn" title="Show or hide the inspector (⌃⌘I)" aria-label="Inspector" aria-pressed="false" aria-keyshortcuts="Control+Meta+I" data-pc-keys="Ctrl I" data-i18n-title data-i18n-aria><svg class="i"><use href="#i-inspector"/></svg></button>
     </div>
   </header>
   <div id="chapter-tools"></div>

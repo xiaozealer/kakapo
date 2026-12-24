@@ -36,6 +36,7 @@ import AttachmentPicker from './AttachmentPicker.vue'
 import VoiceReferencePicker from './VoiceReferencePicker.vue'
 import { useVoiceReference, type VoiceReferenceResult } from './voiceReference'
 import type { Proposal } from '../../actions/registry'
+import { shortcut } from '../../platform'
 import { useStudio } from '../../stores/studio'
 import { production } from '../production/workspace'
 import EditWithAI from './EditWithAI.vue'
@@ -205,7 +206,7 @@ const input = ref<HTMLTextAreaElement>()
 const more = ref(false)
 const unread = ref(false)
 const bars = ['#toolbar', '#projview > .toolbar', '#exportsview .ev-head']
-const hotkey = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘J' : 'Ctrl+J'
+const hotkey = shortcut('J')
 const name = 'AI Kakapo'
 const examples = computed(() => {
   const context = scope.value.context
@@ -712,7 +713,7 @@ onUnmounted(() => {
         <button
           class="action-launch"
           :aria-label="ui('Studio Actions', '工作室操作')"
-          :title="ui('Browse actions (⌘K)', '浏览操作 (⌘K)')"
+          :title="`${ui('Browse actions', '浏览操作')} (${shortcut('K')})`"
           @click="commands?.open(true)"
         >
           <SlidersHorizontal :size="15" /><span>{{ ui('Actions', '操作') }}</span>

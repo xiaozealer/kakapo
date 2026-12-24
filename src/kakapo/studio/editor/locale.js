@@ -4,10 +4,15 @@
 const I18N = JSON.parse($("i18n").textContent);
 let LANG = pref("lang") || ((navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
 if (!I18N.languages[LANG]) LANG = "en";
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+// texts name the Mac's keys; elsewhere the same shortcut is shown with the keys it has there (shortcuts.js)
+const PC_KEYS = {"⌃⌘S": "Ctrl+B", "⌃⌘I": "Ctrl+I", "⌘↩": "Ctrl+Enter"};
+const keyNames = s => MAC ? s : s.replace(/⌃⌘S|⌃⌘I|⌘↩/g, k => PC_KEYS[k]);
 const MISSING = new Set();  // keys without a zh entry (a test keeps this empty)
 function t(key, p) {  // a key "context|Text" is shown as Text in English (the same English word, two meanings in Chinese)
   let s = key.includes("|") ? key.slice(key.indexOf("|") + 1) : key;
   if (LANG === "zh") { const z = I18N.zh[key]; if (z != null) s = z; else MISSING.add(key); }
+  s = keyNames(s);
   return p == null ? s : s.replace(/\{(\w+)\}/g, (m, k, at) => {
     if (p[k] == null) return m;
     let v = String(p[k]);  // Chinese: a space between a Chinese character and a Latin word or number put next to it
@@ -357,6 +362,14 @@ function ts(m) {
 }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function srvError(detail, fallback) { const e = new Error(ts(detail || fallback)); e.raw = detail || fallback; return e; }  // e.raw: the server's own words
+function applyKeys() {  // static markup carries the Mac's keys; data-pc-keys holds the others, a space between two
+  if (MAC) return;
+  document.querySelectorAll("[data-pc-keys]").forEach(el => {
+    const keys = el.dataset.pcKeys.split(" ");
+    if (el.hasAttribute("aria-keyshortcuts")) el.setAttribute("aria-keyshortcuts", keys.join("+").replace("Ctrl", "Control"));
+    else el.innerHTML = keys.map(k => `<kbd>${k}</kbd>`).join(" ");
+  });
+}
 function applyStatic() {  // the marked static markup in the current language (keys are read once, from the English)
   document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
   document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -413,7 +426,7 @@ const ml = m => MOOD_LABEL()[m] ?? m;
 const LEVEL_LABEL = () => ({low: t("low"), normal: t("normal"), high: t("high"), light: t("light"), medium: t("medium"), strong: t("strong"),
   none: t("none"), long: t("long"), "very long": t("very long")});
 const lv = v => LEVEL_LABEL()[v] ?? v;
-applyStatic(); renderLangSwitch();
+applyKeys(); applyStatic(); renderLangSwitch();
 
 async function init() {
   INFO = await api("/api/info");
