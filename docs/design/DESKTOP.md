@@ -1,6 +1,6 @@
 # Kakapo desktop architecture
 
-**Decision** — Adopt Electron for Windows and Linux. Keep the Swift app on macOS and the existing browser and headless entry points. Ship the first Windows desktop build with the current WSL2 backend. Prove a native Windows editor in parallel and qualify GPU workers separately.
+**Decision** — Adopt Electron for Windows and Linux. Keep the Swift app on macOS and the existing browser and headless entry points. Bundle a native editor on both platforms. Keep WSL2 available for existing Windows installations and qualify GPU workers separately.
 
 **Status** — A [development preview](../../desktop/README.md) implements the private backend, workspace ownership, save-on-close, recovery and Electron host. The release still uses its existing launchers. Target-OS qualification is pending.
 
@@ -8,7 +8,7 @@
 
 Open Kakapo from the app menu, see setup progress, then land in the same Studio used on the web. No terminal, browser tab or port to manage. Open an existing project or try the sample before choosing any model. A model that fails to load should leave editing, playback and export available.
 
-The first Windows installer must say **Requires WSL2** before download and identify the selected distribution during setup. Detect missing prerequisites before downloading Python or model packages. Offer instructions and a retry. Never enable Windows features, change the default distribution or move a workspace silently.
+The preview includes its own Python runtime. Selecting WSL2 requires an existing Linux installation and a named distribution. Detect missing prerequisites before downloading model packages. Offer instructions and a retry. Never enable Windows features, change the default distribution or move a workspace silently.
 
 ## Why this split
 
@@ -26,8 +26,8 @@ Windows or Linux desktop
     └─ supervised Python process    FastAPI, projects, jobs, model discovery
           └─ isolated workers       selected by capability and verified runtime
 
-Windows initially starts Python inside the selected WSL2 distribution.
-Linux starts Python directly. A native Windows launcher can replace WSL2 later.
+Both desktop packages launch Python from the application resources.
+An explicit WSL2 selection launches the Python installation inside that distribution.
 ```
 
 Use TypeScript for the host and preload, electron-vite for those entry points and electron-builder for packaging. Keep Electron dependencies outside the existing web build. The Python package supplies the versioned Studio assets. Do not bundle a second copy of the editor in the shell. A small local startup and repair screen must work even when Python cannot start.
@@ -95,7 +95,7 @@ Before replacing shortcuts, start the candidate against a temporary workspace an
 
 | Test | Pass condition |
 | --- | --- |
-| Clean install and repair | Windows 11 with WSL2 and Ubuntu x86-64 launch from the app menu. Missing WSL2, no GPU, unavailable network, low disk and interrupted setup give actionable recovery. Installed editor opens offline. |
+| Clean install and repair | Windows 11 and Ubuntu x86-64 launch without preinstalled Python or WSL2. Missing WSL2, no GPU, unavailable network, low disk and interrupted setup give actionable recovery. Installed editor opens offline. |
 | Audio | Open Last Train Home, record with permission, seek, mix, edit, save, reopen and export. Check denied microphone access, long playback, range requests and agent event reconnects in the packaged app. Compare dropouts and drift against the existing Chrome path. |
 | Data | Upgrade an existing library, recover a legacy draft, close within 300 ms of typing, and test Unicode, spaces, locked output files and a cancelled export. Simulate a failed upgrade, restore a backup and compare project IDs and media checksums. Reinstall without losing projects or weights. |
 | Isolation | Race two launches through different aliases, including CLI versus desktop. Only one writer wins. Reject missing credentials, wrong endpoint identity, foreign origins and redirects. A saved phone key cannot expose desktop mode. |
@@ -103,4 +103,4 @@ Before replacing shortcuts, start the candidate against a temporary workspace an
 | Hardware | For each advertised GPU path, generate one real line, cancel another, restart and reuse the selected model on the target OS. An Ubuntu GPU test alone cannot qualify WSL2 or native Windows. |
 | Cost | Compare cold and warm time to editable UI, idle memory across the process tree, installer size, first inference and audio stability against the existing launcher on the same hardware. Investigate regressions before promotion. |
 
-**Remaining work** — Qualify both packaged targets, verify WSL2 forwarding and audio hardware, and add installation discovery, runtime provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Keep preview packaging separate from published releases until the checks pass.
+**Remaining work** — Qualify both packaged targets, verify WSL2 forwarding and audio hardware, and add installation discovery, optional worker provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Keep preview packaging separate from published releases until the checks pass.

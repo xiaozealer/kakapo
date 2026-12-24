@@ -1,8 +1,12 @@
 # Kakapo desktop preview
 
-This is a development build for Linux and Windows. It runs the same Studio as the Python package, with a separate Electron window and a private connection. The preview installer contains the shell. **Prepare the Python editor separately** using the same source revision. Public installers and the Swift app are unchanged.
+The Windows x64 installer and Linux x86-64 AppImage include a private copy of Python 3.13.18 and the Studio editor. On first launch, keep **Built-in editor** selected and click **Open Studio**. Kakapo creates a workspace under the app's user data directory. You can choose an existing local folder instead. No Python setup, WSL2 or model download is needed to edit and export audio.
 
-## Prepare a test installation
+AI models and their workers are separate. Native Windows GPU workers are still experimental and unavailable in this editor. To keep using models inside an existing WSL2 environment, select **WSL2** and follow the advanced setup below. Keep that library separate and import exported project copies into the native editor.
+
+These packages are for development testing. The public downloads and Swift app are unchanged.
+
+## Optional custom installation for development or WSL2
 
 Use a trusted source checkout and an empty test workspace. Keep existing Studio instances closed if they use that workspace. The installation folder contains executable code. Choose a folder you trust, even if you only intend to open a project. This preview does not migrate data from older releases.
 
@@ -24,11 +28,11 @@ uv run --no-project --managed-python --python 3.13.18 scripts/windows/native_edi
 uv run --no-project --managed-python --python 3.13.18 scripts/windows/native_editor.py smoke --into $install --report smoke.json
 ```
 
-Open the installed Kakapo Preview from the Start menu or with `kakapo app`. For an unpacked build, set `KAKAPO_DESKTOP_EXE` to the full path of the preview executable. Select Native Windows in the preview and choose that installation. Create a separate local workspace, then import exported copies of projects. Keep the live WSL library separate. Native Windows GPU workers, model-written programs and the native external file bridge are outside this experiment.
+Open the installed Kakapo Preview from the Start menu or with `kakapo app`. For an unpacked build, set `KAKAPO_DESKTOP_EXE` to the full path of the preview executable. Select **Custom installation** in the preview and choose that installation. Create a separate local workspace, then import exported copies of projects. Keep the live WSL library separate. Native Windows GPU workers, model-written programs and the native external file bridge are outside this experiment.
 
 ## Build and run
 
-Use Node 24 with npm. From the desktop directory, run `npm ci` and `npm start`. Select the installation and workspace in the setup window. The previous selection is displayed after a successful launch. Opening it requires a click. To use phone or external MCP access, close this window before starting the ordinary server.
+Use Node 24 with npm. For packaging, install uv 0.13.10 on the build machine. From the desktop directory, run `npm ci` and `npm start`. Select the installation and workspace in the setup window. The previous selection is displayed after a successful launch. Opening it requires a click. To use phone or external MCP access, close this window before starting the ordinary server.
 
 The main process starts the selected interpreter, checks the protocol, package version and resolved workspace, and pins the certificate returned on the private control pipe. A new session and secret are used each time. The old browser profile stays separate. Export a legacy browser draft in the updated original browser window, then import the JSON into a new chapter in the desktop editor. Recovery drafts include text and speaker choices. The normal project and chapter files retain the complete edits.
 
@@ -36,7 +40,7 @@ The main process starts the selected interpreter, checks the protocol, package v
 
 - Run `npm test` for adapter and network policy checks. Set `KAKAPO_TEST_INSTALLATION` to the absolute **host-local** installation folder to include the real two-process launch race, credentials and restart checks.
 - Run `npm run smoke` for a hidden Electron window, real Python session and disposable workspace. It checks the editor, API, media byte ranges, recording worklet, saved settings and a chapter edit followed immediately by close. It never opens a microphone. The source build defaults to the repository's .venv.
-- Run `npm run package -- --win nsis --x64` or `npm run package -- --linux AppImage --x64`. The output is under `dist/`. No publication is performed. For an unpacked app, pass `--dir` and run its executable with `--smoke-test` and the installation variable above.
-- [Desktop preview checks](../.github/workflows/desktop-preview.yml) is a manual, read-only workflow for Windows and Linux. It runs the native Windows project checks and the unpacked shell on both systems. WSL2 forwarding, OS microphone permissions, signed installers, GPU inference, interrupted upgrades and the other [release checks](../docs/design/DESKTOP.md#release-checks) still need target hardware.
+- Build on the target machine with `npm run package -- --win nsis --x64` on Windows or `npm run package -- --linux AppImage --x64` on Linux. The packaging hook stages standalone CPython, checks the wheel hashes and installed dependencies, and imports the editor after removing the build directory. Output stays under `dist/`. For an unpacked app, pass `--dir`. Run the packaged executable with `--smoke-test` to exercise the default setup form in a temporary workspace. Set `KAKAPO_TEST_RESOURCES` to the packaged resources directory for the integration tests.
+- [Desktop preview checks](../.github/workflows/desktop-preview.yml) runs on pushes to `feature/desktop-preview` and supports manual dispatch once on the default branch. It installs the Windows package and extracts the Linux AppImage, tests project editing, export, recovery and first launch, and publishes nothing. WSL2 forwarding, OS microphone permissions, signed installers, GPU inference, interrupted upgrades and the other [release checks](../docs/design/DESKTOP.md#release-checks) still need target hardware.
 
 The packaged Mac build is only a test harness. Keep using the Swift DMG on macOS.

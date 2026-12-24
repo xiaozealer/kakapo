@@ -66,10 +66,18 @@ jobs:
         run: |
           $exe = Join-Path (Split-Path $env:KAKAPO_TEST_RESOURCES) 'Kakapo Preview.exe'
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          # Chromium can hold its profile open until the main process has exited.
+          $profileRoot = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'editor-smoke')
+          $env:TEMP = $env:TMP = $profileRoot.FullName
           $app = Start-Process $exe -ArgumentList '--smoke-test' -PassThru -RedirectStandardOutput stdout.log -RedirectStandardError stderr.log
           $done = $app.WaitForExit(160000)
-          Get-Content stdout.log,stderr.log
           if (!$done) { throw 'Windows desktop smoke test timed out' }
+          $app.WaitForExit()
+          Get-Content stdout.log,stderr.log
+          Remove-Item -LiteralPath $profileRoot.FullName -Recurse -Force
+          if (!(Select-String -Quiet -SimpleMatch 'Kakapo desktop smoke passed' -Path stdout.log,stderr.log)) {
+            throw 'The installed editor did not confirm a save'
+          }
           exit $app.ExitCode
       - name: Open the Linux AppImage editor and verify a save
         if: runner.os == 'Linux'
