@@ -16,7 +16,7 @@ The source preview was tested on Apple silicon. Fresh source installs also passe
 
 ## Setup
 
-Install from source for now. The [packaged previews](#packaged-previews) aren’t published yet.
+For a ready-made installer, see [Packaged previews](#packaged-previews). To install from source, follow the steps below.
 
 **1. Prepare Linux or WSL2.** Skip this step on a Mac. If macOS offers to install the command line developer tools when you run `git`, accept and run the command again.
 
@@ -34,7 +34,7 @@ sudo apt-get update && sudo apt-get install git curl build-essential
 sudo dnf install git curl tar procps-ng gcc gcc-c++ make
 ```
 
-Music removal and some [local Drama 3 server](MODELS.md#local-speech-server) dependencies need a compiler. If it is missing, `scripts/install.sh` offers to install it with `apt-get`, `dnf` or `yum`. On distributions that only provide `yum`, substitute it for `dnf` above.
+Music removal and some [local Drama 3 server](MODELS.md#local-speech-server) dependencies need a compiler. If it is missing, `scripts/install.sh` offers to install it with `apt-get`, `dnf` or `yum`. On distributions that only provide `yum`, substitute it for `dnf` above. If you already installed Fedora’s development tools with `sudo dnf install @development-tools`, check that `gcc`, `g++` and `make` are on your path.
 
 **2. Install and start Kakapo.**
 
@@ -59,7 +59,7 @@ Use `bash scripts/launch.sh status` to check the server and selected models. Use
 
 ### Packaged previews
 
-These instructions apply once installers appear in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases). You can also build them yourself.
+Open [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) and expand **Assets** under the preview you want. Pick the macOS disk image, Linux setup program or Windows WSL2 executable. Models are downloaded separately.
 
 **Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 

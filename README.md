@@ -132,7 +132,7 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## Quick start
 
-Install from source for now. Packaged installers aren’t published yet; they’ll appear in [GitHub Releases](https://github.com/xiaozealer/kakapo/releases).
+[Download a preview installer](https://github.com/xiaozealer/kakapo/releases) for macOS, Windows (WSL2) or Linux. See the [installation guide](docs/USAGE.md#packaged-previews) for first launch and download verification. To build from source, follow the steps below.
 
 You need a Mac with Apple silicon, or x86-64 Linux or WSL2 with an NVIDIA GPU. Linux and WSL2 are experimental. [Requirements](docs/USAGE.md#requirements)
 
