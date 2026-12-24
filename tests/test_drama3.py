@@ -189,8 +189,7 @@ def runtime_env(ws):
     from kakapo.runtime import registry as rg
     from kakapo.runtime import setup
 
-    with mock.patch.object(config, "backend", return_value="mlx"):
-        plugin = rg.load(workspace=ws).get("fishaudio.drama3")
+    plugin = rg.load(backend="mlx", platform="darwin-arm64", workspace=ws).get("fishaudio.drama3")
     env = setup.env_dir(plugin, ws)
     (env / "bin").mkdir(parents=True, exist_ok=True)
     (env / "bin" / "python").write_text("")
@@ -203,9 +202,8 @@ class Drama3InstalledTest(WorkspaceCase):
         from kakapo.runtime import setup
         from kakapo.services import speak
 
-        os.environ.pop("KAKAPO_BACKEND", None)
-        with mock.patch.object(config, "backend", return_value="mlx"):
-            reg = rg.load(workspace=self.ws)
+        with mock.patch.dict(os.environ, KAKAPO_BACKEND="mlx"):
+            reg = rg.load(platform="darwin-arm64", workspace=self.ws)
             plugin = reg.get("fishaudio.drama3")
             ready = lambda: setup.state(plugin, self.ws)["ready"]
             self.assertFalse(ready())
