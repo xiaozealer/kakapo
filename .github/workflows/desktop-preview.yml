@@ -1,0 +1,66 @@
+name: Desktop preview checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/desktop-preview]
+permissions:
+  contents: read
+
+# Target-OS checks for the developer preview. Never modify a release or upload an installer.
+jobs:
+  packaged-editor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      KAKAPO_TEST_INSTALLATION: ${{ github.workspace }}
+      HF_HUB_OFFLINE: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: Stage the native editor and run the Windows project checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install uv==0.13.10
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $install = Join-Path $env:RUNNER_TEMP 'Kakapo Native'
+          python scripts/windows/native_editor.py setup --into $install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "KAKAPO_TEST_INSTALLATION=$install" >> $env:GITHUB_ENV
+          python scripts/windows/native_editor.py smoke --into $install
+      - name: Prepare the Linux editor without AI workers
+        if: runner.os == 'Linux'
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -e '.[studio,books,desktop]'
+          .venv/bin/python -m pip check
+      - name: Verify the host and build the unpacked preview
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm ci
+          npm test
+          npm run package -- --dir --x64
+      - name: Open the native Windows editor and verify a save
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath '.\desktop\dist\win-unpacked\Kakapo Preview.exe' -ArgumentList '--smoke-test' -Wait -PassThru
+          exit $app.ExitCode
+      - name: Open the Linux editor and verify a save
+        if: runner.os == 'Linux'
+        run: xvfb-run -a desktop/dist/linux-unpacked/kakapo-desktop --smoke-test

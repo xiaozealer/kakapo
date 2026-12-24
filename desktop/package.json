@@ -1,0 +1,47 @@
+{
+  "name": "kakapo-desktop",
+  "version": "0.4.0",
+  "description": "Kakapo Studio desktop preview",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "main": "out/main/index.js",
+  "scripts": {
+    "build": "tsc --noEmit && electron-vite build",
+    "start": "npm run build && electron .",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "npm run build && electron . --smoke-test",
+    "package": "npm run build && electron-builder --publish never"
+  },
+  "build": {
+    "appId": "org.kakapo.studio.preview",
+    "productName": "Kakapo Preview",
+    "files": [
+      "out/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "../docs/media/icon.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "AudioVideo",
+      "icon": "../docs/media/icon.png",
+      "syncDesktopName": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
+  },
+  "overrides": {
+    "semver@7": "7.8.6",
+    "tar@7": "8.2.0",
+    "minimatch@9 - 10": "11.0.22"
+  },
+  "author": "Kakapo contributors",
+  "desktopName": "org.kakapo.studio.preview.desktop"
+}

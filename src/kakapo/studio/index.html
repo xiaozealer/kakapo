@@ -52,7 +52,11 @@
   <button role="menuitem" id="new-proj" title="A new project: speech, music and effects on one timeline" data-i18n-title data-i18n><svg class="i"><use href="#i-tracks"/></svg>New Project…</button>
   <button role="menuitem" id="new-book" title="Open a book: EPUB, TXT, Markdown, HTML, DOCX, FB2, RTF, DOC, ODT, PDF, MOBI, AZW3" data-i18n-title data-i18n><svg class="i"><use href="#i-book"/></svg>Open a Book…</button>
   <button role="menuitem" id="new-own" title="A new chapter of your own: paste its text" data-i18n-title data-i18n><svg class="i"><use href="#i-doc"/></svg>New Chapter</button>
+  <button role="menuitem" id="draft-export" hidden data-i18n><svg class="i"><use href="#i-save"/></svg>Export Browser Draft…</button>
+  <button role="menuitem" id="draft-import" hidden data-i18n><svg class="i"><use href="#i-doc"/></svg>Import Chapter Draft…</button>
+  <button role="menuitem" id="draft-recover" hidden data-i18n><svg class="i"><use href="#i-doc"/></svg>Recover Drafts…</button>
 </div>
+<input type="file" id="draft-file" accept=".json" hidden>
 <div class="menu" id="ownmenu" popover role="menu" aria-label="Chapter of your own" data-i18n-aria>
   <button role="menuitem" id="own-rename" data-i18n><svg class="i"><use href="#i-pencil"/></svg>Rename</button>
   <button role="menuitem" id="own-del" class="destructive" data-i18n><svg class="i"><use href="#i-trash"/></svg>Delete Chapter…</button>
@@ -101,6 +105,14 @@
 <!-- include: voice-dialogs.html -->
 <!-- include: project-dialogs.html -->
 <!-- include: model-dialogs.html -->
+<dialog id="draft-sheet" aria-labelledby="draft-title" aria-describedby="draft-status">
+  <div class="sh-head"><h2 id="draft-title" data-i18n>Chapter Drafts</h2><p id="draft-status"></p></div>
+  <div class="sh-body" id="draft-list"></div>
+  <div class="sh-foot">
+    <button class="btn" id="draft-done" data-i18n>Done</button>
+    <button class="btn primary" id="draft-retry" hidden data-i18n>Try Again</button>
+  </div>
+</dialog>
 <dialog id="alert" role="alertdialog" aria-labelledby="alerttitle" aria-describedby="alertmsg">
   <div class="sh-head"><svg class="i icon"><use href="#i-warn"/></svg><h2 id="alerttitle"></h2><p id="alertmsg"></p></div>
   <div class="sh-foot"><button class="btn" id="alertno" data-i18n>Cancel</button><button class="btn" id="alertyes"></button></div>
@@ -169,6 +181,8 @@
 <!-- include: project-files.js -->
 <!-- include: chapter-timeline.js -->
 <!-- include: shortcuts.js -->
+<!-- include: drafts.js -->
+<!-- include: desktop-state.js -->
 <!-- include: interface.js -->
 </script>
 </body>

@@ -280,6 +280,7 @@ function pjText(cid, v) {
   edit.text = v;
   edit.error = "";
   PJ_TEXT.set(key, edit);
+  if (globalThis.kakapoDesktop) desktopChanged();
   pjTextStatus();
   clearTimeout(PJ.textT); Object.assign(PJ, {textFor: cid, textPid: PJ.id});
   PJ.textT = setTimeout(pjTextSave, 600);
@@ -307,6 +308,7 @@ function pjTextSave(edit = pjTextEdit(PJ.textFor, PJ.textPid)) {
     }
   }
   edit.pending = write().finally(() => {
+    if (globalThis.kakapoDesktop) desktopChanged();
     edit.pending = null;
     if (PJ.textPid === pid && PJ.textFor === cid) {
       clearTimeout(PJ.textT);
@@ -321,6 +323,7 @@ function pjDiscardText(cid) {
   const edit = pjTextEdit(cid);
   if (!edit?.error || edit.pending || PJ.sel !== cid) return;
   PJ_TEXT.delete(edit.key);
+  if (globalThis.kakapoDesktop) desktopChanged();
   $("pjc-text").value = pjClip(cid).payload?.text ?? "";
   pjTextStatus();
 }

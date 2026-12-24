@@ -24,7 +24,8 @@ books = ["opencc", "charset-normalizer", "mobi"]
 # the chat model the studio runs itself (llm_builtin.py): managed MLX workers on Apple silicon, transformers on PyTorch elsewhere;
 # xgrammar keeps its answers to their JSON schema (it brings PyTorch and transformers with it)
 llm = ["xgrammar", "transformers>=5.20"]
-dev = ["PyYAML==6.0.3", "pytest", "pytest-xdist", "ruff", "httpx", "librosa", "pypinyin", "soxr"]
+desktop = ["cryptography>=42"]
+dev = ["cryptography>=42", "PyYAML==6.0.3", "pytest", "pytest-xdist", "ruff", "httpx", "librosa", "pypinyin", "soxr"]
 
 [project.scripts]
 kakapo = "kakapo.cli:main"

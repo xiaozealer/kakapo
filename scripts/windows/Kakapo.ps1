@@ -35,9 +35,12 @@ function Find-Browser {
 # the arguments that pick the WSL distribution (none: the default one)
 function Wsl-Args { if ($Distro) { return @("-d", $Distro) } else { return @() } }
 
+# Only stop the backend started by this particular window, even after a CLI restart.
+$launchId = [Guid]::NewGuid().ToString("N")
+
 # scripts/launch.sh in WSL with one command. Returns what it printed; $script:LaunchCode is its exit code.
 function Invoke-Launch([string]$command) {
-  $line = "KAKAPO_NO_BROWSER=1 KAKAPO_PORT=$Port $Folder/scripts/launch.sh $command"
+  $line = "KAKAPO_LAUNCH_ID=$launchId KAKAPO_NO_BROWSER=1 KAKAPO_PORT=$Port $Folder/scripts/launch.sh $command"
   $all = @(Wsl-Args) + @("-e", "bash", "-lc", $line)
   $old = $ErrorActionPreference
   $ErrorActionPreference = "Continue"  # what the program writes to its error stream is output here, not a failure

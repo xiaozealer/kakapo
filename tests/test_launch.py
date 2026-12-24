@@ -15,8 +15,15 @@ ROOT = Path(__file__).resolve().parent.parent
 # a stand-in for `.venv/bin/kakapo studio`: answers /api/info, starts workers that are hard to stop, writes their
 # pids, and on SIGTERM exits after FAKE_HANG seconds without stopping them
 FAKE = '''#!{python}
-import http.server, os, signal, subprocess, sys, time
+import http.server, json, os, signal, subprocess, sys, time
 port = int(sys.argv[sys.argv.index("--port") + 1])
+from kakapo.studio.workspace_lock import hold_workspace, WorkspaceBusy
+marker = next((a.split("=")[1] for a in sys.argv if a.startswith("--launch-id=")), None)
+lock = hold_workspace("work", mode="launcher" if marker else "server", port=port, launch_id=marker)
+try:
+    lock.__enter__()
+except WorkspaceBusy:
+    sys.exit(73)
 if os.environ.get("FAKE_STARTING"):
     open("work/starting", "w").write(str(os.getpid()))
     time.sleep(60)
@@ -34,7 +41,7 @@ def stop(*_):
 signal.signal(signal.SIGTERM, stop)
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        self.send_response(200); self.end_headers(); self.wfile.write(b"{{}}")
+        self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({{"launchId": marker}}).encode())
     def log_message(self, *a):
         pass
 http.server.HTTPServer(("127.0.0.1", port), H).serve_forever()
@@ -71,7 +78,7 @@ class LaunchFixture(unittest.TestCase):
         fake = self.home / ".venv/bin/kakapo"
         fake.write_text(FAKE.format(python=sys.executable))
         fake.chmod(0o755)
-        self.env = {**os.environ, "KAKAPO_PORT": str(free_port()), "KAKAPO_NO_BROWSER": "1"}
+        self.env = {**os.environ, "PYTHONPATH": str(ROOT / "src"), "KAKAPO_PORT": str(free_port()), "KAKAPO_NO_BROWSER": "1"}
         self.pids = []
         self.addCleanup(self.kill_all)
 
@@ -109,6 +116,30 @@ class StopTest(LaunchFixture):
         self.assertFalse((self.home / "work/studio.pid").exists())
         self.assertIn("was not running", self.launch("stop").stdout)
 
+    def test_real_cli_uses_the_same_workspace_and_refuses_a_second_launch(self):
+        launcher = self.home / ".venv/bin/kakapo"
+        launcher.write_text(f"#!{sys.executable}\nfrom kakapo.cli import main\nraise SystemExit(main())\n")
+        root = self.home / "my studio"
+        root.mkdir()
+        self.env.update(KAKAPO_WORKSPACE=root.name, HF_HUB_OFFLINE="1", KAKAPO_CHECK_LINES="0",
+                        PYTHONPATH=os.pathsep.join((str(ROOT / "src"), str(ROOT / "sdk"), os.environ.get("PYTHONPATH", ""))))
+        result = self.launch("start")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        pid = root / "work/studio.pid"
+        self.pids = [int(pid.read_text())]
+        try:
+            self.assertIn("already running", self.launch("start").stdout)
+            other = subprocess.run([str(launcher), "studio", "--port", str(free_port())], env=self.env, cwd=self.home,
+                                   timeout=15, capture_output=True, text=True)
+            self.assertEqual(other.returncode, 73, other.stdout + other.stderr)
+            self.assertIn("workspace", other.stdout)
+            self.assertEqual(int(pid.read_text()), self.pids[0])
+            self.assertTrue(alive(self.pids[0]))
+        finally:
+            self.launch("stop")
+        self.assertFalse(pid.exists())
+        self.assertFalse((self.home / "work").exists())
+
     def test_a_studio_that_does_not_stop_is_made_to(self):
         self.start(FAKE_HANG="300")
         t = time.time()
@@ -116,33 +147,68 @@ class StopTest(LaunchFixture):
         self.assertEqual([p for p in self.pids if alive(p)], [])
         self.assertLess(time.time() - t, 40)
 
-    def test_fresh_replaces_any_studio_on_the_port_with_a_new_one(self):
-        # one started by hand (the pid file does not know it), as an older app or a Terminal leaves it
-        (self.home / "work").mkdir()
-        port = self.env["KAKAPO_PORT"]
-        by_hand = subprocess.Popen([str(self.home / ".venv/bin/kakapo"), "studio", "--port", port], cwd=self.home,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        self.addCleanup(by_hand.kill)
-        for _ in range(50):
-            if (self.home / "work/kids").exists() and self.launch("status").stdout.startswith("Kakapo is running"):
-                break
-            time.sleep(0.1)
-        old = [by_hand.pid, *map(int, (self.home / "work/kids").read_text().split())]
-        r = self.launch("fresh")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn(f"Stopping the studio already on port {port}", r.stdout)
-        by_hand.wait(10)
-        self.assertEqual([p for p in old[1:] if alive(p)], [])
-        new = int((self.home / "work/studio.pid").read_text())
-        self.pids = [new]
-        self.assertTrue(new != by_hand.pid and alive(new))
-        self.assertIn("Kakapo is running", self.launch("status").stdout)
-        # again: the studio the pid file knows is replaced too
-        r = self.launch("fresh")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertFalse(alive(new))
+    def test_never_adopt_or_stop_an_unowned_listener(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        from threading import Thread
+
+        class Other(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"{}")
+
+        with HTTPServer(("127.0.0.1", int(self.env["KAKAPO_PORT"])), Other) as listener:
+            Thread(target=listener.serve_forever, daemon=True).start()
+            try:
+                for command in ("start", "fresh", "restart"):
+                    self.assertNotEqual(self.launch(command).returncode, 0)
+                self.assertIn("not running", self.launch("status").stdout)
+                self.assertFalse((self.home / "work/studio.pid").exists())
+                self.assertTrue(listener.fileno() >= 0)
+            finally:
+                listener.shutdown()
+
+    def test_fresh_restarts_only_its_own_session(self):
+        self.start()
+        old = self.pids
+        result = self.launch("fresh")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(any(alive(pid) for pid in old))
         self.pids = [int((self.home / "work/studio.pid").read_text())]
+        self.assertIn("Kakapo is running", self.launch("status").stdout)
         self.launch("stop")
+
+    def test_mismatched_port_and_replaced_pid_are_refused(self):
+        self.start()
+        path = self.home / "work/studio.pid"
+        try:
+            for command in ("start", "stop", "fresh", "restart"):
+                result = self.launch(command, KAKAPO_PORT=str(free_port()))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(int(path.read_text()), self.pids[0])
+            self.assertNotEqual(self.launch("stop", KAKAPO_LAUNCH_ID="1" * 32).returncode, 0)
+            path.write_text(str(self.pids[1]))
+            self.assertNotEqual(self.launch("stop").returncode, 0)
+            self.assertTrue(all(alive(pid) for pid in self.pids))
+        finally:
+            path.write_text(str(self.pids[0]))
+            self.launch("stop")
+
+    def test_another_install_cannot_take_over_the_same_workspace(self):
+        self.start()
+        other = self.home / "upgrade"
+        (other / "scripts").mkdir(parents=True)
+        shutil.copy(ROOT / "scripts/launch.sh", other / "scripts/launch.sh")
+        (other / "work").symlink_to(self.home / "work")
+        (other / ".venv").symlink_to(self.home / ".venv")
+        try:
+            for command in ("start", "stop", "fresh"):
+                r = subprocess.run(["bash", "scripts/launch.sh", command], cwd=other, env=self.env, capture_output=True, timeout=10)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertEqual(int((other / "work/studio.pid").read_text()), self.pids[0])
+                self.assertTrue(alive(self.pids[0]))
+        finally:
+            self.launch("stop")
 
     def test_a_reused_process_number_is_not_killed(self):
         # the pid file names a process that is not the studio any more (it ended, its number went to another program)

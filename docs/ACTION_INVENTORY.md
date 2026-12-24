@@ -50,6 +50,9 @@ direct ui.open_sample_chapter | Open samples | #tab-sample
 direct tool.chapter_settings | Rename personal chapter | #own-rename #ownname
 guided tool.delete_personal_chapter | Delete personal chapter | #own-del
 manual | Library tree expansion and context menus | #projlist #projaddbtn Library.editor.foldOwn Library.editor.foldBook
+manual | Choose a private browser draft to export or a local file to import into a new chapter | #draft-export #draft-import #draft-file
+manual | Review interrupted edits and choose which drafts to export or recover | #draft-recover desktop-state.b
+manual | Retry a failed save or dismiss the recovery dialog before closing Studio | #draft-retry #draft-done
 
 [Books]
 guided tool.import_manuscript | Import manuscript | #new-book StartChapter.action.new-book mac.new-book #book-file

@@ -12,7 +12,13 @@ const pjShown = () => document.body.classList.contains("projmode");
 async function pjApi(method, url, body) {  // JSON both ways; an error carries the server's sentence and its status
   const o = {method};
   if (body !== undefined) { o.headers = {"Content-Type": "application/json"}; o.body = JSON.stringify(body); }
-  const r = await fetch(url, o);
+  const request = fetch(url, o);
+  if (globalThis.kakapoDesktop && method !== "GET") {
+    const acknowledged = request.then(response => response.ok, () => false);
+    desktopWrites.add(acknowledged);
+    acknowledged.then(() => desktopWrites.delete(acknowledged));
+  }
+  const r = await request;
   if (!r.ok) { const j = await r.json().catch(() => ({})), e = srvError(j.detail, r.statusText); e.status = r.status; e.body = j; throw e; }
   return r.json();
 }
