@@ -9,13 +9,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-wsl
-  cancel-in-progress: true
+  group: windows-wsl-${{ github.sha }}
 
 jobs:
   wsl2:
-    runs-on: windows-2025
-    timeout-minutes: 50
+    # A hosted machine sometimes freezes while WSL2 is set up, and then ignores a step's time limit
+    # (actions/runner-images#14938). Two kinds of machine, so that one of them answers.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     env:
       WSL_UTF8: "1"
       DISTRO: Ubuntu-24.04
@@ -32,15 +37,24 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version-file: .python-version
-      - name: Install Ubuntu in WSL2
-        timeout-minutes: 12
+      - name: Update WSL
+        timeout-minutes: 5
         run: |
           New-Item -ItemType Directory -Force $env:OUT | Out-Null
           Get-PSDrive -PSProvider FileSystem | Format-Table Name, Used, Free
+          if ("${{ matrix.os }}" -eq "windows-2022") { wsl --update; "wsl --update: $LASTEXITCODE" }
           wsl --version
-          wsl --set-default-version 2
-          wsl --install -d $env:DISTRO --no-launch
-          if ($LASTEXITCODE) { throw "wsl --install: $LASTEXITCODE" }
+      - name: Install Ubuntu
+        timeout-minutes: 8
+        run: |
+          $drive = (Get-PSDrive -PSProvider FileSystem | Sort-Object Free -Descending)[0].Name
+          "$(Get-Date -Format T) installing on ${drive}:"
+          wsl --install -d $env:DISTRO --no-launch --version 2 --location "${drive}:\wsl"
+          "$(Get-Date -Format T) wsl --install: $LASTEXITCODE"
+          if ($LASTEXITCODE) { throw "wsl --install failed" }
+      - name: Start Ubuntu in WSL2
+        timeout-minutes: 8
+        run: |
           $list = (wsl -l -v) -join "`n"; $list
           if ($list -notmatch "$([regex]::Escape($env:DISTRO))\s+\w+\s+2\b") { throw "not WSL2" }
           wsl -d $env:DISTRO -u root --cd $env:GITHUB_WORKSPACE -e bash .github/windows-wsl/root.sh
