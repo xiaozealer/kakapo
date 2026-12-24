@@ -109,6 +109,10 @@ With Git, Bash and Go 1.27.5 installed, run `bash scripts/make_installers.sh`. I
 | --- | --- | --- |
 | Find a command, project, chapter or voice | ⌘K | Ctrl+K |
 | Toggle [AI Kakapo](ASSISTANT.md) | ⌘J | Ctrl+J |
+| Generate all lines (press again to stop) | ⌘↩ | Ctrl+Enter |
+| Stop what is running | ⌘. | Ctrl+. |
+| Show or hide the sidebar | ⌃⌘S | Ctrl+B |
+| Show or hide the inspector | ⌃⌘I | Ctrl+I |
 | Next / previous match in a chapter | Enter / Shift+Enter | Enter / Shift+Enter |
 
 ### Templates

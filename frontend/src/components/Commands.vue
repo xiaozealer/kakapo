@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Search, CornerDownLeft, Command, SlidersHorizontal, Inbox } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
+import { isMac, shortcut } from '../platform'
 import { useStudio } from '../stores/studio'
 import { editor } from '../api/editor'
 import { hostCommands } from '../actions/host'
@@ -225,8 +226,8 @@ onBeforeUnmount(() => {
 defineExpose({ open })
 </script>
 <template>
-  <button class="launch" aria-keyshortcuts="Meta+K Control+K" @click="open()">
-    <Search :size="15" />{{ t('search') }}<kbd><Command :size="11" />K</kbd>
+  <button class="launch" :class="{ named: !isMac }" aria-keyshortcuts="Meta+K Control+K" @click="open()">
+    <Search :size="15" /><span>{{ t('search') }}</span><kbd v-if="isMac"><Command :size="11" />K</kbd><kbd v-else>{{ shortcut('K') }}</kbd>
   </button>
   <Teleport to="body">
     <dialog
@@ -316,6 +317,19 @@ kbd,
   padding: 7px 8px;
   color: var(--label2);
   font-size: 12px;
+}
+.launch svg,
+.launch kbd {
+  flex: none;
+}
+.launch span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launch.named {
+  gap: 5px;
+  padding-inline: 6px;
 }
 .launch:hover {
   border-color: var(--sel-edge);
