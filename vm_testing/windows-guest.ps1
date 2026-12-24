@@ -23,7 +23,9 @@ npm.cmd run package -- --dir --x64; Check
 # Commands arrive over SSH, which has no desktop. A task that runs as the signed-in user does.
 $exe = "$desktop\dist\win-unpacked\Kakapo Preview.exe"
 $flag = if ($action -eq 'test') { '--smoke-test' } else { '' }
-Remove-Item $log, "$log.exit" -ErrorAction Ignore
+foreach ($old in $log, "$log.exit") {
+  if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
+}
 "@`"$exe`" $flag > $log 2>&1`r`n@echo %errorlevel%> $log.exit" | Out-File C:\tools\run.cmd -Encoding ascii
 $task = @{ Action = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c C:\tools\run.cmd'
   Principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive }
@@ -33,4 +35,9 @@ if ($action -ne 'test') { Start-Sleep 20; Get-Content $log -ErrorAction Ignore; 
 for ($i = 0; $i -lt 180 -and !(Test-Path "$log.exit"); $i++) { Start-Sleep 1 }
 Get-Content $log -ErrorAction Ignore
 if (!(Test-Path "$log.exit")) { throw 'The app did not finish. Is the VM signed in? Try: vm.sh windows shot' }
-exit [int](Get-Content "$log.exit")
+$result = (Get-Content "$log.exit" -Raw)
+if ($result -notmatch '^\s*0\s*$' -or !$result) { throw "Invalid or failed desktop exit status: $result" }
+if (!(Select-String -LiteralPath $log -SimpleMatch 'Kakapo desktop smoke passed:' -Quiet)) {
+  throw 'The editor did not confirm a save.'
+}
+exit 0

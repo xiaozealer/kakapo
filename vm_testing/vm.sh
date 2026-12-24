@@ -23,14 +23,16 @@ up() {
   exists "$vm" || limactl clone --tty=false "$clean" "$vm"
   running "$vm" || limactl start --tty=false --timeout=20m "$vm"
 }
-send() {  # only what git tracks or would track: the checkout also holds private recordings and models
-  local tar
-  tar=$(mktemp -d)/source.tar
-  (cd "$repo" && git ls-files -co --exclude-standard -z | while IFS= read -r -d '' f; do [ -e "$f" ] && printf '%s\0' "$f"; done \
-    | tar --no-xattrs --null -T - -cf "$tar")
-  limactl copy "$tar" "$vm:source.tar"
-  rm -r "$(dirname "$tar")"
-}
+send() (
+  # Include working edits to tracked files. Untracked files can contain private project data.
+  cd "$repo"
+  archive=$(mktemp)
+  trap 'rm -f "$archive"' EXIT
+  git ls-files -z | while IFS= read -r -d '' f; do
+    if [ -f "$f" ] || [ -L "$f" ]; then printf '%s\0' "$f"; fi
+  done | tar --no-xattrs --no-recursion --null -T - -cf "$archive"
+  limactl copy "$archive" "$vm:source.tar"
+)
 guest() {  # run this folder's guest script
   if [ "$os" = linux ]; then
     limactl copy "$here/linux-guest.sh" "$vm:guest.sh"

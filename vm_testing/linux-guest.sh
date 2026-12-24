@@ -24,5 +24,7 @@ if ! xdpyinfo > /dev/null 2>&1; then
   for _ in $(seq 50); do xdpyinfo > /dev/null 2>&1 && break; sleep 0.1; done
   setsid openbox > /dev/null 2>&1 < /dev/null &
 fi
-if [ "$1" = test ]; then timeout 160 "$app" --smoke-test
+if [ "$1" = test ]; then
+  timeout 160 "$app" --smoke-test 2>&1 | tee ~/app.log
+  grep -qF 'Kakapo desktop smoke passed:' ~/app.log || { echo 'The editor did not confirm a save.' >&2; exit 1; }
 else setsid "$app" > ~/app.log 2>&1 < /dev/null & sleep 15; tail -5 ~/app.log; fi
