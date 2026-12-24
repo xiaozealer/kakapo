@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from kakapo.action_schema import MAX_MESSAGE_CHARS
 
+from . import storage
 from .jobs import PREFIX, Files
 
 HEADER = "X-Kakapo-Files"
@@ -72,7 +73,7 @@ def _local_request(request):
 def mount(app, store):
     # Consume the launch secret before running any plugin or decoder. No secret, no file routes.
     token = os.environ.pop("KAKAPO_FILES_TOKEN", "").strip().encode()
-    if not token:
+    if not token or not storage.supported():
         return
     app.state.files_proof = hashlib.sha256(b"Kakapo-files-v1:" + token).hexdigest()
     service = app.state.files = Files(store)

@@ -242,7 +242,7 @@ contract = "emotion/1"
 def test_identity_from_the_manifest_with_and_without_tomllib(tmp_path):
     (tmp_path / "plugin.toml").write_text(TOML)
     want = {"plugin": "me.tone@2.1.0", "ops": ["speak/1", "emotion/1"]}
-    for platform, variant in (("darwin-arm64", "metal"), ("linux-x86_64", "cuda"), ("windows-amd64", "anywhere")):
+    for platform, variant in (("darwin-arm64", "metal"), ("linux-x86_64", "cuda"), ("windows-x86_64", "anywhere")):
         assert vw.manifest_identity(str(tmp_path), platform) == {**want, "variant": variant}
     data = vw._plain_toml(TOML)  # what Python 3.10 reads without tomllib or tomli
     assert {k: data["plugin"][k] for k in ("id", "version")} == {"id": "me.tone", "version": "2.1.0"} and [o["contract"] for o in data["op"]] == want["ops"]

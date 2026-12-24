@@ -1,6 +1,7 @@
 """`kakapo <command> [options]`: one entry point for every step. Each command is a module with a main(argv) function;
 it is imported only when used, because the steps need different (heavy) libraries and some run in their own environment."""
 import importlib
+import os
 import subprocess
 import sys
 
@@ -58,6 +59,15 @@ def _worker_commands():
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    if sys.platform == "win32":
+        # Python 3.13 on Windows otherwise reads and writes text in the system's code page: a Chinese title is lost
+        # or fails half-way. The mode is fixed when Python starts, so it can only be asked for here.
+        if not sys.flags.utf8_mode:
+            print("Kakapo needs Python's UTF-8 mode on Windows: start it with python -X utf8 -m kakapo, or set PYTHONUTF8=1.", file=sys.stderr)
+            return 2
+        os.environ["PYTHONUTF8"] = "1"  # -X is not passed on; every step and worker started from here needs it too
+        # Windows looks for a program in the current folder first, which is the workspace: only PATH counts here
+        os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
     if not argv or argv[0] in ("-h", "--help"):
         width = max(map(len, COMMANDS))
         print(f"kakapo {__version__}\n\nusage: kakapo <command> [options]   (kakapo <command> --help for its options)\n\n"

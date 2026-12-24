@@ -57,7 +57,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from kakapo import config, models
+from kakapo import config, models, portable
 from kakapo.runtime import runtime_plugins
 from kakapo.storage import atomic_write
 
@@ -194,7 +194,7 @@ def env_python(plugin, workspace=None) -> str | None:
             return None
     if v.backend == "remote":
         return sys.executable
-    return runtime_plugins.managed_python(plugin) or str(env_dir(plugin, workspace) / "bin" / "python")
+    return runtime_plugins.managed_python(plugin) or str(portable.env_python(env_dir(plugin, workspace)))
 
 
 def env_root(plugin, workspace=None) -> Path | None:
@@ -739,7 +739,7 @@ def env_commands(plugin, venv, tool=None) -> list:
     v = plugin.variant
     tool = tool or models.uv() or "uv"
     lock = Path(plugin.code_folder) / v.lock
-    py = Path(venv) / "bin" / "python"
+    py = portable.env_python(venv)
     cmds = [[tool, "venv", "--allow-existing", "--python", v.python, str(venv)]]
     if _requirements(lock):
         cmds.append([tool, "pip", "install", "--python", str(py), "-r", str(lock)])
@@ -989,7 +989,7 @@ def set_up(plugin, workspace=None, progress=None, should_stop=None, run=None, fe
                 try:
                     run_all(env_commands(plugin, venv, tool), "Making the environment", "making its environment", "installing its packages", 0.02, 0.3)
                     check()
-                    if not (venv / "bin" / "python").exists():
+                    if not portable.env_python(venv).exists():
                         raise SetupError(f"Making the environment of {name} failed: it has no Python.")
                     (venv / DONE).write_text("" if shared is not None else lock_stamp(plugin))  # a shared one is named by its lock
                 except BaseException:
@@ -1275,7 +1275,7 @@ def remove(plugin, workspace=None, *, weights_only=False) -> list:
     root = _models_dir(ws) / "plugins" / plugin.id
     for d in owned_paths(plugin, ws):
         if d.is_dir() or d.is_symlink():
-            if root.is_symlink() or root.parent.is_symlink():
+            if portable.is_link(root) or portable.is_link(root.parent):
                 raise OSError("Cannot remove weights inside a linked plugin folder.")
             models.remove_folder(d)
             gone.append(str(d))

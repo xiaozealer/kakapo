@@ -28,7 +28,6 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import errno
-import fcntl
 import filecmp
 import hashlib
 import os
@@ -37,6 +36,11 @@ import struct
 import sys
 import tempfile
 from pathlib import Path
+
+try:
+    import fcntl
+except ImportError:  # Windows: nothing is measured or cloned there, callers copy
+    fcntl = None
 
 MIN_BYTES = 64 * 1024
 TMP = ".vs-share"  # ignore unpublished clones during a concurrent scan
@@ -117,12 +121,18 @@ def _files(folder):
                 yield p, st
 
 
+def _blocks(st) -> int:
+    """Disk blocks of 512 bytes; Windows does not report them, so the length rounded up."""
+    blocks = getattr(st, "st_blocks", None)
+    return (st.st_size + 511) // 512 if blocks is None else blocks
+
+
 class _File:
     __slots__ = ("path", "folder", "st", "ident", "exact")
 
     def __init__(self, path, folder, st):
         self.path, self.folder, self.st = path, folder, st
-        off = where(path) if st.st_blocks else None
+        off = where(path) if _blocks(st) else None
         self.exact = off is not None
         self.ident = (st.st_dev, "at", off) if off is not None else (st.st_dev, "inode", st.st_ino)
 
@@ -176,7 +186,7 @@ def _twins(files, stop=None) -> list:
 
 
 def _size(f) -> int:
-    return f.st.st_blocks * 512
+    return _blocks(f.st) * 512
 
 
 # ---------------- measuring
@@ -189,7 +199,7 @@ def survey(folder_list, cache=None, twins=True, should_stop=None) -> dict:
     folder_list = [Path(f) for f in folder_list]
     files = _read(folder_list, Path(cache) if cache else None, should_stop)
     mine = [f for f in files if f.folder is not None]
-    exact = all(f.exact for f in mine if f.st.st_blocks) if mine else sys.platform == "darwin" or sys.platform.startswith("linux")
+    exact = all(f.exact for f in mine if _blocks(f.st)) if mine else sys.platform == "darwin" or sys.platform.startswith("linux")
     holders, size = {}, {}
     for f in files:
         holders.setdefault(f.ident, set()).add(f.folder)
@@ -313,7 +323,7 @@ def share(folder_list, only=None, should_stop=None, progress=None) -> dict:
     real = {str(f): f.resolve() for f in folder_list}
     only = Path(only).resolve() if only is not None else None
     files = _read(folder_list, None, should_stop)
-    if files and not any(f.exact for f in files if f.st.st_blocks):
+    if files and not any(f.exact for f in files if _blocks(f.st)):
         return {"supported": False, "files": 0, "bytes": 0}  # the disk cannot say what is shared already: nothing is done
     groups = _twins(files, should_stop)
     left = {}  # place -> how many names still hold it (among the files read)

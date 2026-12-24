@@ -31,7 +31,7 @@ import time
 import zipfile
 from pathlib import Path
 
-from kakapo import __version__
+from kakapo import __version__, portable
 
 IPTC = "http://cv.iptc.org/newscodes/digitalsourcetype/"
 GENERATED, COMPOSITE = IPTC + "trainedAlgorithmicMedia", IPTC + "compositeWithTrainedAlgorithmicMedia"
@@ -140,7 +140,7 @@ def tag(path, f: dict | None = None):
         id3 = ["-id3v2_version", "3"] if ext.lower() == ".mp3" else []
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-map", "0", "-c", "copy", "-map_metadata", "0",
                         *ffmpeg_args(f), *id3, tmp], check=True, capture_output=True)
-        os.replace(tmp, path)
+        portable.replace(tmp, path)
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)

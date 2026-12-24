@@ -26,8 +26,8 @@ import tomllib
 from functools import partial
 from pathlib import Path
 
-from kakapo import config
-from kakapo.runtime import text_modules
+from kakapo import config, portable
+from kakapo.runtime import manifest_rules, text_modules
 
 REPO = config.PACKAGE_PARENT.parent  # the source folder (src/..): requirements/ lives there
 LOCKS = Path(__file__).parent / "runtime" / "locks"
@@ -48,10 +48,16 @@ def _bundled(backend=None) -> tuple:
     from kakapo.runtime import registry as rg
 
     b = backend or config.backend()
-    key = (b, str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
+    # The "cuda" builds are Linux ones. Native Windows is offered only what a manifest lists for it. A backend that was
+    # asked for by name is still read in full, as registry.load does.
+    here = manifest_rules.current_platform() if portable.WINDOWS and backend is None and not os.environ.get("KAKAPO_BACKEND") else None
+    key = (b, here, str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
     if key not in _REGISTRIES:
-        reg = rg.Registry(backend=b, installed=False)
-        _REGISTRIES[key] = (reg, reg.catalogue_entries(b))
+        reg = rg.Registry(backend=b, platform=here, installed=False)
+        entries = reg.catalogue_entries(b)
+        if here:  # catalogue_entries does not look at platforms
+            entries = [m for m in entries if reg.get(m["plugin"]).variant is not None]
+        _REGISTRIES[key] = (reg, entries)
     return _REGISTRIES[key]
 
 
@@ -177,7 +183,7 @@ def package_ready(env, backend=None) -> bool:
     text = backend == "mlx" and env in text_modules.SOURCES
     if not name and not text:
         return True
-    site = Path(ENV_HOMES[backend][env]()).parents[1] / f"lib/python{MAIN_PYTHON}/site-packages"
+    site = portable.site_packages(Path(ENV_HOMES[backend][env]()).parents[1], MAIN_PYTHON)
     if name:
         # An old editable installation can leave dist-info pointing into a deleted release.
         if not package_available(env) or not (site / PACKAGES[env]["worker"]).is_file():
@@ -236,7 +242,7 @@ def _mend_blobs(src, dst) -> int:
         real = (src / "blobs" / link.name).resolve()
         if link.is_symlink() and not link.exists() and real.is_file():
             link.unlink()
-            if subprocess.run(["cp", "-c", str(real), str(link)], capture_output=True).returncode != 0:
+            if sys.platform != "darwin" or subprocess.run(["cp", "-c", str(real), str(link)], capture_output=True).returncode != 0:
                 shutil.copyfile(real, link)
             mended += 1
     return mended
@@ -281,7 +287,11 @@ def centralize(log=print) -> list:
             if os.path.lexists(dst):
                 _mend_blobs(src, dst)  # a copy made before the large files' own store was known of
                 continue
-            got.append(f"{repo} ({_take_over(src, dst)} the shared Hugging Face cache)")
+            try:
+                got.append(f"{repo} ({_take_over(src, dst)} the shared Hugging Face cache)")
+            except OSError as ex:  # e.g. Windows without the right to make links: the studio still starts
+                log(f"models: {repo} is in the shared Hugging Face cache but cannot be linked from here ({ex.strerror or ex})")
+                continue
             _mend_blobs(src, dst)
     torch_home, shared_torch = config.torch_dir(), Path(os.path.join(os.environ.get("XDG_CACHE_HOME") or "~/.cache", "torch")).expanduser()
     if torch_home != shared_torch:
@@ -351,10 +361,7 @@ def weights_ready(model) -> bool:
 # ---------------- how much memory there is for the models
 def memory_gb() -> float:
     """This computer's memory (RAM; on a Mac also the GPU's)."""
-    try:
-        return round(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2 ** 30, 1)
-    except (ValueError, OSError, AttributeError):
-        return 0.0
+    return round(portable.memory_bytes() / 2 ** 30, 1)
 
 
 def llm_room() -> dict:
@@ -372,6 +379,8 @@ def llm_room() -> dict:
 def default_speech() -> str:
     """Prefer earlier narrators that fit in memory, falling back to the catalogue default."""
     narrators = [m for m in entries() if m.get("speech")]
+    if not narrators:  # none runs here (native Windows): the studio still needs a name for the narrator it is without
+        narrators = [m for m in entries(config.backend()) if m.get("speech")]
     return next(m["id"] for m in narrators if m.get("default") or fit(m["memory_gb"], llm_room()["room_gb"]) == "fits")
 
 
@@ -648,6 +657,8 @@ def main(argv=None):
     from kakapo.runtime import setup as su
 
     if a.cmd == "env":
+        if portable.WINDOWS:
+            raise SystemExit("These environments are for Linux and Mac. No model environment has been verified on native Windows yet: use WSL2.")
         for name in a.names:
             if env_ready(name) and package_ready(name):
                 print(f"{name}: ready ({env_python(name)})")

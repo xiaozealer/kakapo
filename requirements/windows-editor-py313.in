@@ -1,0 +1,4 @@
+# The Mac editor's packages at the same versions, resolved for Windows, plus the desktop supervisor's TLS.
+# No PyTorch, CUDA or model runtime. Those are qualified per worker.
+-r macos-editor-py313.txt
+cryptography>=42

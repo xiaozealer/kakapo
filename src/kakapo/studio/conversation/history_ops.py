@@ -11,7 +11,7 @@ from pathlib import Path
 import soundfile as sf
 from pydantic import Field
 
-from kakapo import exports
+from kakapo import exports, portable
 from kakapo.project.model import ProjectError
 from kakapo.studio.timeline_plan import revision
 
@@ -125,11 +125,10 @@ def _excerpt(entry, step, t):
     # Bind the decoder to the opened descriptor. A concurrent re-export or
     # rename must not silently point an existing card at a different file.
     try:
-        fd = os.open(entry.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-        try:
-            if _identity(os.fstat(fd)) != entry.identity:
+        with portable.open_regular(entry.path) as source:
+            if _identity(os.fstat(source.fileno())) != entry.identity:
                 raise OSError
-            with sf.SoundFile(fd, closefd=False) as audio:
+            with sf.SoundFile(source) as audio:
                 rate = audio.samplerate
                 if not 8000 <= rate <= 96000 or audio.channels not in (1, 2):
                     raise OSError
@@ -138,10 +137,8 @@ def _excerpt(entry, step, t):
                     raise ProjectError.refused(t("Choose a start within this export.", "请选择导出音频范围内的起点。"))
                 audio.seek(position)
                 data = audio.read(round(rate * step["duration_s"]), dtype="float32", always_2d=True)
-            if _identity(os.fstat(fd)) != entry.identity:
+            if _identity(os.fstat(source.fileno())) != entry.identity:
                 raise OSError
-        finally:
-            os.close(fd)
     except (OSError, sf.SoundFileError, OverflowError):
         raise ProjectError(t("Reopen Exports and choose a playable WAV or MP3.", "请重新打开导出页并选择可播放的 WAV 或 MP3。")) from None
     return wav(data, rate), (position + len(data)) / rate

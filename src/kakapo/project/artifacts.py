@@ -23,7 +23,7 @@ from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 
-from kakapo import budgets
+from kakapo import budgets, portable
 from kakapo.storage import atomic_write as atomic_write
 from kakapo.storage import write_json
 
@@ -226,7 +226,7 @@ class ArtifactStore:
                         shutil.copyfile(src, tmp)
                 else:
                     shutil.copyfile(src, tmp)
-                os.replace(tmp, dest)
+                portable.replace(tmp, dest)
             except BaseException:
                 Path(tmp).unlink(missing_ok=True)
                 raise
@@ -314,8 +314,9 @@ class ArtifactStore:
         return refs
 
     def _remove(self, key):
-        for p in self._dir(key).glob(f"{key}.*"):
-            p.unlink(missing_ok=True)
+        # The record last: a recording Windows will not delete while it plays stays a whole artifact.
+        for p in sorted(self._dir(key).glob(f"{key}.*"), key=lambda p: p.name == f"{key}.json"):
+            portable.remove(p, missing_ok=True)
 
     def _drop_from_index(self, removed):
         if not removed or not self.index_path.exists():

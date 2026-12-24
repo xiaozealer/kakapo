@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-from kakapo import config, llm, llm_builtin, llm_providers, models
+from kakapo import config, llm, llm_builtin, llm_providers, models, portable
 from kakapo.runtime import registry, setup
 from kakapo.services import speak, steps
 from kakapo.settings import WorkspaceSettings
@@ -43,7 +43,7 @@ def _files(paths):
     """Count files once, including Hub's second level of links, never following directory links."""
     store = config.hub_dir() / "blobs"
     for path in paths:
-        if path.is_symlink() or path.is_file():
+        if portable.is_link(path) or path.is_file():
             yield path
             continue
         for root, _, names in os.walk(path):
@@ -108,7 +108,7 @@ def inventory(workspace, speech):
                 roles.append("assistant")
             roles += [f"step/{key}" for key, pid in assigned.items() if pid == p.id]
         item.roles = tuple(roles)
-        if any(p.is_symlink() or not p.resolve().is_relative_to(root.resolve()) or p.resolve() == root.resolve() for p in item.paths):
+        if any(portable.is_link(p) or not p.resolve().is_relative_to(root.resolve()) or p.resolve() == root.resolve() for p in item.paths):
             item.blocked = "external"
         key = hashlib.sha256(repr((item.kind, item.name, paths, sorted(files.items()), roles)).encode()).hexdigest()
         total.update(files)
@@ -132,13 +132,13 @@ def inventory(workspace, speech):
             add(Item(source or config.llm_label(folder), "chat" if source else "local", [folder], "" if local else "external", repo=source))
 
     for stage in (root / ".chat-downloads").glob("*--*"):
-        if stage.is_dir() and not stage.is_symlink() and re.fullmatch(chat_hub.REPO, stage.name.replace("--", "/")):
+        if stage.is_dir() and not portable.is_link(stage) and re.fullmatch(chat_hub.REPO, stage.name.replace("--", "/")):
             add(Item(stage.name, "partial", [stage]))
 
     # A cache left by a removed model may also be used by a local plugin or another backend.
-    if hub == root / "hub" and not hub.is_symlink():
+    if hub == root / "hub" and not portable.is_link(hub):
         for path in sorted(hub.glob("models--*")):
-            if path in listed or path.is_symlink() or not path.is_dir():
+            if path in listed or portable.is_link(path) or not path.is_dir():
                 continue
             repo = path.name.removeprefix("models--").replace("--", "/")
             if re.fullmatch(chat_hub.REPO, repo) and models.cache_folder(repo) == path:

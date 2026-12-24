@@ -23,6 +23,7 @@ import tempfile
 import time
 import zipfile
 
+from kakapo import portable
 from kakapo.storage import write_json
 
 KEPT, MADE = "studio/exports", "deliverables"
@@ -30,11 +31,14 @@ KINDS = ("chapter", "edited")  # what keep() takes: a chapter's lines; "edited" 
 AUDIO = (".mp3", ".wav")  # a project is mixed down to either
 SIDE = ".licence.json"  # beside a project's mixdown: its models and recordings, and its project
 TITLE_MAX = 60
+DEVICE = re.compile(r"(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])", re.IGNORECASE)
 
 
 def safe_title(title):
     """A title as a file name: one line, no characters a file system refuses, at most TITLE_MAX characters ("" for none)."""
     s = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", " ".join(str(title or "").split())).strip(" .")
+    if DEVICE.fullmatch(s.split(".")[0].rstrip()):  # con, nul, com1, ...: Windows opens a device, whatever the extension
+        s = "_" + s
     return s[:TITLE_MAX].rstrip(" .")
 
 
@@ -69,11 +73,14 @@ def chapter_tags(book, chapter, n, cover=None):
 
 def reveal_command(path, platform=None, which=shutil.which):
     """The command that shows a file (selected in its folder) or a folder in the system's file manager, or None when
-    there is none: Finder on macOS; explorer.exe from WSL; elsewhere the folder with xdg-open."""
+    there is none: Finder on macOS; Explorer on Windows and from WSL; elsewhere the folder with xdg-open."""
     platform = platform or sys.platform
     folder = path if os.path.isdir(path) else os.path.dirname(path)
     if platform == "darwin":
         return ["open", path] if os.path.isdir(path) else ["open", "-R", path]
+    if platform == "win32":
+        tool = which("explorer.exe")
+        return [tool, path] if tool and os.path.isdir(path) else [tool, "/select,", path] if tool else None
     if which("wslpath") and which("explorer.exe"):
         return ["sh", "-c", 'explorer.exe "$(wslpath -w "$1")"', "reveal", folder]
     return ["xdg-open", folder] if which("xdg-open") else None
@@ -221,7 +228,7 @@ class Library:
         while name != e["name"] and os.path.exists(os.path.join(self.kept, name)):
             k += 1
             name = f"{title} ({k}){ext}"
-        os.replace(e["file"], os.path.join(self.kept, name))
+        portable.replace(e["file"], os.path.join(self.kept, name))
         side = os.path.join(self.kept, e["name"] + SIDE)
         if e["kind"] == "project" and os.path.exists(side):  # the note goes with its file, and says its new name
             with open(side, encoding="utf-8") as f:
@@ -237,7 +244,7 @@ class Library:
     def delete(self, eid):
         """Remove an export's file (and what the studio noted about it). The chapter, its lines and their audio stay."""
         e = self.find(eid)
-        os.remove(e["file"])
+        portable.remove(e["file"])
         if e["kind"] == "book":
             note = self.shelf.path(e["book"], "export", f".{e['chapter']}.json")
             if os.path.exists(note):

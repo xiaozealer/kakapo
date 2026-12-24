@@ -13,7 +13,6 @@ a model that needs more memory than the studio may use, or a write that would le
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import threading
 from collections import OrderedDict
@@ -21,6 +20,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field, fields, replace
 from pathlib import Path
+
+from kakapo import portable
 
 GiB = 1024 ** 3
 SOFT = ("render_s", "audio_s", "decisions", "code_s", "storage_bytes")
@@ -148,7 +149,7 @@ def save(workspace, values: dict) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(clean, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    portable.replace(tmp, path)
     return describe(workspace)
 
 

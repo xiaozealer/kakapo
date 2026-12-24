@@ -82,7 +82,7 @@ def bundled():
 def _read(path):
     """A skill file's text, refused without parsing when it is not a small regular file."""
     # O_NONBLOCK: opening a pipe or device must not wait; anything but a regular file is refused unread.
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), "rb") as f:
+    with os.fdopen(os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)), "rb") as f:
         if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
             raise ValueError("A skill is a regular file.")
         data = f.read(MAX_FILE + 1)

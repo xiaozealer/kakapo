@@ -14,6 +14,8 @@ from kakapo import exports, marking
 from kakapo.studio.books_api import cover_urls, require_book
 from kakapo.tts import joining
 
+IN_USE = "Another program has this file open. Stop playback or close it there, then try again."
+
 
 class ExportReq(BaseModel):
     paths: list[str]
@@ -82,7 +84,10 @@ def mount(app, engine, shelf, library, takes, url_of, in_workspace, levels):
     def delete_export(eid: str):
         """Remove an export's MP3. A chapter's lines and their audio stay; it can be exported again."""
         export_or_404(eid)
-        library.delete(eid)
+        try:
+            library.delete(eid)
+        except PermissionError as ex:
+            raise HTTPException(409, IN_USE) from ex
         return {"ok": True}
 
     @app.post("/api/exports/{eid}/rename")
@@ -92,6 +97,8 @@ def mount(app, engine, shelf, library, takes, url_of, in_workspace, levels):
             return export_view(library.rename(eid, r.title))
         except ValueError as ex:
             raise HTTPException(400, str(ex)) from ex
+        except PermissionError as ex:
+            raise HTTPException(409, IN_USE) from ex
 
     @app.get("/api/exports/{eid}/lines")
     def export_lines(eid: str):

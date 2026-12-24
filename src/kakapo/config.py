@@ -54,6 +54,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from kakapo import portable
+
 PACKAGE_PARENT = Path(__file__).resolve().parents[1]  # the folder that holds the `kakapo` package (for child processes)
 
 
@@ -93,9 +95,11 @@ def models_dir() -> Path:
 def runtimes_dir() -> Path:
     """Where managed runtime libraries are installed (runtime/runtime_manager.py), outside the repository and every
     workspace, so their code is never part of either and every workspace shares them: KAKAPO_RUNTIMES, else
-    ~/Library/Application Support/Kakapo/runtimes on a Mac and $XDG_DATA_HOME/kakapo/runtimes elsewhere."""
+    ~/Library/Application Support/Kakapo/runtimes on a Mac, %LOCALAPPDATA%/Kakapo/runtimes on Windows and $XDG_DATA_HOME/kakapo/runtimes elsewhere."""
     if explicit := os.environ.get("KAKAPO_RUNTIMES"):
         return Path(explicit).expanduser()
+    if portable.WINDOWS:
+        return Path(os.environ.get("LOCALAPPDATA") or "~/AppData/Local").expanduser() / "Kakapo" / "runtimes"
     if sys.platform == "darwin":
         return Path("~/Library/Application Support/Kakapo/runtimes").expanduser()
     return Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser() / "kakapo" / "runtimes"
@@ -305,13 +309,13 @@ def worker_python(name, backend_name=None, *, override=None) -> str:
     """Keep dependency sets isolated. A Python upgrade leaves existing installations untouched."""
     tag = STUDIO_PYTHON.replace(".", "")
     folder = workspace() / "work" / "runtimes" / f"{name}-{backend_name or backend()}-py{tag}"
-    return os.path.expanduser(_env(override or f"KAKAPO_{name.upper()}_PYTHON", str(folder / "bin/python")))
+    return os.path.expanduser(_env(override or f"KAKAPO_{name.upper()}_PYTHON", str(portable.env_python(folder))))
 
 
 def pipeline_python() -> str:
     """Python of the pipeline environment (FunASR, torch), used by the studio to build an uploaded voice in a child process
     (KAKAPO_PIPELINE_PYTHON; default <workspace>/.venv/bin/python when it exists, else the running python)."""
-    default = workspace() / ".venv/bin/python"
+    default = portable.env_python(workspace() / ".venv")
     return os.path.expanduser(_env("KAKAPO_PIPELINE_PYTHON", str(default) if default.exists() else sys.executable))
 
 
@@ -560,22 +564,63 @@ def dots_mlx_weights() -> Path:
     return speech_weights_root() / "dots_edit"
 
 
+def _windows_ffmpeg(exe) -> Path:
+    """The folder of an ffmpeg.exe with exactly the bytes of the package's own (which has another name). It is kept in
+    the user's private application data, not the workspace, whose files can come from anywhere, and its contents are
+    compared each time: a changed file is replaced and never run."""
+    import hashlib
+    import shutil
+    import tempfile
+
+    def digest(path):
+        with portable.open_regular(path) as f:
+            return hashlib.file_digest(f, "sha256").hexdigest()
+
+    wanted = digest(exe)
+    folder = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "Kakapo" / "tools" / f"ffmpeg-{wanted[:16]}"
+    folder.mkdir(parents=True, exist_ok=True)
+    if portable.is_link(folder):
+        raise OSError(f"{folder} is a link")
+    tool = folder / "ffmpeg.exe"
+    try:
+        if digest(tool) == wanted:
+            return folder
+    except OSError:
+        pass  # not there yet, or not a plain file: replaced below
+    fd, staged = tempfile.mkstemp(dir=folder, prefix=".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as out, portable.open_regular(exe) as src:
+            shutil.copyfileobj(src, out)
+        portable.replace(staged, tool)
+    finally:
+        Path(staged).unlink(missing_ok=True)
+    if digest(tool) != wanted:
+        raise OSError(f"{tool} could not be verified")
+    return folder
+
+
 def ensure_ffmpeg():
     """Put an ffmpeg on the PATH when the system has none: the one the imageio-ffmpeg package ships (studio extra),
-    linked as work/bin/ffmpeg. Child processes inherit the PATH."""
+    linked as work/bin/ffmpeg, or a verified copy for this user on Windows, where a link needs a right most accounts
+    lack. Child processes inherit the PATH."""
     import shutil
 
+    if portable.WINDOWS:  # a program in the current folder, the workspace, is not one of the system's
+        os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
     if shutil.which("ffmpeg"):
         return
     try:
         import imageio_ffmpeg
 
         exe = imageio_ffmpeg.get_ffmpeg_exe()
+        if portable.WINDOWS:
+            folder = _windows_ffmpeg(exe)
     except Exception:
         return
-    folder = workspace() / "work/bin"
-    folder.mkdir(parents=True, exist_ok=True)
-    link = folder / "ffmpeg"
-    if not link.exists():
-        link.symlink_to(exe)
+    if not portable.WINDOWS:
+        folder = workspace() / "work/bin"
+        folder.mkdir(parents=True, exist_ok=True)
+        link = folder / "ffmpeg"
+        if not link.exists():
+            link.symlink_to(exe)
     os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"

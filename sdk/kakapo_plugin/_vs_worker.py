@@ -282,13 +282,15 @@ def _linear(y, rate: int, sr: int, np=None):
 
 # ----- who the worker is
 def this_platform() -> str:
-    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-amd64, ..."""
+    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-x86_64, ..."""
     import platform
 
     system = {"darwin": "darwin", "linux": "linux", "win32": "windows"}.get(sys.platform, sys.platform)
     machine = platform.machine().lower()
     if machine in ("arm64", "aarch64"):
         machine = "arm64" if system == "darwin" else "aarch64"
+    elif machine in ("amd64", "x64"):  # what Windows calls x86_64
+        machine = "x86_64"
     return f"{system}-{machine}"
 
 

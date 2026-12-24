@@ -38,7 +38,7 @@ import tomllib
 import uuid
 from pathlib import Path
 
-from kakapo import config
+from kakapo import config, portable
 from kakapo.runtime import native_discovery, runtime_sources
 from kakapo.storage import atomic_write
 
@@ -198,7 +198,7 @@ def plugin_env(runtime, item):
             candidates.append(own)
         for d in candidates:
             root = d.resolve()
-            if (root / "bin/python").exists() and (root / setup.DONE).exists():
+            if portable.env_python(root).exists() and (root / setup.DONE).exists():
                 return root
     except Exception:
         return None
@@ -312,11 +312,11 @@ def existing_env(runtime, item):
 
 def env_ready(env):
     env = Path(env)
-    return (env / "bin/python").is_file() and (env / READY).is_file()
+    return portable.env_python(env).is_file() and (env / READY).is_file()
 
 
 def python_of(env):
-    return Path(env) / "bin/python"
+    return portable.env_python(env)
 
 
 # ----------------------------------------------------------------------------------------------------------- state

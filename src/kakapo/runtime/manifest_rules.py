@@ -128,13 +128,13 @@ def within(folder, rel) -> Path | None:
 
 
 def links_leaving(folder) -> list:
-    """The symlinks under `folder` that point outside it (or nowhere it can tell), relative to it."""
+    """The symlinks and Windows junctions under `folder` that point outside it (or nowhere it can tell), relative to it."""
     root = Path(folder).resolve()
     out = []
     for d, dirs, files in os.walk(root, followlinks=False):
         for name in dirs + files:
             p = Path(d) / name
-            if p.is_symlink():
+            if p.is_symlink() or getattr(os.path, "isjunction", lambda _: False)(p):  # any account can make a junction
                 try:
                     ok = p.resolve().is_relative_to(root)
                 except (OSError, RuntimeError):
@@ -1167,7 +1167,7 @@ def parse(data: dict, file="plugin.toml", envs=None, trusted=True) -> Manifest:
 
 
 def current_platform() -> str:
-    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-amd64, ..."""
+    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-x86_64, ..."""
     import platform
     import sys
 
@@ -1175,4 +1175,6 @@ def current_platform() -> str:
     machine = platform.machine().lower()
     if machine in ("arm64", "aarch64"):
         machine = "arm64" if system == "darwin" else "aarch64"
+    elif machine in ("amd64", "x64"):  # what Windows calls x86_64
+        machine = "x86_64"
     return f"{system}-{machine}"

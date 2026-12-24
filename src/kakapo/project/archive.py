@@ -30,6 +30,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 
+from kakapo import portable
 from kakapo.project.artifacts import EXT_RE, ArtifactStore, now_iso
 from kakapo.project.model import MAX_S, Project, ProjectError, duration, resolve
 from kakapo.project.store import ProjectStore, migrate
@@ -177,7 +178,7 @@ def write(project_id: str, store: ProjectStore, artifacts: ArtifactStore, out_pa
                 ext = clean[k].get("ext")
                 z.write(artifacts.path(k), f"artifacts/{k[:2]}/{k}.{ext}", compress_type=zipfile.ZIP_STORED)
                 put_json(f"artifacts/{k[:2]}/{k}.json", clean[k])
-        os.replace(tmp, out)
+        portable.replace(tmp, out)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
