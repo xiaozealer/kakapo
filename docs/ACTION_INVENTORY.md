@@ -276,6 +276,7 @@ manual | Let the Director's local model translate (Settings › AI models): the 
 manual | Show another size of one model or a task's folded alternatives in Model Library: changes only what the library shows | Models.pick Models.toggle ModelRow.open LocalModelRow.open Models.showAdd
 manual | Choose a remote model source or inspect a previous download before reinstalling | Models.togglePanel.discover Models.find.assistant Models.reinstall
 manual | The user chooses a local folder and role and confirms verification or import of files on this computer | Models.togglePanel.importing LocalImport.model.path LocalImport.model.target LocalImport.path LocalImport.submit LocalImport.emit.show
+manual | Compare narrator memory estimates, choose a voice model and review its licence before downloading | Models.api.chooseNarrator NarratorSetup.accepted NarratorSetup.go NarratorSetup.load NarratorSetup.model.accepted NarratorSetup.model.picked NarratorSetup.more NarratorSetup.skip
 manual | The user selects a trusted local speech server port and connects or disconnects it | LocalServer.model.port LocalServer.save LocalServer.connect
 manual | Review cached or interrupted downloads and confirm removal of local files | Models.cleanup ModelFiles.storage.remove Models.storage.remove
 guided tool.online_model_search tool.model_setup | Search online and install models | #hubform plans.splitSetup findModel Models.api.find ModelSearch.api.task ModelSearch.api.add ModelRow.api.setup dynamic.onclick

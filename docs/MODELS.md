@@ -38,6 +38,26 @@ Open **Models** or **Settings → My models** to see downloaded files, disk usag
 Choose **Add model** to browse available downloads, including the recommended narrator and Director. Search
 Hugging Face there to add a model outside the catalog. Select a downloaded model's name to expand its controls.
 
+#### Choose a narrator
+
+Open **Models → Add model → Choose a narrator**. From a source checkout, run `.venv/bin/kakapo models choose` to compare narrators in the terminal. Press Enter at the list to skip. Selecting a model shows its licence before a download begins.
+
+Compare the **memory estimate** with the budget shown for your computer. The **download size** tells you how much data the weights require. Runtime packages take additional space.
+
+| Label | What it means |
+| --- | --- |
+| **Should fit** | The estimated memory use is within the model budget. Leave room for other models you run at the same time. |
+| **Tight on memory** | The estimate is slightly above budget. Close other models or choose a smaller narrator. |
+| **Exceeds memory budget** | The model is likely to run out of memory. Try a smaller model first. |
+| **Memory unknown** | There isn't enough information to estimate whether the model will fit. |
+| **Depends on server** | Check the memory requirements of the server and checkpoint you use. |
+
+#### Reading Hugging Face results
+
+Studio also shows these labels in audio and chat search. **Compatible only** checks whether a runtime supports the model. A supported model may still exceed your memory budget.
+
+For audio, Studio reads public file metadata and small configuration files to estimate the same build it would install. For chat, it adds working memory to the size of the selected weight shards. Neither check downloads weights. Estimates can vary with precision, context length and other running models. Gated audio results and incomplete metadata may have no estimate.
+
 #### Reuse a model you already have
 
 Choose **Models → Add model → Use local files** (or **Use local files or server**). Select a role or audio model, then choose a detected Hugging Face snapshot or paste the absolute path to its folder. In WSL2, use a Linux path such as `/mnt/c/Models/my-model`.

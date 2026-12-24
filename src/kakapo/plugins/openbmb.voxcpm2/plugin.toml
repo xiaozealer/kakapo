@@ -12,8 +12,8 @@ homepage = "https://huggingface.co/openbmb/VoxCPM2"
 code_licence = "Apache-2.0"
 
 [about]
-en = "Speaks the lines in a cloned voice, in Chinese or English. It is given the director's description of each delivery in words, but when measured it rarely followed a mood. The default where Drama 3 does not fit (Macs under 48 GB, NVIDIA GPUs)."
-zh = "用克隆的声音朗读句子，支持中文或英文。导演对每句演绎的描述会以文字交给它，但实测它很少按所选情绪来说。在放不下 Drama 3 的电脑上（内存小于 48 GB 的 Mac、NVIDIA 显卡）是默认的语音模型。"
+en = "Clones voices for Chinese or English narration. In our tests it rarely followed mood instructions."
+zh = "用克隆的声音朗读中文或英文。实测中，它很少按指定的情绪朗读。"
 good_for = ["long narration", "Chinese and English", "machines with 16 GB"]
 not_for = ["an exact pitch or pace", "a line's mood: measured, a mood asked in words was heard no more often than in plain takes (docs/VERIFIED.md, 2026-12-07)"]
 

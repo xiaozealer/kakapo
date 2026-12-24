@@ -43,6 +43,20 @@ def budget_gb() -> float:
     return float(models.llm_room()["room_gb"])
 
 
+FIT_LABELS = {"fits": {"en": "Should fit", "zh": "应该放得下"}, "tight": {"en": "Tight on memory", "zh": "内存紧张"},
+              "too_large": {"en": "Exceeds memory budget", "zh": "超出内存预算"}, None: {"en": "Memory unknown", "zh": "内存需求未知"},
+              "server": {"en": "Depends on server", "zh": "取决于服务"}}
+
+
+def hardware(need, room, *, measured=False, server=False) -> dict:
+    """Use the same model budget and labels in setup and Hub search. A server's client footprint is misleading."""
+    need = need if not server and need and need > 0 else None
+    room = room if room and room > 0 else None
+    fit = models.fit(need, room) if need and room else None
+    return {"memory_gb": need, "room_gb": room, "fit": fit, "fit_label": FIT_LABELS["server" if server else fit],
+            "measured": bool(measured and need)}
+
+
 def need_of(model_id, default=8.0) -> float:
     """A catalogue model's peak memory in GB (the default when the catalogue does not have it)."""
     m = models.BY_ID.get(model_id)

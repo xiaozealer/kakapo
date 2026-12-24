@@ -421,7 +421,7 @@ async function init() {
   showDirectMode();
   showStatus(INFO.status);
   loadModels();
-  useReadySpeech().then(ok => { if (!ok) needKinds(["speech"], t("Speaking your lines")); }).catch(() => {});  // no speech model yet: the one to start with, not the whole list
+  useReadySpeech().then(ok => { if (!ok && !pref("narratorskip")) chooseNarrator(); }).catch(() => {});  // no speech model yet: a choice, asked once
   setInterval(() => { if (!WATCH && !document.hidden) pollProgress(); }, 10000);  // the model's state; a hidden page asks again when it shows
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { pollBooksSoon(0); if (!WATCH) pollProgress(); } });
   await restoreOwn();

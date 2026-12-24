@@ -305,7 +305,12 @@ def mount(app, before_download):
 
     @app.get("/api/chat-hub/inspect")
     def inspect(repo: str):
-        return _lookup(_inspect, repo)[0]
+        from kakapo import memory
+
+        info, files = _lookup(_inspect, repo)
+        weights = [size for name, size in files.items() if WEIGHT.fullmatch(name)]
+        need = llm_builtin.estimate_gb(sum(weights)) if weights and all(weights) else None
+        return {**info, "hardware": memory.hardware(need, memory.budget_gb())}
 
     @app.post("/api/chat-hub/download")
     def download(body: Snapshot):

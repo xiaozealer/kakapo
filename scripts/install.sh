@@ -5,10 +5,11 @@
 #
 # Run from the checkout. A packaged installer supplies its source repository at build time.
 # It installs uv (the Python package manager, from astral.sh) when missing, puts Kakapo in ~/Kakapo, sets up
-# the studio's Python environment and offers to download the default speech model. On a Mac it also adds Kakapo to
+# the studio's Python environment and lets you choose a speech model that suits this computer, or none. On a Mac it also adds Kakapo to
 # Applications (/Applications when it can write there, else ~/Applications). On Linux the models are the makers' own PyTorch builds for NVIDIA GPUs (docs/MODELS.md).
 # Not supported: Intel Macs, Linux on ARM, Windows (use WSL2 with the NVIDIA driver for WSL, then this script inside it).
-# Settings: KAKAPO_HOME (install folder), KAKAPO_REF (branch or tag), KAKAPO_MODELS ("drama3 ...", "voxcpm2 ..." or "none"),
+# Settings: KAKAPO_HOME (install folder), KAKAPO_REF (branch or tag), KAKAPO_MODELS (models to set up without asking, as
+# "<id> <id> ...", which accepts their licences, or "none"; a folder path here is where models are kept, as everywhere else),
 # KAKAPO_APP (macOS: where to put the app; default /Applications/Kakapo.app, or ~/Applications when
 # /Applications is not writable; "none" for no app, also for no entry in a Linux desktop's menu or the Windows Start menu).
 set -euo pipefail
@@ -16,6 +17,12 @@ set -euo pipefail
 REPO=""
 REF="${KAKAPO_REF:-main}"
 DIR="${KAKAPO_HOME:-$HOME/Kakapo}"
+# Kakapo itself reads KAKAPO_MODELS as the folder models are kept in. A list of ids, or "none", must not reach it.
+MODELS=""
+case "${KAKAPO_MODELS:-}" in
+  /*|"~"*|./*|../*) ;;
+  *) MODELS="${KAKAPO_MODELS:-}"; unset KAKAPO_MODELS ;;
+esac
 trap stopped ERR
 MIN_DRIVER=580  # the main environment's PyTorch is a CUDA 13 build; the speech and editing ones are CUDA 12.8 (570+)
 bold() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -132,36 +139,14 @@ uv venv --allow-existing --python "$(cat .python-version)" .venv
 uv pip install --python .venv/bin/python -r "$PINS"
 uv pip install --python .venv/bin/python -e ".[pipeline,studio,books,llm]"
 
-# 4. Offer the recommended narrator and the licence supplied by its plugin.
-DEFAULT="$(.venv/bin/python -c 'from kakapo import models; print(models.default_speech())')"
-MODELS="${KAKAPO_MODELS:-}"
-if [ -z "$MODELS" ] && .venv/bin/python -c 'import sys; from kakapo import models as m; sys.exit(not m.status(m.BY_ID[sys.argv[1]])["installed"])' "$DEFAULT"; then
-  MODELS="none"
-fi
+# 4. The speech model: the ones named, or a choice of those that run here. Nothing is downloaded without a yes.
 if [ -z "$MODELS" ]; then
-  .venv/bin/python - "$DEFAULT" <<'PYTHON'
-import sys
-from kakapo import models
-from kakapo.runtime import registry
-
-model = models.BY_ID[sys.argv[1]]
-plugin = registry.load(installed=False).get(model["plugin"])
-print(f"{model['name']} uses about {model['memory_gb']:g} GB of memory.")
-if not models.weights_ready(model):
-    print(f"The weights are a {model['mb'] / 1000:.1f} GB download. Setup also installs the runtime.")
-else:
-    print("The weights are already here. Setup will install the runtime.")
-print(model["licence_name"], model["licence_url"])
-if note := plugin.manifest.catalogue.get("install_note"):
-    print(note)
-PYTHON
-  if ask "Set it up now and accept that licence? (Enter = yes)"; then MODELS="$DEFAULT"
-  else MODELS="none"; echo "Skipped. Download it later in the studio: Models -> Manage Models..."; fi
-fi
-if [ "$MODELS" != none ]; then
-  step "Downloading the speech model ($MODELS); a stopped download continues next time"
+  step "Choosing a speech model"
+  .venv/bin/kakapo models choose --if-needed
+elif [ "$MODELS" != none ]; then
+  step "Setting up $MODELS; a stopped download continues next time"
   # shellcheck disable=SC2086
-  .venv/bin/kakapo models install $MODELS
+  .venv/bin/kakapo models install --narrate $MODELS
 fi
 
 # 5. macOS: Kakapo in Applications: the studio in its own window; Quit stops it
@@ -195,9 +180,9 @@ trap - ERR
 
 # what is there now, so the next steps name only what is still missing
 STATE="$(.venv/bin/python - <<'PY' 2>/dev/null
-from kakapo import config, models as m
-have = m.catalogue()
-print("speech=" + ", ".join(x["name"] for x in have if x["task"] == "speech" and x["installed"]))
+from kakapo import config, narrators
+from kakapo.runtime import registry
+print("speech=" + ", ".join(x["name"] for x in narrators.options(registry.load()) if x["ready"]))
 print("chat=" + (config.llm_label(config.llm_path()) if config.llm_path() else ""))  # the chat model folder (in work/models/chat, or the one set)
 PY
 )"
@@ -219,9 +204,8 @@ if [ -z "$CHAT" ]; then
   N=$((N + 1))
 fi
 if [ -z "$SPEECH" ]; then
-  NAME="$(.venv/bin/python -c 'import sys; from kakapo import models; print(models.BY_ID[sys.argv[1]]["name"])' "$DEFAULT")"
-  echo "$N. Get a speech model: in the studio, Models -> Manage Models... -> Download $NAME (the one for this computer),"
-  echo "   or here:  $(tilde "$DIR")/.venv/bin/kakapo models install $DEFAULT"
+  echo "$N. Choose a speech model when you want narration. The studio asks the first time it opens,"
+  echo "   or here:  $(tilde "$DIR")/.venv/bin/kakapo models choose"
   N=$((N + 1))
 fi
 if [ "$KIND" = mac ] && [ "${APP:-none}" != none ]; then

@@ -41,13 +41,15 @@ Music removal and some [local Drama 3 server](MODELS.md#local-speech-server) dep
 ```bash
 git clone https://github.com/xiaozealer/kakapo.git
 cd kakapo
-KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
+KAKAPO_APP=none bash scripts/install.sh
 bash scripts/launch.sh start
 ```
 
-The first install downloads about 2 GB on a Mac or 6 GB on Linux. If it stops, run it again to continue. Open [localhost:8770](http://localhost:8770). If another workspace uses that port, set `export KAKAPO_PORT=8771` before starting and open the matching port. Run one server per workspace.
+Before any models, the installer downloads about 2 GB on a Mac or 6 GB on Linux. If it stops, run it again to continue. Open [localhost:8770](http://localhost:8770). If another workspace uses that port, set `export KAKAPO_PORT=8771` before starting and open the matching port. Run one server per workspace.
 
-**Options.** Leave out `KAKAPO_MODELS=none` to be offered the default speech model. Leave out `KAKAPO_APP=none` to add Kakapo to Applications on a Mac, the applications menu on Linux or the Start menu from WSL2.
+**Choosing a narrator.** Setup shows the speech models available for this computer. Check both the download size and the memory estimate. If you plan to run a chat model alongside the narrator, leave room for both. You can skip this step and choose a voice model later under **Models → Add model**. The editor and sample project work without a narrator.
+
+**Options.** To skip the model prompt, run `KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh`. Leave out `KAKAPO_APP=none` to add Kakapo to Applications on a Mac, the applications menu on Linux or the Start menu from WSL2.
 
 **Update.** From the checkout, run `git pull`, the same install command and `bash scripts/launch.sh restart`.
 

@@ -147,11 +147,11 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 ```bash
 git clone https://github.com/xiaozealer/kakapo.git
 cd kakapo
-KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
+KAKAPO_APP=none bash scripts/install.sh
 bash scripts/launch.sh start
 ```
 
-打开 [localhost:8770](http://localhost:8770)。首次安装在 Mac 上约下载 2 GB，在 Linux 上约 6 GB。以上命令不下载模型，也不创建桌面快捷方式，模型可稍后在工作室内选择。[安装选项与更新](docs/USAGE.md#setup)
+打开 [localhost:8770](http://localhost:8770)。基础安装在 Mac 上约下载 2 GB，在 Linux 上约 6 GB。安装时可以比较这台电脑可用的语音合成模型，查看下载大小和预计内存占用，也可以跳过模型下载，先试用编辑器。[安装选项与更新](docs/USAGE.md#setup)
 
 已有模型？在**模型 → 添加模型 → 使用本地文件**（或**使用本地文件或服务**）中[选择本地目录或缓存](docs/MODELS.md#reuse-a-model-you-already-have)。在 NVIDIA 上使用 Drama 3 时，可直接[连接本地 SGLang-Omni 服务](docs/MODELS.md#local-speech-server)。
 

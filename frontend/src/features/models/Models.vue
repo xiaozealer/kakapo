@@ -10,7 +10,15 @@ import { useModelStorage, fileSize } from './modelStorage'
 import Runtimes from './Runtimes.vue'
 import type { Role } from './catalog'
 import { ref, computed, nextTick, reactive, watch } from 'vue'
-import { RefreshCw, CloudDownload, HardDrive, ChevronDown, Plus, ChevronLeft } from '@lucide/vue'
+import {
+  RefreshCw,
+  CloudDownload,
+  HardDrive,
+  ChevronDown,
+  Plus,
+  ChevronLeft,
+  AudioLines,
+} from '@lucide/vue'
 import { roles, useModelRoles } from './modelRoles'
 import ModelOptions from './ModelOptions.vue'
 import { useModelOptions } from './modelOptions'
@@ -373,6 +381,9 @@ function sizeLabel(row: Row) {
             @click="togglePanel('discover')"
           >
             <CloudDownload :size="15" />{{ words.findChat }}
+          </button>
+          <button class="linkbtn" @click="api.chooseNarrator()">
+            <AudioLines :size="15" />{{ ui('Choose a narrator', '选择旁白模型') }}
           </button>
         </template>
       </div>

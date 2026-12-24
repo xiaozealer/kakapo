@@ -195,3 +195,26 @@ def test_incompatible_metadata_stops_before_weights(storage, monkeypatch):
     assert job.status()["error"] == "Update the runtime."
     assert requested == ["config.json", "tokenizer.json"]
     assert not storage.exists()
+
+
+def test_chat_search_reports_the_same_memory_as_the_loaded_weights(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from kakapo import memory
+
+    files = {"model-1-of-2.safetensors": 3 << 30, "model-2-of-2.safetensors": 4 << 30, "tokenizer.json": 1 << 30}
+    monkeypatch.setattr(hub, "_inspect", lambda repo: (dict(repo=repo, size=sum(files.values())), files))
+    monkeypatch.setattr(memory, "budget_gb", lambda: 8)
+    app = FastAPI()
+    hub.mount(app, lambda: None)
+    with TestClient(app) as client:
+        def fit():
+            return client.get("/api/chat-hub/inspect", params={"repo": SNAP.repo}).json()["hardware"]
+
+        assert fit()["memory_gb"] == hub.llm_builtin.estimate_gb(7 << 30)
+        assert fit()["fit_label"]["en"] == "Tight on memory"
+        files["model-2-of-2.safetensors"] = 12 << 30
+        assert fit()["fit_label"]["en"] == "Exceeds memory budget"
+        files["model-2-of-2.safetensors"] = 0
+        assert fit()["fit"] is None

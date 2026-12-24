@@ -158,9 +158,10 @@ def facts_of(version, registry=None) -> dict:
 
 
 def choices(registry, workspace=None) -> list:
-    """The chapter's speech models that can be chosen here, [{id, plugin, name, available}]: every plugin that narrates(),
-    available when it is set up (runtime/setup.state: the "ready" the Models sheet shows)."""
-    from kakapo.runtime import setup
+    """The chapter's speech models that can be chosen here, [{id, plugin, name, available, server}]: every plugin that narrates(),
+    available when it is set up (runtime/setup.state: the "ready" the Models sheet shows). server: it runs from the
+    user's own local server, and is never picked for them."""
+    from kakapo.runtime import remote_config, setup
 
     out = []
     for p in narrators(registry):
@@ -168,7 +169,7 @@ def choices(registry, workspace=None) -> list:
             ok = bool(setup.state(p, workspace)["ready"])
         except Exception:  # a plugin whose state cannot be read is not offered as ready
             ok = False
-        out.append({"id": model_id(p), "plugin": p.id, "name": p.name, "available": ok})
+        out.append({"id": model_id(p), "plugin": p.id, "name": p.name, "available": ok, "server": remote_config.is_local_server(p)})
     return out
 
 

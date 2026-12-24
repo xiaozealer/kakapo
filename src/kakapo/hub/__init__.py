@@ -739,6 +739,36 @@ def model_id(text: str, task="speech", registry=None) -> str:
     return plugin_id(repo_name(text) or text)
 
 
+def preview_memory(repo, task, registry, get=None):
+    """Estimate using the same files and runtime as installation. Never sign in or fetch weights for search."""
+    from kakapo.runtime.local_weights import offline
+
+    if offline() and get is None:
+        return None
+    if not repo_name(repo) or len(repo) > 512 or not searchable(task, registry):
+        return None
+
+    def public(url):
+        # inspect reads the public file inventory first, then small configuration files.
+        data = get(url) if get else _get(url, timeout=8, limit=2 << 20)
+        if not isinstance(data, dict):
+            raise HubError("Missing model metadata.")
+        if url.startswith(f"{HF}/api/models/"):
+            if data.get("private") or data.get("gated"):
+                raise HubError("No public model metadata.")
+            files = data.get("siblings") or []
+            if not files or any(type(f.get("size")) is not int or f["size"] < 0 for f in files):
+                raise HubError("Incomplete file sizes.")
+        return data
+
+    try:
+        facts = inspect(repo, task=task, registry=registry, platform=registry.platform, get=public)
+    except (HubError, TypeError, ValueError, AttributeError, KeyError, OverflowError, OSError):
+        return None
+    # The importer uses a minimum placeholder for unknown sizes. Don't label that as a small model.
+    return facts["memory_gb"] if facts["size_mb"] > 1 and not facts.get("gated") else None
+
+
 def inspect(repo: str, get=None, platform=None, task="speech", registry=None, signed=None) -> dict:
     """Everything the model's folder is written from, read from Hugging Face: the repo's facts (its commit, files and
     sizes, licence tag, languages, whether it is gated), its config.json (or a pipeline's model_index.json), and the

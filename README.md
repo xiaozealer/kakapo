@@ -147,11 +147,11 @@ Then, on any platform:
 ```bash
 git clone https://github.com/xiaozealer/kakapo.git
 cd kakapo
-KAKAPO_MODELS=none KAKAPO_APP=none bash scripts/install.sh
+KAKAPO_APP=none bash scripts/install.sh
 bash scripts/launch.sh start
 ```
 
-Open [localhost:8770](http://localhost:8770). The first install downloads about 2 GB on a Mac or 6 GB on Linux. These commands skip models and the desktop shortcut; choose models later in the studio. [Setup options and updates](docs/USAGE.md#setup)
+Open [localhost:8770](http://localhost:8770). The base install downloads about 2 GB on a Mac or 6 GB on Linux. Compare the speech models available on your computer by download size and estimated memory use, or skip the download and try the editor first. [Setup options and updates](docs/USAGE.md#setup)
 
 Already have models? Choose **Models → Add model → Use local files** (or **Use local files or server**) to [reuse a folder or cached checkpoint](docs/MODELS.md#reuse-a-model-you-already-have). For Drama 3 on NVIDIA, [connect your local SGLang-Omni server](docs/MODELS.md#local-speech-server).
 
