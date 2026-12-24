@@ -68,3 +68,29 @@ def test_fail_closed(state):
         data[JOBS]["jobs"][0]["conclusion"] = "skipped"
     with pytest.raises(SystemExit):
         check(SHA, TAG, data.__getitem__)
+
+
+def test_published_draft_rebuilds_exact_green_tag_after_main_moves():
+    data = replies()
+    data["branches/main"]["commit"]["sha"] = "c" * 40
+    data["releases/77"] = {"tag_name": TAG, "draft": False}
+    assert check("c" * 40, TAG, data.__getitem__, release_id="77") == SHA
+    data[RUNS]["workflow_runs"][0]["conclusion"] = "failure"
+    with pytest.raises(SystemExit):
+        check("c" * 40, TAG, data.__getitem__, release_id="77")
+
+
+@pytest.mark.parametrize("changes", [{"draft": True}, {"tag_name": "v1.0.0"}, {"immutable": True}])
+def test_refuse_other_or_unwritable_release(changes):
+    data = replies()
+    data["releases/77"] = {"tag_name": TAG, "draft": False, **changes}
+    with pytest.raises(SystemExit):
+        check(SHA, TAG, data.__getitem__, release_id="77")
+
+
+def test_wait_until_ci_completes(monkeypatch):
+    data = replies()
+    run = data[RUNS]["workflow_runs"][0]
+    run["status"] = "in_progress"
+    monkeypatch.setattr("time.sleep", lambda seconds: run.update(status="completed"))
+    assert check(SHA, TAG, data.__getitem__, wait=True) == SHA
