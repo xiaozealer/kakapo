@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { bundledLaunch, endpoint, localLaunch, wslLaunch } from '../src/main/backend.ts'
+import { bundledLaunch, endpoint, localLaunch } from '../src/main/backend.ts'
 import { allowedResource, approvedLink, owned } from '../src/main/policy.ts'
 
 const origin = 'https://127.0.0.1:53771'
@@ -51,17 +51,17 @@ test('external links only allow the project and model host over HTTPS', () => {
   }
 })
 
-test('WSL paths are literal arguments with pinned distribution, user, guest Python and workspace', () => {
-  const path = '/home/me/音频 $(echo hello)'
-  const plan = wslLaunch('Ubuntu-24.04', 'me', '/home/me/Kakapo v2', path, 'C:\\Windows')
-  assert.equal(plan.program, 'C:\\Windows\\System32\\wsl.exe')
-  assert.deepEqual(plan.args, ['--distribution', 'Ubuntu-24.04', '--user', 'me', '--cd', path, '--exec',
-    '/usr/bin/env', 'KAKAPO_WORKSPACE=' + path, '/home/me/Kakapo v2/.venv/bin/python',
-    '-I', '-B', '-m', 'kakapo.studio.desktop_host', '--require-wsl2'])
-  for (const override of [{ distro: '-d' }, { user: 'root' }, { user: '--exec' }, { path: '/mnt/c/test' },
-    { path: '~/Kakapo' }, { path: '/home/alice/../bob' }, { path: '/home/me\n' }]) {
-    assert.throws(() => wslLaunch(override.distro ?? 'Ubuntu', override.user ?? 'me', '/opt/app', override.path ?? path, 'C:\\Windows'))
-  }
+test('custom installations launch the selected local Python, never one from the workspace', t => {
+  const tmp = mkdtempSync(join(tmpdir(), 'Kakapo studio '))
+  t.after(() => rmSync(tmp, { recursive: true, force: true }))
+  const root = realpathSync.native(tmp)
+  const workspace = join(root, '音频 project')
+  mkdirSync(workspace)
+  const plan = localLaunch(root, workspace)
+  const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
+  assert.equal(plan.program, join(root, '.venv', python))
+  assert.equal(plan.cwd, realpathSync.native(workspace))
+  assert.deepEqual(plan.args.slice(-4), ['-I', '-B', '-m', 'kakapo.studio.desktop_host'])
   assert.throws(() => localLaunch('.', '.'))
 })
 

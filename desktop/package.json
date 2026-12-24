@@ -4,6 +4,7 @@
   "description": "Kakapo Studio desktop preview",
   "private": true,
   "license": "AGPL-3.0-only",
+  "homepage": "https://github.com/xiaozealer/kakapo",
   "main": "out/main/index.js",
   "scripts": {
     "build": "tsc --noEmit && electron-vite build",
@@ -27,7 +28,11 @@
       "runAfterFinish": false
     },
     "linux": {
-      "target": "AppImage",
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "maintainer": "Kakapo contributors <7194066+xiaozealer@users.noreply.github.com>",
       "category": "AudioVideo",
       "icon": "../docs/media/icon.png",
       "syncDesktopName": true

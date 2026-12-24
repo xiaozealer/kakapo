@@ -7,7 +7,6 @@ import datetime as dt
 import ipaddress
 import json
 import os
-import platform
 import re
 import secrets
 import socket
@@ -59,7 +58,7 @@ class Owner:
                         return
                     self.last_ping = time.monotonic()
                 # A stop command or any unexpected message ends this launch.
-        except (OSError, ValueError, RecursionError):  # EOF, lost WSL pipe or malformed input
+        except (OSError, ValueError, RecursionError):  # EOF or malformed input
             pass
         finally:
             self.stopped.set()
@@ -163,12 +162,6 @@ def _serve(owner, send):
             raise RuntimeError("Studio did not start")
 
 
-def _supported_guest():
-    # WSL 1 uses the Windows kernel and cannot be treated as the Linux runtime.
-    return (sys.platform == "linux" and os.geteuid() != 0
-            and bool(re.search("microsoft-standard|wsl2", platform.release(), re.I)))
-
-
 def main():
     # Reserve private, non-inheritable copies. Ordinary prints, native libraries and workers cannot
     # corrupt the JSON stream or consume the owner's commands.
@@ -192,9 +185,6 @@ def main():
             return 1
         if owner.expired():
             return 0
-        if "--require-wsl2" in sys.argv and not _supported_guest():
-            send(type="error", message="Select a WSL2 distribution and a non-root user.")
-            return 1
         # The Swift file bridge is a different mode. Never enable it for a desktop page.
         os.environ.pop("KAKAPO_FILES_TOKEN", None)
         # This entry point bypasses cli.main. Keep native workers on UTF-8 and

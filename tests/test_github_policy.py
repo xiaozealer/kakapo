@@ -77,7 +77,7 @@ def test_workflow_permissions_runners_and_pins():
             assert job.get("name", key) != "kakapo/cla"
             if file.stem == "desktop-preview":
                 assert job["runs-on"] == "${{ matrix.os }}"
-                assert job["strategy"]["matrix"] == {"os": ["windows-2025", "ubuntu-22.04"]}
+                assert job["strategy"]["matrix"] == {"os": ["windows-2025", "ubuntu-22.04", "ubuntu-24.04"]}
                 assert doc["permissions"] == {"contents": "read"}
                 assert doc["on"]["push"]["branches"] == ["feature/desktop-preview"]
                 assert set(doc["on"]) == {"workflow_dispatch", "push"}

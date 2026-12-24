@@ -32,15 +32,6 @@ async function capture(win: BrowserWindow, name: string) {
 export async function captureSetup(win: BrowserWindow) {
   if (!screenshots) return
   await capture(win, 'setup')
-  if (process.platform === 'win32') {
-    const selectMode = (mode: 'wsl' | 'bundled') => win.webContents.executeJavaScript(`
-      document.querySelector('#mode').value = '${mode}'
-      document.querySelector('#mode').dispatchEvent(new Event('change'))
-    `)
-    await selectMode('wsl')
-    await capture(win, 'wsl')
-    await selectMode('bundled')
-  }
 }
 
 async function captureSample(win: BrowserWindow) {

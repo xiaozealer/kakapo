@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-22.04]
+        os: [windows-2025, ubuntu-22.04, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     env:
@@ -56,6 +56,18 @@ jobs:
           test -x squashfs-root/resources/runtime/bin/python3.13
           echo "KAKAPO_TEST_RESOURCES=$PWD/squashfs-root/resources" >> "$GITHUB_ENV"
           python scripts/windows/native_editor.py smoke --python squashfs-root/resources/runtime/bin/python3.13
+      - name: Exercise worker cancellation, recovery and loopback speech without model downloads
+        shell: python {0}
+        run: |
+          import os
+          import subprocess
+          from pathlib import Path
+
+          runtime = Path(os.environ["KAKAPO_TEST_RESOURCES"]) / "runtime"
+          python = runtime / ("python.exe" if os.name == "nt" else "bin/python3.13")
+          subprocess.run([str(python), "-B", "-X", "utf8", "-m", "unittest", "-v",
+                          "tests.test_worker_client.V1Test", "tests.test_worker_client.ProtocolTest",
+                          "tests.test_http_speech_plugin.WorkerTest"], check=True)
       - name: Check the installed backend, workspace ownership and restart
         working-directory: desktop
         run: npm test
@@ -79,7 +91,17 @@ jobs:
             throw 'The installed editor did not confirm a save'
           }
           exit $app.ExitCode
-      - name: Open the Linux AppImage editor and verify a save
+      - name: Install the Linux .deb, open its editor in the sandbox and verify a save
         if: runner.os == 'Linux'
+        timeout-minutes: 6
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./desktop/dist/*.deb
+          # As on a new Ubuntu 24.04 desktop. The package has to bring its own permission for the sandbox.
+          if [ "${{ matrix.os }}" = ubuntu-24.04 ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1; fi
+          xvfb-run -a '/opt/Kakapo Preview/kakapo-desktop' --smoke-test
+      # Ubuntu 24.04 does not let an AppImage use the sandbox, and the smoke test rightly fails without it.
+      - name: Open the Linux AppImage editor and verify a save
+        if: matrix.os == 'ubuntu-22.04'
         timeout-minutes: 4
         run: xvfb-run -a squashfs-root/AppRun --smoke-test

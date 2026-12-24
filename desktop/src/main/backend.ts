@@ -1,9 +1,9 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { realpathSync, statSync } from 'node:fs'
-import { join, posix, win32, isAbsolute, relative, sep } from 'node:path'
+import { join, isAbsolute, relative, sep } from 'node:path'
 
-export type Launch = { program: string; args: string[]; workspace: string; cwd?: string }
+export type Launch = { program: string; args: string[]; workspace: string; cwd: string }
 const moduleArgs = ['-I', '-B', '-m', 'kakapo.studio.desktop_host']
 
 // Installations are trusted executable code. Never infer a Python executable from a project.
@@ -35,22 +35,6 @@ export function bundledLaunch(resources: string, workspace: string): Launch {
       return { program, args, cwd, workspace: cwd }
   } catch { /* Missing or unreadable runtime. Never fall back to a system Python. */ }
   throw Error('The bundled editor is missing or damaged. Reinstall Kakapo Preview.')
-}
-
-export function wslLaunch(distro: string, user: string, installation: string, workspace: string, windows: string): Launch {
-  if (!/^[\w][\w.-]*$/.test(distro) || !/^[a-z_][a-z0-9_-]*$/i.test(user) || user === 'root')
-    throw Error('Select a WSL2 distribution and a regular Linux user.')
-  for (const path of [installation, workspace]) {
-    if (!posix.isAbsolute(path) || posix.normalize(path) !== path || /[\x00-\x1f\\]/.test(path)
-        || path.endsWith('/') || path.startsWith('/mnt/'))
-      throw Error('Use canonical absolute paths on the Linux filesystem.')
-  }
-  return {
-    program: win32.join(windows, 'System32', 'wsl.exe'),
-    args: ['--distribution', distro, '--user', user, '--cd', workspace, '--exec',
-      '/usr/bin/env', 'KAKAPO_WORKSPACE=' + workspace, installation + '/.venv/bin/python', ...moduleArgs, '--require-wsl2'],
-    workspace
-  }
 }
 
 export type Endpoint = { origin: string; fingerprint: string }
@@ -89,7 +73,7 @@ export function startBackend(plan: Launch, version: string) {
     const timer = setTimeout(() => reject(Error('Studio startup timed out.')), 90000)
     const failed = () => {
       clearTimeout(timer)
-      reject(Error('Studio stopped before startup. Check the installation, Python environment and WSL2 settings.'))
+      reject(Error('Studio stopped before startup. Check the selected installation or reinstall Kakapo Preview.'))
     }
     child.on('error', failed)
     child.stdin.on('error', failed)
@@ -114,7 +98,6 @@ export function startBackend(plan: Launch, version: string) {
       stopped = true
       clearInterval(heartbeat)
       if (child.stdin.writable) child.stdin.end('{"type":"stop"}\n')
-      // The guest watchdog owns cleanup if wsl.exe loses the control pipe.
       const kill = setTimeout(() => child.kill('SIGKILL'), 25000)
       await exited
       clearTimeout(kill)

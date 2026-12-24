@@ -152,17 +152,5 @@ def test_private_studio_start_conflict_stop_and_restart(tmp_path):
         assert request(fresh, "/", auth)[0] == 401
         _, contents = request(fresh, "/api/desktop/state", {"X-Kakapo-Desktop": new_token})
         assert json.loads(contents)["preferences"] == {"lang": "en"}
-        restarted.stdin.close()  # lost Electron or WSL pipe
+        restarted.stdin.close()  # lost Electron control pipe
         assert restarted.wait(timeout=15) == 0
-
-
-def test_guest_requires_wsl2_and_regular_user(monkeypatch):
-    monkeypatch.setattr(host.sys, "platform", "linux")
-    monkeypatch.setattr(host.os, "geteuid", lambda: 1000, raising=False)
-    monkeypatch.setattr(host.platform, "release", lambda: "6.6.87.2-microsoft-standard-WSL2")
-    assert host._supported_guest()
-    monkeypatch.setattr(host.os, "geteuid", lambda: 0)
-    assert not host._supported_guest()
-    monkeypatch.setattr(host.os, "geteuid", lambda: 1000)
-    monkeypatch.setattr(host.platform, "release", lambda: "4.4.0-19041-Microsoft")
-    assert not host._supported_guest()

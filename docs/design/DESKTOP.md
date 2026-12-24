@@ -1,6 +1,6 @@
 # Kakapo desktop architecture
 
-**Decision** — Adopt Electron for Windows and Linux. Keep the Swift app on macOS and the existing browser and headless entry points. Bundle a native editor on both platforms. Keep WSL2 available for existing Windows installations and qualify GPU workers separately.
+**Decision** — Adopt Electron for Windows and Linux. Keep the Swift app on macOS and the existing browser and headless entry points. Bundle a native editor on both platforms. Run the editor directly on each host and qualify GPU workers separately.
 
 **Status** — A [development preview](../../desktop/README.md) implements the private backend, workspace ownership, save-on-close, recovery and Electron host. The release still uses its existing launchers. Target-OS qualification is pending.
 
@@ -8,7 +8,7 @@
 
 Open Kakapo from the app menu, see setup progress, then land in the same Studio used on the web. No terminal, browser tab or port to manage. Open an existing project or try the sample before choosing any model. A model that fails to load should leave editing, playback and export available.
 
-The preview includes its own Python runtime. Selecting WSL2 requires an existing Linux installation and a named distribution. Detect missing prerequisites before downloading model packages. Offer instructions and a retry. Never enable Windows features, change the default distribution or move a workspace silently.
+The preview defaults to **Built-in editor**, which includes its own Python runtime. **Custom installation** lets developers select a trusted local installation. Detect missing prerequisites before downloading model packages. Offer instructions and a retry. Never move a workspace silently.
 
 ## Why this split
 
@@ -26,8 +26,8 @@ Windows or Linux desktop
     └─ supervised Python process    FastAPI, projects, jobs, model discovery
           └─ isolated workers       selected by capability and verified runtime
 
-Both desktop packages launch Python from the application resources.
-An explicit WSL2 selection launches the Python installation inside that distribution.
+Built-in editor       Python from application resources
+Custom installation   Python from the selected native .venv
 ```
 
 Use TypeScript for the host and preload, electron-vite for those entry points and electron-builder for packaging. Keep Electron dependencies outside the existing web build. The Python package supplies the versioned Studio assets. Do not bundle a second copy of the editor in the shell. A small local startup and repair screen must work even when Python cannot start.
@@ -39,40 +39,40 @@ The host owns the window. It may choose an installation, select files, show a sa
 | Stage | Scope | Exit condition |
 | --- | --- | --- |
 | 1. Backend contract | Separate desktop startup from [the current launcher](../../scripts/launch.sh). Add ownership, readiness, shutdown and recovery tests. Start the native Windows experiment at the same time. | A real backend can be started, verified, stopped and restarted with the correct workspace. A second launch cannot take over an existing server. |
-| 2. Desktop preview | One Electron host, Linux and WSL2 launch adapters, setup and recovery. Keep the old paths until packaged tests pass. | The packaged build passes the desktop checks below on Windows 11 and Linux. |
-| 3. Native Windows editor | Replace only the launch adapter and runtime packages for opted-in users. | Install, edit, record, export and reopen on a clean Windows machine without WSL, Python, Git, CUDA or developer tools. |
+| 2. Desktop preview | One Electron host with native launch, setup and recovery on both platforms. | The packaged build passes the desktop checks below on Windows 11 and Linux. |
+| 3. Native Windows editor | Verify the bundled editor and local Windows workspace on a clean system. | Install, edit, record, export and reopen on a clean Windows machine without WSL, Python, Git, CUDA or developer tools. |
 | 4. Native Windows AI | Enable each worker only after its own Windows validation. | A supported local model generates real output on the advertised hardware and survives cancellation and restart. |
 
-The native experiment is deliberately small. Test server startup, one project round trip and one candidate speech worker before building extensive WSL-specific setup UI. If it meets the same release checks early, promote it without changing the frontend. Keep the WSL2 option for users whose models need Linux.
+Test native editor startup and a project round trip independently of model support. Start native AI validation with a single speech worker. Keep the existing public Windows launcher available to users whose models still require Linux.
 
 ## 1. A single writer per workspace
 
 Implement this before introducing dynamic ports. Today the [shell launcher](../../scripts/launch.sh) checks a port and writes `work/studio.pid`. A second launcher can mistake a free port for an unused workspace.
 
 - Acquire an OS-backed exclusive lock in the actual shared `work/` directory in the **backend**, before any mutable workspace initialization. Resolve the workspace and symlinks first. Two installed release folders can link to the same data. Keep the lock handle open for the server lifetime and out of worker processes. Use a stable lock file, separate from transient PID metadata.
-- Apply this to CLI, browser, Swift, Linux, WSL2 and future Windows server entry points. Retain existing per-document locking. Any independent CLI writer must coordinate with the owner or refuse conflicting writes. A PID, an HTTP response or a stale status file alone grants no authority.
+- Apply this to CLI, browser, Swift, Linux and native Windows server entry points. Retain existing per-document locking. Any independent CLI writer must coordinate with the owner or refuse conflicting writes. A PID, an HTTP response or a stale status file alone grants no authority.
 - A second desktop launch focuses the existing owned window. An independent owner gets a clear conflict message and options to select another workspace or return to the running Studio. Never adopt or stop a server discovered by probing a port. CLI start, stop, status and restart must respect the same ownership records.
 - Older versions ignore the new lock. Before upgrading, require old Studio instances to close and check existing launcher records. Preserve the old profile for draft recovery. Do not start both versions on the same data.
 
 ## 2. Supervision and private transport
 
-**Startup.** Spawn a real supervisor module with argument arrays and private stdin/stdout control pipes. Reserve stderr for redacted logs. On Windows, use `wsl.exe` with the chosen distribution, Linux user and verified installation directory. A Windows PID cannot monitor a Linux child. On Linux, launch the same module directly. Use a separate Windows process adapter for native Python later.
+**Startup.** Spawn a real supervisor module with argument arrays and private stdin/stdout control pipes. Reserve stderr for redacted logs. Launch the selected local Python interpreter directly on Windows and Linux. Resolve the executable from the application resources or the trusted custom installation. Never infer the interpreter from the workspace.
 
 1. Establish a per-launch identity via the inherited pipe. The backend takes the workspace lock, binds its own loopback socket on port zero and holds it through startup. Never probe and release a port before binding.
-2. Send a versioned ready record over the pipe with the actual endpoint, workspace identity, protocol version, build revision and fresh server certificate fingerprint. Check compatibility and pin that identity before sending a desktop credential. A stale listener, a mismatched revision or failed WSL forwarding must produce a repair screen, never a network-wide bind.
+2. Send a versioned ready record over the pipe with the actual endpoint, workspace identity, protocol version, build revision and fresh server certificate fingerprint. Check compatibility and pin that identity before sending a desktop credential. A stale listener, mismatched revision or failed connection must show a repair screen. Keep the service bound to loopback.
 3. Use a fresh isolated [Electron session](https://www.electronjs.org/docs/latest/api/session) per backend lifetime. Serve the existing page and API together over private loopback HTTPS. Trust only the pinned endpoint in that session. Keep ordinary certificate verification everywhere else. No system certificate changes. Have the host [attach a per-launch header](https://www.electronjs.org/docs/latest/api/web-request) only to the exact owned origin, including HTML, assets, API requests, events and audio byte ranges. Recheck redirects and block foreign navigation. Test this transport early in a packaged build.
 4. Require the credential on every desktop route and retain [Host and Origin checks](../../src/kakapo/studio/server.py). Keep secrets out of URLs, command lines, page JavaScript, logs and persistent storage. The existing native file proof is separate. Disable Node integration, enable renderer sandboxing and context isolation, validate every IPC sender and allow microphone requests only for the trusted page after user action. Follow the [Electron security checklist](https://www.electronjs.org/docs/latest/tutorial/security).
 5. Desktop mode always binds loopback, even if an existing workspace has a phone key. Browser, CLI, MCP and phone clients retain the existing explicit server mode and authentication rules. Explain the mode switch and stop the owner cleanly before switching. Never expose the privileged desktop session to another client.
 
-**Shutdown.** Ask the renderer to flush edits and await backend acknowledgement before closing. Confirm ongoing job cancellation. The supervisor drains writes, stops its owned workers and exits. Pipe closure or a missed heartbeat beyond a grace period triggers cleanup in the guest itself. Recheck ownership after suspend and resume. Never terminate a whole WSL distribution. Native Windows should use [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) for owned descendants. A user-managed model server must survive Studio exit.
+**Shutdown.** Ask the renderer to flush edits and await backend acknowledgement before closing. Confirm ongoing job cancellation. The supervisor drains writes, stops its owned workers and exits. Pipe closure or a missed heartbeat beyond a grace period triggers cleanup in the backend. Recheck ownership after suspend and resume. Native Windows should use [Job Objects](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) for owned descendants. A user-managed model server must survive Studio exit.
 
 ## 3. Files, drafts and upgrades
 
-- Reuse the existing workspace in place. Inspect the old [Windows shortcut](../../scripts/windows/Install-Shortcut.ps1) as data, verify its target and display the distribution, user, folder and project count. Resolve the shared `work` and `studio` links created by [setup](../../scripts/setup/setup.sh). If discovery is ambiguous, let the user locate their previous library before creating an empty one.
-- Keep WSL data on its Linux filesystem. Import user-selected files as streams and export via a save dialog with a temporary file and atomic replacement. Do not forward raw host paths as shell commands. For model folders, use an explicitly selected backend-accessible directory or offer a verified copy with a space estimate. Never silently duplicate multi-gigabyte weights.
+- Only prefill a saved selection for a supported native mode. A previous WSL2 selection must default to the packaged editor and its separate local workspace. Leave the old [Windows shortcut](../../scripts/windows/Install-Shortcut.ps1), distribution and library untouched.
+- Import user-selected files as streams and export via a save dialog with a temporary file and atomic replacement. Do not forward raw host paths as shell commands. For model folders, use an explicitly selected backend-accessible directory or offer a verified copy with a space estimate. Never silently duplicate multi-gigabyte weights.
 - [Own chapters](../../src/kakapo/studio/editor/chapters.js) normally live in the workspace. The older `studio.own` fallback and [preferences](../../src/kakapo/studio/editor/state.js) are tied to browser origin. A new port or profile cannot recover them automatically. Provide an export or migration action in the original window, import into a new chapter with confirmation, and retain the original until verified. Never scrape a browser profile.
 - Move durable preferences and recovery drafts into per-user workspace storage before changing ports. Flush the 300 ms pending chapter save on close. On failure, keep the window open with retry and export options. Restore the last acknowledged edit after a crash and flag any newer recovery copy.
-- Keep native Windows experiments in a separate workspace using exported `.vsproj` copies. Never mount the live WSL workspace as a second writable library. Back up before schema changes and verify restore before offering migration.
+- To [bring a project over from WSL2](../../desktop/README.md#bring-a-project-over-from-wsl2), export a `.vsproj` in the previous Studio and import it into a separate native workspace. Never mount the live WSL workspace as a second writable library. Back up before schema changes and verify restore before offering migration.
 
 ## 4. Runtime and release policy
 
@@ -89,18 +89,18 @@ Before replacing shortcuts, start the candidate against a temporary workspace an
 | Files and execution | Replace Unix-only file operations with equivalent Windows protections or disable the affected capability. Keep [model-written code](../../src/kakapo/runtime/sandbox.py) unavailable until supported isolation exists. No unsafe fallback. |
 | AI | The Linux lock includes Triton 3.9.0 without a matching Windows x64 wheel in the dependency probe. Resolve each worker separately. Test actual model loading and inference. Report unavailable capabilities with a specific reason. |
 
-**Distribution** — Keep three user-facing installers. Preserve the Mac DMG. Package Windows with NSIS and Linux as an AppImage, validating the installer and first-run experience on the target OS. Build from one verified tag using per-platform runners. Check signatures and digests before replacing any public downloads. Update [asset handling](../../.github/scripts/release_assets.py), the [release workflow](../../.github/workflows/release.yml), tests, download names and installation guides together. Retain the current release until all replacements pass. Use manual application upgrades initially. Defer automatic installation until signed update metadata, compatibility checks and rollback are tested. GitHub rebuilding installers does not update installed apps.
+**Distribution** — Keep one recommended installer per system. Preserve the Mac DMG. Package Windows with NSIS and Linux as a `.deb`, whose AppArmor profile keeps Chromium's sandbox on under Ubuntu 24.04, with an AppImage for other distributions, validating the installer and first-run experience on the target OS. Build from one verified tag using per-platform runners. Check signatures and digests before replacing any public downloads. Update [asset handling](../../.github/scripts/release_assets.py), the [release workflow](../../.github/workflows/release.yml), tests, download names and installation guides together. Retain the current release until all replacements pass. Use manual application upgrades initially. Defer automatic installation until signed update metadata, compatibility checks and rollback are tested. GitHub rebuilding installers does not update installed apps.
 
 ## Release checks
 
 | Test | Pass condition |
 | --- | --- |
-| Clean install and repair | Windows 11 and Ubuntu x86-64 launch without preinstalled Python or WSL2. Missing WSL2, no GPU, unavailable network, low disk and interrupted setup give actionable recovery. Installed editor opens offline. |
+| Clean install and repair | Windows 11 and Ubuntu x86-64 launch without preinstalled Python or WSL2. A missing GPU, unavailable network, low disk space and interrupted setup give actionable recovery. Installed editor opens offline. |
 | Audio | Open Last Train Home, record with permission, seek, mix, edit, save, reopen and export. Check denied microphone access, long playback, range requests and agent event reconnects in the packaged app. Compare dropouts and drift against the existing Chrome path. |
 | Data | Upgrade an existing library, recover a legacy draft, close within 300 ms of typing, and test Unicode, spaces, locked output files and a cancelled export. Simulate a failed upgrade, restore a backup and compare project IDs and media checksums. Reinstall without losing projects or weights. |
 | Isolation | Race two launches through different aliases, including CLI versus desktop. Only one writer wins. Reject missing credentials, wrong endpoint identity, foreign origins and redirects. A saved phone key cannot expose desktop mode. |
-| Lifecycle | Crash the renderer, backend, worker and host separately. Test sleep, resume and a lost WSL control pipe. No orphaned owned workers, duplicated jobs, lost acknowledged edits or shutdown of independent servers. |
-| Hardware | For each advertised GPU path, generate one real line, cancel another, restart and reuse the selected model on the target OS. An Ubuntu GPU test alone cannot qualify WSL2 or native Windows. |
+| Lifecycle | Crash the renderer, backend, worker and host separately. Test sleep, resume and a lost control pipe. No orphaned owned workers, duplicated jobs, lost acknowledged edits or shutdown of independent servers. |
+| Hardware | For each advertised GPU path, generate one real line, cancel another, restart and reuse the selected model on the target OS. An Ubuntu GPU test alone cannot qualify native Windows. |
 | Cost | Compare cold and warm time to editable UI, idle memory across the process tree, installer size, first inference and audio stability against the existing launcher on the same hardware. Investigate regressions before promotion. |
 
-**Remaining work** — Qualify both packaged targets, verify WSL2 forwarding and audio hardware, and add installation discovery, optional worker provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Keep preview packaging separate from published releases until the checks pass.
+**Remaining work** — Qualify both packaged targets, verify audio hardware, and add installation discovery, optional worker provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Keep preview packaging separate from published releases until the checks pass.

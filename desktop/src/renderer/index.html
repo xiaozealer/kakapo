@@ -18,7 +18,6 @@
   button:hover { border-color:#b8e78a }
   button[type=submit] { background:#b8e78a; color:#101a10; font-weight:600; width:100%; margin-top:10px }
   .row { display:flex; gap:8px }
-  .row label { flex:1; min-width:0; margin-bottom:0 }
   #error { color:#ffbaa2; overflow-wrap:anywhere; margin:12px 0 }
   progress { width:100%; accent-color:#b8e78a }
   [hidden] { display:none }
@@ -29,7 +28,6 @@
 <progress hidden></progress>
 <form hidden>
   <select id="mode" hidden></select>
-  <div id="guest" class="row"><label><span id="dist"></span><input name="distro" placeholder="Ubuntu"></label><label><span id="login"></span><input name="user" placeholder="alex"></label></div>
   <label id="custom"><span id="install"></span><div class="row"><input required name="installation"><button type="button">…</button></div></label>
   <label><span id="folder"></span><div class="row"><input required name="workspace"><button type="button">…</button></div></label>
   <div id="error" role="alert"></div>

@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { bundledLaunch, localLaunch, startBackend, wslLaunch } from './backend.ts'
+import { bundledLaunch, localLaunch, startBackend } from './backend.ts'
 import { captureSetup, smokeTest } from './smoke.ts'
 import { createStudio, flush } from './studio.ts'
 
-type Selection = { mode: 'wsl' | 'native'; installation: string; workspace: string; distro: string; user: string }
+type Selection = { mode: 'native'; installation: string; workspace: string }
   | { mode: 'bundled'; workspace: string }
 const smoke = process.argv.includes('--smoke-test')
 const scratch = smoke ? mkdtempSync(join(tmpdir(), 'Kakapo preview 音频 ')) : ''
@@ -86,11 +86,7 @@ function launchPlan(selection: Selection) {
     if (workspace === defaultWorkspace) mkdirSync(workspace, { recursive: true, mode: 0o700 })
     return bundledLaunch(process.resourcesPath, workspace)
   }
-  const { installation, distro, user } = selection
-  if (mode === 'wsl') {
-    if (process.platform !== 'win32') throw Error('WSL2 requires Windows.')
-    return wslLaunch(distro, user, installation, workspace, process.env.SystemRoot || 'C:\\Windows')
-  }
+  const { installation } = selection
   if (mode !== 'native') throw Error('Unknown editor mode.')
   const plan = localLaunch(installation, workspace)
   if (!smoke && process.platform === 'win32' &&
@@ -161,6 +157,17 @@ async function open(selection: Selection) {
 async function start() {
   zh = app.getLocale().startsWith('zh')
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'editMenu' }, { role: 'windowMenu' }]))
+  // The AppImage launcher adds this switch where Linux blocks the sandbox, as Ubuntu 24.04 does. The .deb has permission.
+  if (app.commandLine.hasSwitch('no-sandbox')) {
+    if (smoke) throw Error('Chromium started without its sandbox.')
+    const { response } = await dialog.showMessageBox({
+      type: 'warning', message: zh ? 'Kakapo 的安全沙盒未启用' : "Kakapo's security sandbox is off",
+      detail: zh ? '此系统不允许 AppImage 使用沙盒。请改用 .deb 安装包以启用沙盒。您也可以继续，但编辑器窗口的保护会减少。' :
+        'This system does not let the AppImage use the sandbox. Install the .deb package to turn it on. You can continue without it, but the editor window will have less protection.',
+      buttons: zh ? ['退出', '不使用沙盒继续'] : ['Quit', 'Continue without sandbox'], defaultId: 0, cancelId: 0
+    })
+    if (response !== 1) return exit()
+  }
   setup = new BrowserWindow({
     width: 570, height: 640, minWidth: 480, minHeight: 570, autoHideMenuBar: true, show: false,
     backgroundColor: '#121917', webPreferences: {
@@ -201,6 +208,8 @@ async function start() {
       const valid = await page.executeJavaScript(`(async () => {
         const form = document.forms[0]
         for (let i = 0; i < 50 && form.hidden; i++) await new Promise(resolve => setTimeout(resolve, 50))
+        const modes = Array.from(form.querySelectorAll('option'), option => option.value)
+        if (modes.join(',') !== 'bundled,native') return false
         if (form.hidden || !form.checkValidity() || new FormData(form).has('installation')) return false
         return true
       })()`)
@@ -210,7 +219,7 @@ async function start() {
       return
     }
     const installation = process.env.KAKAPO_TEST_INSTALLATION || join(app.getAppPath(), '..')
-    return open({ mode: 'native', installation, workspace: scratch, user: '', distro: '' })
+    return open({ mode: 'native', installation, workspace: scratch })
   }
 }
 
