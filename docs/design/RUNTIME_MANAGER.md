@@ -31,7 +31,7 @@ flowchart LR
 
 | File | Role |
 |---|---|
-| [`runtime/locks/runtimes.toml`](../../src/kakapo/runtime/locks/runtimes.toml) | The allowlist: package, module, GitHub repository, platforms, what uses it, stable locks, whether Studio may manage it here |
+| [`runtime/locks/runtimes.toml`](../../src/kakapo/runtime/locks/runtimes.toml) | The allowlist: package, module, GitHub repository, platforms (chat runtimes; a plugin runtime is managed where its provider has a tested build), what uses it, stable locks, whether Studio may manage it here |
 | [`runtime/runtime_sources.py`](../../src/kakapo/runtime/runtime_sources.py) | Reads PyPI release JSON and GitHub commits and tree listings. HTTPS to two hosts, redirects checked, size capped, nothing run |
 | [`runtime/runtime_manager.py`](../../src/kakapo/runtime/runtime_manager.py) | Lock policy, install, verify, check models, activate with validation, pin, roll back, remove, offers, fallback, the view |
 | [`runtime/runtime_probe.py`](../../src/kakapo/runtime/runtime_probe.py) | Runs inside an environment with `-I`: version, commit, imports, packages, and for each model config whether the library can build the architecture and the quantization |

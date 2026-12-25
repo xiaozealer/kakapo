@@ -78,12 +78,13 @@ def runtime_spec(runtime):
 
 
 def available(runtime):
-    """Whether the runtime runs here: this platform, and for a plugin runtime a build of its provider for this computer."""
+    """Whether the runtime's versions are managed here: a plugin runtime's where its provider has a tested build for this
+    computer, a chat runtime's on the platforms it names."""
     from kakapo.runtime.manifest_rules import current_platform
 
-    if current_platform() not in runtime_spec(runtime).get("platforms", ()):
-        return False
-    return not is_plugin_runtime(runtime) or bool(tested_builds(runtime))
+    if is_plugin_runtime(runtime):
+        return bool(tested_builds(runtime))
+    return current_platform() in runtime_spec(runtime).get("platforms", ())
 
 
 def tested_builds(runtime):
@@ -95,7 +96,7 @@ def tested_builds(runtime):
 
 
 def set_up_with_models(runtime):
-    """Whether a plugin runtime runs here though its versions are not managed here (its platforms): each model that uses
+    """Whether a plugin runtime runs here though its versions are not managed here (a build still being tested): each model that uses
     it is set up with the provider's own build for this computer."""
     if not is_plugin_runtime(runtime) or available(runtime):
         return False
@@ -229,6 +230,7 @@ def plugin_env(runtime, item):
 
 _REQ = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[A-Za-z0-9._, -]*\])?\s*"
                   r"(?:==\s*(?P<version>[A-Za-z0-9][A-Za-z0-9.+!_-]*)"
+                  r"|@\s*https://download\.pytorch\.org/whl/[a-z0-9]+/(?P<wheel>torch|torchvision|torchaudio)-(?P<built>[0-9][0-9a-z.]*)(?:%2B[a-z0-9]+)?-[a-z0-9_.-]+\.whl"
                   r"|@\s*git\+https://github\.com/(?P<repo>[A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(?:\.git)?@(?P<commit>[0-9a-f]{40}))"
                   r"\s*(?:;[^\\#]*)?\\?\s*$")
 _HASH = re.compile(r"^--hash=sha256:(?P<digest>[0-9a-f]{64})\s*\\?\s*$")
@@ -242,9 +244,10 @@ def lock_here(path):
 
 def parse_lock(text):
     """{normalized name: {"version" | "repo" and "commit", "hashes"}} for a lock that names only exact PyPI releases and
-    full commits of a catalogued runtime's own repository; LockRejected for anything else (other URLs, paths, indexes,
-    editable or nested requirements, options)."""
-    out, last = {}, None
+    full commits of a catalogued runtime's own repository, and PyTorch's own wheels by their address and hash (PyPI has no
+    CUDA build for Windows); LockRejected for anything else (other URLs, paths, indexes, editable or nested requirements,
+    options)."""
+    out, last, wheels = {}, None, []
     for raw in text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -262,11 +265,18 @@ def parse_lock(text):
             if _REPOS.get(name) != m["repo"].lower():
                 raise LockRejected(f"{m['name']} may come only from its own allowlisted repository.")
             entry = {"repo": m["repo"], "commit": m["commit"], "hashes": []}
+        elif m["wheel"]:
+            if m["wheel"] != name:
+                raise LockRejected(f"{m['name']} is not what its address names.")
+            entry = {"version": m["built"], "hashes": []}
+            wheels.append(name)
         else:
             entry = {"version": m["version"], "hashes": []}
         if name in out:
             raise LockRejected(f"{m['name']} is named twice in the lock.")
         out[name], last = entry, name
+    if bare := next((x for x in wheels if not out[x]["hashes"]), None):
+        raise LockRejected(f"{bare} is named by its address without a hash.")
     return out
 
 

@@ -26,7 +26,7 @@ def runtime_id(plugin):
     if not provider or Path(plugin.code_folder) != registry.BUNDLED / provider:
         return None
     for runtime, spec in manager.CATALOG.items():
-        if spec.get("plugin") != provider or not spec.get("manage") or manifest_rules.current_platform() not in spec["platforms"]:
+        if spec.get("plugin") != provider or not spec.get("manage"):
             continue
         builds = manager.tested_builds(runtime)  # one still being tested here comes with the model instead
         if not builds:
