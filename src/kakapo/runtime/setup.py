@@ -225,7 +225,7 @@ def _env_ready(plugin, workspace, py):
         return False
     if v.backend == "remote" and not v.env:
         return True
-    if py is None or not os.path.exists(py):
+    if py is None or not models.env_complete(v.env, py):
         return False
     d = env_dir(plugin, workspace)
     # Manager bindings already require a verified installation. Only the old

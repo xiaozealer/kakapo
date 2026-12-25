@@ -38,11 +38,11 @@ def test_only_workers_of_the_matching_build_use_the_selection(ws, monkeypatch):
     assert cpu.variant.lock == "locks/cpu.txt"
     assert runtime_plugins.runtime_id(cpu) == "transformers"
     assert {m["folder"] for m in runtime_plugins.models("transformers")} == {cpu.folder}
+    monkeypatch.setenv("KAKAPO_BACKEND", "cuda")
     cuda = registry.load(backend="cuda", platform="linux-x86_64").get(listen)
     assert cuda.variant.lock == "locks/cuda.txt"
     assert runtime_plugins.runtime_id(cuda) is None
     monkeypatch.setattr(manifest_rules, "current_platform", lambda: "linux-x86_64")
-    monkeypatch.setenv("KAKAPO_BACKEND", "cuda")
     assert runtime_plugins.runtime_id(cpu) is None
     assert runtime_plugins.runtime_id(mac.get(speech)) is None
     assert runtime_plugins.runtime_id(cuda) == "transformers"

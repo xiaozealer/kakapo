@@ -1,5 +1,5 @@
 """Trusted local language worker. The model supplies weights and a template only. It runs in the environment of one
-runtime version (KAKAPO_CHAT_RUNTIME names the runtime: mlx-vlm, or mlx-lm at a managed version) and judges the
+runtime version (KAKAPO_CHAT_RUNTIME names the runtime: mlx-vlm, mlx-lm at a managed version, or torch) and judges the
 checkpoint with that environment's own library. listen/1 lets the audio Reviewer listen there (chat_listen): through
 Studio's verified adapter or the environment's own audio support, else it answers "unsupported"."""
 import os
@@ -52,6 +52,11 @@ class ChatWorker(Worker):
 
     def load(self, weights, cache, tmp, options, progress):
         root = Path(weights["main"])
+        if self.variant == chat_runtimes.TORCH:
+            chat_runtimes.options(chat_runtimes.metadata(root / "config.json"), chat_runtimes.TORCH, managed=False)
+            state, note = llm_builtin._read_model(root, bundled=True)  # in this process
+            llm_builtin._STATE.update(path=root, **state)
+            return {"runtime": self.variant, "memory": note}
         if self.variant not in LOADERS:
             raise ValueError("Unknown chat runtime.")
         if self.variant not in chat_runtimes.options(chat_runtimes.metadata(root / "config.json"), "mlx", managed=False):

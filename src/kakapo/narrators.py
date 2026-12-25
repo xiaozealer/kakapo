@@ -41,7 +41,7 @@ def options(registry, workspace=None, room=None) -> list:
         out.append({
             "plugin": p.id, "speech": speak.model_id(p), "name": p.name, "about": {"en": m.about.en, "zh": m.about.zh},
             "way": SERVER if server else DOWNLOAD, "ready": ready,
-            "download_mb": 0 if server else state["download_mb"], "experimental": rg.experimental(v),
+            "download_mb": 0 if server else state["download_mb"], "experimental": rg.experimental(v, registry.platform),
             **memory.hardware(v.memory_gb, room, measured=v.measured, server=remote_config.is_service(p)),
             "makes_voices": starter.designs(p),
             "licence": {"name": m.licence.weights, "url": m.licence.url or None, "commercial_use": m.licence.commercial_use,

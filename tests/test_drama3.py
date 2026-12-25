@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from kakapo import config, models
+from kakapo.runtime import manifest_rules
 from kakapo.tts.engine import SpeechEngine
 from tests.helpers import WorkspaceCase, clip, speech_engine
 from tests.test_studio_server import HAVE_WEB
@@ -227,7 +228,8 @@ class Drama3InstalledTest(WorkspaceCase):
 
 class Drama3DefaultTest(unittest.TestCase):
     def test_it_is_the_default_where_it_fits(self):
-        with mock.patch.object(config, "backend", return_value="mlx"):
+        mac = mock.patch.object(manifest_rules, "current_platform", return_value="darwin-arm64")
+        with mock.patch.object(config, "backend", return_value="mlx"), mac:
             with mock.patch.object(models, "memory_gb", return_value=48.0):
                 self.assertEqual(models.default_speech(), "drama3")
                 self.assertTrue(models.status(models.BY_ID["drama3"])["default"])

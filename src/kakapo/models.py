@@ -155,7 +155,18 @@ def env_python(env) -> str:
 
 
 def env_ready(env) -> bool:
-    return os.path.exists(env_python(env))
+    return env_complete(env, env_python(env))
+
+
+def env_complete(env, python) -> bool:
+    """Whether a named environment can be used: its Python is there, and in the listening models' own runtime their
+    packages too, so one whose set-up was cut off is set up again."""
+    if not os.path.exists(python):
+        return False
+    if env != "pipeline" or python != config.listening_runtime():
+        return True
+    site = portable.site_packages(Path(python).parents[1], MAIN_PYTHON)
+    return all((site / name).is_dir() for name in config.LISTENING)
 
 
 def package_folder(name):

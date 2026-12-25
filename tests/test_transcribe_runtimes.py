@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace as N
 from unittest import mock
 
-from kakapo import hub
+from kakapo import config, hub
 from kakapo.runtime import lockfiles
 from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
@@ -366,8 +366,10 @@ class FasterWhisperRuntime(unittest.TestCase):
         m = mf.load(folder)
         self.assertEqual([(v.name, v.backend) for v in m.variants], [("cuda", "cuda"), ("cpu", "cpu")])
         self.assertIn("with the time of each word", m.about.en)
-        p = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
-        self.assertEqual((p.variant.name, p.variant.lock), ("cuda", "locks/cuda.txt"))
+        for gpu, build in ((("cuda", "cpu"), "cuda"), (("cpu",), "cpu")):  # with an NVIDIA GPU, and without
+            with mock.patch.object(config, "host_backends", return_value=gpu), mock.patch("kakapo.runtime.manifest.current_platform", return_value=LINUX):
+                p = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
+            self.assertEqual((p.variant.name, p.variant.lock), (build, f"locks/{build}.txt"))
         self.assertEqual(p.command("py")[1:], [str(rg.BUNDLED / FW / "worker.py"), "--model", p.folder])
 
 

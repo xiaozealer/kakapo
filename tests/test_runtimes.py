@@ -220,7 +220,7 @@ class TransformersRuntime(unittest.TestCase):
         p = mac.get(f["id"])
         self.assertEqual((p.variant.name, p.variant.lock, p.variant.platforms), ("cpu", "locks/cpu.txt", ("darwin-arm64", "linux-x86_64", "windows-x86_64")))  # a Mac: PyTorch on its GPU
         self.assertEqual(p.command("py")[1:], [str(rg.BUNDLED / TF / "worker.py"), "--model", p.folder])
-        nvidia = rg.Registry(backend="cuda", platform="linux-x86_64", installed=self.tmp / "plugins").get(f["id"])
+        nvidia = self.on("linux-x86_64", "").get(f["id"])
         self.assertEqual((nvidia.variant.name, nvidia.variant.lock), ("cuda", "locks/cuda.txt"))
 
     def on(self, platform, preview="1"):
