@@ -34,7 +34,7 @@ export interface Plugin {
     download_mb?: number
     next?: Localized
   }
-  variant?: { download_mb: number; memory_gb: number; measured?: boolean }
+  variant?: { backend?: string; download_mb: number; memory_gb: number; measured?: boolean }
 }
 // How a model's memory compares with what this computer has for models. Always an estimate for this computer.
 export interface Hardware {
@@ -324,7 +324,7 @@ function row(p: Plugin) {
     lic = p.licence ?? {}
   const { model, added, installed, running, progress, measured, action, removable, fetches, showNext } =
     modelStatus(p, job, INFO?.speech)
-  const cuda = SETUP.data?.backend === 'cuda',
+  const cuda = SETUP.data?.backend === 'cuda' && v?.backend !== 'cpu',
     card = SETUP.data?.gpus?.[0]
   const restricted = cuda && !!card && !!v && v.memory_gb > card.vram_gb
   const labels: Record<string, string> = {

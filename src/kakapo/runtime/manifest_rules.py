@@ -623,7 +623,7 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
             r.fail(f"{where} backend", "cannot be remote for a model of a runtime: the runtime runs it here")
         return Variant(name=name, backend=backend, platforms=r.strs(v, "platforms", where), memory_gb=r.num(v, "memory_gb", where),
                        measured=r.bool(v, "measured", where, required=False), load_s=r.num(v, "load_s", where, required=False),
-                       weights=_weights(r, v, where))
+                       weights=_weights(r, v, where), preview=r.bool(v, "preview", where, required=False))
     env = r.str(v, "env", where, required=False)
     python = r.str(v, "python", where, required=False)
     if env and envs is not None:  # envs None: the studio's environments are not known here (the kit), any name is taken

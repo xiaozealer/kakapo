@@ -60,6 +60,23 @@ def test_only_what_runs_here_is_offered(here, tmp_path):
     assert (server["way"], server["download_mb"], server["memory_gb"], server["fit"]) == ("server", 0, None, None)  # its client's 0.1 GB says nothing
 
 
+@pytest.mark.parametrize("platform, backend", [("windows-x86_64", "cuda"), ("windows-x86_64", "cpu"), ("linux-x86_64", "cpu")])
+def test_a_computer_the_large_narrators_have_no_build_for_is_offered_a_small_one(tmp_path, monkeypatch, platform, backend):
+    from kakapo.runtime import manifest_rules
+
+    monkeypatch.setenv("KAKAPO_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("KAKAPO_BACKEND", backend)
+    monkeypatch.setattr(manifest_rules, "current_platform", lambda: platform)
+    offered = {}
+    for preview in ("0", "1"):
+        monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", preview)
+        reg = registry.load(backend=backend, platform=platform, installed=False)
+        assert not reg.problems
+        offered[preview] = [r["plugin"] for r in narrators.ranked(narrators.options(reg, tmp_path, room=16.0))]
+        assert (reg.get("hexgrad.kokoro-82m") is not None) == (preview == "1")  # nothing of it is shown while it is tested
+    assert offered == {"0": [], "1": ["hexgrad.kokoro-82m"]}
+
+
 def test_a_model_that_cannot_be_set_up_is_left_out(here, tmp_path, monkeypatch):
     reg, known = here("mlx"), setup.state
     monkeypatch.setattr(setup, "state", lambda p, *a, **k: {**known(p, *a, **k), "environment": {"ready": False, "makes": p.id != VOX}})

@@ -1,0 +1,139 @@
+# Kokoro 82M (hexgrad), run by the audio.cpp runtime on Windows and Linux: data only ([model]), model.json is what the
+# runtime's worker runs it by. It is small enough for a computer with no GPU and speaks in voices of its own, so it is a
+# first narrator where the larger models have no build. A Mac has those, and finds this one on Hugging Face.
+# Every build is a preview, as the runtime's builds for these systems are: it is not offered without KAKAPO_PREVIEW_BUILDS=1.
+
+[plugin]
+id = "hexgrad.kokoro-82m"
+name = "Kokoro 82M"
+version = "1.0.0"
+protocol = 1
+homepage = "https://huggingface.co/hexgrad/Kokoro-82M"
+code_licence = "Apache-2.0"
+
+[about]
+en = "Small and quick, even without a graphics card. It speaks in its own voices and does not clone yours."
+zh = "小巧快速，没有显卡也能用。它用自带的声音朗读，不能克隆你的声音。"
+good_for = ["a first narrator", "computers without a GPU", "English narration"]
+not_for = ["cloning a voice", "a line's mood"]
+
+[model]
+runtime = "kakapo.audio-cpp"
+family = "kokoro_tts"
+
+[licence]
+weights = "Apache-2.0"
+url = "https://huggingface.co/hexgrad/Kokoro-82M"
+commercial_use = "yes"
+outputs = "unrestricted"
+verified = false
+
+[[variant]]
+name = "vulkan"
+backend = "cuda"
+platforms = ["linux-x86_64"]
+memory_gb = 2
+measured = false
+preview = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "audio-cpp/audio.cpp-gguf"
+revision = "b0cc520b36ebcf0434a97184224a670677379895"
+size_mb = 190
+only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+
+[[variant]]
+name = "vulkan-windows"
+backend = "cuda"
+platforms = ["windows-x86_64"]
+memory_gb = 2
+measured = false
+preview = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "audio-cpp/audio.cpp-gguf"
+revision = "b0cc520b36ebcf0434a97184224a670677379895"
+size_mb = 190
+only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+
+[[variant]]
+name = "cpu"
+backend = "cpu"
+platforms = ["linux-x86_64"]
+memory_gb = 2
+measured = false
+preview = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "audio-cpp/audio.cpp-gguf"
+revision = "b0cc520b36ebcf0434a97184224a670677379895"
+size_mb = 190
+only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+
+[[variant]]
+name = "cpu-windows"
+backend = "cpu"
+platforms = ["windows-x86_64"]
+memory_gb = 2
+measured = false
+preview = true
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "audio-cpp/audio.cpp-gguf"
+revision = "b0cc520b36ebcf0434a97184224a670677379895"
+size_mb = 190
+only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+
+[[op]]
+contract = "speak/1"
+languages = ["en", "zh"]
+sample_rate = 24000
+batch = 1
+[op.voice]
+modes = ["preset"]
+default_preset = "af_heart"
+# a chapter's voices are given these in this order: the ones hexgrad grades C or better first (its VOICES.md)
+presets = [
+  {id = "af_heart", label = "Heart (American)", gender = "female", lang = "en"},
+  {id = "af_bella", label = "Bella (American)", gender = "female", lang = "en"},
+  {id = "af_nicole", label = "Nicole (American)", gender = "female", lang = "en"},
+  {id = "af_aoede", label = "Aoede (American)", gender = "female", lang = "en"},
+  {id = "af_kore", label = "Kore (American)", gender = "female", lang = "en"},
+  {id = "af_sarah", label = "Sarah (American)", gender = "female", lang = "en"},
+  {id = "af_alloy", label = "Alloy (American)", gender = "female", lang = "en"},
+  {id = "af_nova", label = "Nova (American)", gender = "female", lang = "en"},
+  {id = "af_sky", label = "Sky (American)", gender = "female", lang = "en"},
+  {id = "am_fenrir", label = "Fenrir (American)", gender = "male", lang = "en"},
+  {id = "am_michael", label = "Michael (American)", gender = "male", lang = "en"},
+  {id = "am_puck", label = "Puck (American)", gender = "male", lang = "en"},
+  {id = "bf_emma", label = "Emma (British)", gender = "female", lang = "en"},
+  {id = "bf_isabella", label = "Isabella (British)", gender = "female", lang = "en"},
+  {id = "bm_george", label = "George (British)", gender = "male", lang = "en"},
+  {id = "bm_fable", label = "Fable (British)", gender = "male", lang = "en"},
+  {id = "af_jessica", label = "Jessica (American)", gender = "female", lang = "en"},
+  {id = "af_river", label = "River (American)", gender = "female", lang = "en"},
+  {id = "am_adam", label = "Adam (American)", gender = "male", lang = "en"},
+  {id = "am_echo", label = "Echo (American)", gender = "male", lang = "en"},
+  {id = "am_eric", label = "Eric (American)", gender = "male", lang = "en"},
+  {id = "am_liam", label = "Liam (American)", gender = "male", lang = "en"},
+  {id = "am_onyx", label = "Onyx (American)", gender = "male", lang = "en"},
+  {id = "am_santa", label = "Santa (American)", gender = "male", lang = "en"},
+  {id = "bf_alice", label = "Alice (British)", gender = "female", lang = "en"},
+  {id = "bf_lily", label = "Lily (British)", gender = "female", lang = "en"},
+  {id = "bm_daniel", label = "Daniel (British)", gender = "male", lang = "en"},
+  {id = "bm_lewis", label = "Lewis (British)", gender = "male", lang = "en"},
+  {id = "zf_xiaobei", label = "Xiaobei", gender = "female", lang = "zh"},
+  {id = "zf_xiaoni", label = "Xiaoni", gender = "female", lang = "zh"},
+  {id = "zf_xiaoxiao", label = "Xiaoxiao", gender = "female", lang = "zh"},
+  {id = "zf_xiaoyi", label = "Xiaoyi", gender = "female", lang = "zh"},
+  {id = "zm_yunjian", label = "Yunjian", gender = "male", lang = "zh"},
+  {id = "zm_yunxi", label = "Yunxi", gender = "male", lang = "zh"},
+  {id = "zm_yunxia", label = "Yunxia", gender = "male", lang = "zh"},
+  {id = "zm_yunyang", label = "Yunyang", gender = "male", lang = "zh"},
+]
+[op.direction]
+takes = "native"

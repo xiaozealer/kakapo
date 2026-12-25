@@ -502,9 +502,13 @@ class SpeakService:
         """design_voice/1 items (a voice from a description, with no clip: casting/starter.py) on the plugin's worker; the
         items' results in their order, each ok or not. It runs in the pool and the GPU lane the lines use, so a speech
         model that also designs is loaded once. PluginUnavailable when the worker cannot start here, ValueError when the
-        run failed as a whole, the engine's Cancelled when it was stopped."""
+        run failed as a whole, the engine's Cancelled when it was stopped. A model that designs none but speaks in voices
+        of its own is sent speak/1 items instead (each names its voice)."""
         items = list(items)
-        r = self._worker_run(plugin, "design_voice/1", items, job)
+        if plugin.manifest.serves("design_voice/1"):
+            r = self._worker_run(plugin, "design_voice/1", items, job)
+        else:
+            r = self._worker_run(plugin, OP, items, job, options=self._options(plugin, RUN_SETTINGS))
         got = list(r.get("items") or [])
         if len(got) != len(items):
             raise ValueError(f"{plugin.name} answered {len(got)} of {len(items)} voices")

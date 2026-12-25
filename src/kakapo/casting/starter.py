@@ -6,6 +6,9 @@ take from a fixed description, sentence and seed. They are synthetic: no recordi
 shipped with the studio. Each is kept as any designed voice is (its card says `designed`, so no basis of use is asked
 for), with `starter: true`, its gender and age for casting, and the narrator chosen as the bank's narrator.
 
+A model that speaks only in voices of its own (Kokoro) makes them too: each starter voice is one of the model's voices
+of its sex, saying the same sentence, and keeps that voice in the chapter's lines.
+
 This is not Design a Voice… (casting/design.py), which describes a character, hears every take, scores it and makes
 clips of each mood. Here nothing is heard or scored. The one check is the take's pitch against the voice's sex
 (design.pitch_problem): a take that fails it is made again with the next seed, and after TRIES the last one is kept
@@ -51,14 +54,21 @@ def designs(p) -> bool:
     return p.manifest.protocol == 1 and p.variant is not None and p.manifest.serves(OP)
 
 
+def makes(p) -> bool:
+    """Whether a plugin can make the starter voices here: it designs(), or it narrates in voices of its own."""
+    from kakapo.services import speak
+
+    return designs(p) or (speak.narrates(p) and speak.own_voices(p.manifest.op(speak.OP)))
+
+
 def _order(p):
     return (p.manifest.catalogue.get("order", 1e9), p.name.lower(), p.id)
 
 
 def designer(registry, workspace=None, prefer=None, ready=None):
-    """The plugin that makes the starter voices here, or None: one that designs() and is set up (ready(p), default
+    """The plugin that makes the starter voices here, or None: one that makes() them and is set up (ready(p), default
     runtime/setup.state's "ready"); the one named `prefer` (the speech model in use) first, then a chapter's speech model
-    before a model kept for designing, then by the Models sheet's order."""
+    before a model kept for designing, one that designs before one of its own voices, then by the Models sheet's order."""
     from kakapo.services import speak
 
     if ready is None:
@@ -69,16 +79,19 @@ def designer(registry, workspace=None, prefer=None, ready=None):
                 return bool(setup.state(p, workspace)["ready"])
             except Exception:
                 return False
-    have = sorted((p for p in registry.plugins() if designs(p) and ready(p)), key=lambda p: (p.id != prefer, not speak.narrates(p), *_order(p)))
+    have = sorted((p for p in registry.plugins() if makes(p) and ready(p)),
+                  key=lambda p: (p.id != prefer, not speak.narrates(p), not designs(p), *_order(p)))
     return have[0] if have else None
 
 
 def offer(registry):
     """The plugin to set up for starter voices when none that designs is: a chapter's speech model that also designs
-    (one download then speaks the lines too), the smallest first; else any that designs. None when none runs here."""
+    (one download then speaks the lines too), the smallest first; else one that speaks in voices of its own; else any
+    that designs. None when none runs here."""
     from kakapo.services import speak
 
-    can = sorted((p for p in registry.plugins() if designs(p)), key=lambda p: (not speak.narrates(p), p.variant.size_mb, *_order(p)))
+    can = sorted((p for p in registry.plugins() if makes(p)),
+                 key=lambda p: (not speak.narrates(p), not designs(p), p.variant.size_mb, *_order(p)))
     return can[0] if can else None
 
 
@@ -87,11 +100,24 @@ def missing(bank, lang) -> list:
     return [v for v in VOICES if v["name"][lang] not in bank]
 
 
+def _own_voice(engine, plugin, v, lang):
+    """The model's own voice for the starter voice `v`: of its sex and of the language, one that no voice of the bank
+    speaks in yet when there is one."""
+    from kakapo.services import speak
+
+    voice = plugin.manifest.op(speak.OP).voice
+    pool = [p for p in voice.presets if not p.lang or p.lang == lang] or list(voice.presets)
+    sex = engine.GENDER[v["gender"]]
+    pool = [p for p in pool if p.gender == sex] or pool
+    used = set(engine.presets(plugin.id, voice.presets, voice.default_preset, lang).values())
+    return next((p for p in pool if p.id not in used), pool[0])
+
+
 def make(engine, plugin, run, lang="en", log=print, pitch=None) -> dict:
     """Make the starter voices the bank lacks and put them in it. engine: the SpeechEngine (its bank, folders and
-    narrator); plugin: designer()'s; run(plugin, items) -> the items' design_voice/1 results (services/speak.py
-    SpeakService.design); lang: "en" or "zh", the language of the names, descriptions and sentences; pitch(path) -> the
-    take's median f0 in Hz (default design.pitch; None when it cannot be measured). Returns {"voices": [{name, key,
+    narrator); plugin: designer()'s; run(plugin, items) -> the items' results (services/speak.py
+    SpeakService.design): design_voice/1 items, or speak/1 items for a model of its own voices; lang: "en" or "zh", the
+    language of the names, descriptions and sentences; pitch(path) -> the take's median f0 in Hz (default design.pitch; None when it cannot be measured). Returns {"voices": [{name, key,
     seed, flag}], "narrator": the bank's narrator after, "model": the plugin's name}. Raises StarterError when a voice
     could not be made at all; the voices made before it are kept."""
     from kakapo.casting import design
@@ -114,10 +140,14 @@ def make(engine, plugin, run, lang="en", log=print, pitch=None) -> dict:
         cid = "starter_" + hashlib.sha1(f"{name}|{text}".encode()).hexdigest()[:12]
         dst, tmp = os.path.join(folder, cid + ".wav"), os.path.join(folder, cid + ".take.wav")
         kept, why = None, "it made nothing"
+        own = None if plugin.manifest.serves(OP) else _own_voice(engine, plugin, v, lang)
+        if own:
+            desc = {"en": f"{own.label}, one of {plugin.name}'s own voices.", "zh": f"{plugin.name} 自带的声音：{own.label}。"}[lang]
         try:
             for k in range(TRIES):
                 seed = SEED + 7919 * k
-                r = run(plugin, [{"key": f"{cid}-{k}", "description": desc, "text": text, "lang": lang, "seed": seed, "out": os.path.abspath(tmp)}])[0]
+                said = {"voice": {"preset": own.id}, "direction": {}} if own else {"description": desc}
+                r = run(plugin, [{"key": f"{cid}-{k}", **said, "text": text, "lang": lang, "seed": seed, "out": os.path.abspath(tmp)}])[0]
                 if not r.get("ok"):
                     err = r.get("error") or {}
                     why = err.get("message") or "the take failed"
@@ -126,7 +156,7 @@ def make(engine, plugin, run, lang="en", log=print, pitch=None) -> dict:
                         continue
                     raise StarterError(f"{plugin.name} could not make the voice {name}: {why}")
                 f0 = pitch(tmp)
-                flag = "pitch" if design.pitch_problem(f0, v["gender"], v["age"]) else None
+                flag = "pitch" if not own and design.pitch_problem(f0, v["gender"], v["age"]) else None
                 shutil.move(tmp, dst)
                 kept = {"seed": seed, "flag": flag, "f0": round(f0, 1) if f0 else None, "dur": float((r.get("audio") or {}).get("dur") or 0.0)}
                 log(f"starter voices: {name}, seed {seed}: {kept['dur']:.1f} s, median pitch {kept['f0']} Hz" + (" (not this voice's sex: the next seed is tried)" if flag and k + 1 < TRIES else ""))
@@ -147,6 +177,8 @@ def make(engine, plugin, run, lang="en", log=print, pitch=None) -> dict:
                 "designed": {"model": plugin.id, "description": desc, "seed": kept["seed"], "anchor": cid, "book": None, "title": None, "character": name,
                              "extra": None, "lang": lang, "flag": kept["flag"], "moods": [], "made": time.strftime("%Y-%m-%d"), "starter": True}}
         engine.add_custom_clips(name, [ref], card)
+        if own:
+            engine.set_preset(plugin.id, name, own.id)  # its lines are said in the voice this clip lets the user hear
         made.append({"name": name, "key": v["key"], "seed": kept["seed"], "flag": kept["flag"]})
         if v.get("narrator"):
             narrator = name

@@ -37,7 +37,7 @@ where = ["src", "sdk", "sdk/conformance"]
 include = ["kakapo", "kakapo.*", "kakapo_plugin", "kakapo_plugin.*", "vs_conformance", "vs_conformance.*"]
 
 [tool.setuptools.package-data]
-kakapo = ["runtime/locks/*.txt", "runtime/locks/*.toml", "studio/*.html", "studio/editor/*.html", "studio/editor/*.js", "studio/editor/*.css", "studio/web/*.html", "studio/web/assets/*", "studio/web/*.txt", "studio/*.svg", "tools/*.html", "edit_schema.json", "arena_scenes/*.json", "plugins/*/plugin.toml", "plugins/*/*.py", "plugins/*/*/*.py", "plugins/*/*/*/*.py", "plugins/*/*/*/*/*.py", "plugins/*/LICENSE", "plugins/*/MODEL_LICENSE", "plugins/*/locks/*", "plugins/*/tests/*.json", "ops/*.json", "recipes/*.toml", "hub/tasks/*.toml", "templates/*.toml", "plugins/*/families.toml", "skills/*.md", "plugins/*/skills/*.md"]
+kakapo = ["runtime/locks/*.txt", "runtime/locks/*.toml", "studio/*.html", "studio/editor/*.html", "studio/editor/*.js", "studio/editor/*.css", "studio/web/*.html", "studio/web/assets/*", "studio/web/*.txt", "studio/*.svg", "tools/*.html", "edit_schema.json", "arena_scenes/*.json", "plugins/*/plugin.toml", "plugins/*/*.py", "plugins/*/*/*.py", "plugins/*/*/*/*.py", "plugins/*/*/*/*/*.py", "plugins/*/LICENSE", "plugins/*/MODEL_LICENSE", "plugins/*/locks/*", "plugins/*/tests/*.json", "ops/*.json", "recipes/*.toml", "hub/tasks/*.toml", "templates/*.toml", "plugins/*/families.toml", "plugins/*/model.json", "skills/*.md", "plugins/*/skills/*.md"]
 kakapo_plugin = ["LICENSE", "helpers/README.md"]
 vs_conformance = ["schemas/*.json", "baseline/*.txt"]
 

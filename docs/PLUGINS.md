@@ -465,7 +465,9 @@ chooses.
 
 The starter voices of an empty voice bank (`casting/starter.py`) ask it too, of a speech model set up here rather than
 of the `design` step: one take per voice, the pitch its only check. VoxCPM2 serves it for that, with `auto = false`,
-so it is used when named and Design a Voice stays Breeze TTS 2's.
+so it is used when named and Design a Voice stays Breeze TTS 2's. A speech model that only speaks in voices of its own
+(section `speak/1`, `presets`) is asked too, after those that design: it says each voice's sentence in one of its voices of
+that sex, and the voice's lines keep it.
 
 ```toml op
 [[op]]
@@ -1647,6 +1649,8 @@ own weights entry (`program`, the release's tar.gz pinned by the tree hash of wh
 its models and kept once, in the runtime's folder, whichever model is set up first. The worker starts the program's
 server for its model on a Unix socket in a folder of its own (nothing listens on the network), sends it each item, and
 stops it on a cancel (it starts again for the next item); it writes the rate the model's manifest names.
+Kokoro 82M comes with Studio as a model of this runtime for Linux and Windows (`hexgrad.kokoro-82m`, preview builds only),
+so a computer the larger narrators have no build for is offered one on the first run.
 
 The transcribe.cpp runtime (`kakapo.transcribe-cpp`, transcribe.cpp 0.6.0, MIT) runs the transcription models
 transcribe.cpp publishes as GGUF files on Hugging Face (`handy-computer/<name>-gguf`, `library_name: transcribe.cpp`):

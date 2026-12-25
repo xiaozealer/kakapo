@@ -436,3 +436,50 @@ test('local AI suggestions require a click and never enable a download', async (
   expect(requests).toEqual([{ repo: 'example/new' }])
   expect(writes).toEqual([])
 })
+
+test('on Windows, Runtimes says what comes with a model and what is for other computers', async ({
+  page,
+}) => {
+  const row = (over: Partial<Runtime>) => ({
+    package: 'x',
+    repository: 'x/x',
+    uses: 'plugins',
+    available: false,
+    manage: false,
+    active: null,
+    default: null,
+    actions: [],
+    updates: null,
+    stable: [],
+    versions: [],
+    recommended: null,
+    ...over,
+  })
+  await page.route('**/api/runtimes', (route) =>
+    route.fulfill({
+      json: {
+        platform: 'windows-x86_64',
+        runtimes: [
+          row({ id: 'mlx-lm', name: 'MLX-LM', uses: 'chat' }),
+          row({
+            id: 'transformers',
+            name: 'Transformers',
+            available: true,
+            reason: { en: 'Installed with each model that uses it.', zh: '随使用它的模型一起安装。' },
+          }),
+        ],
+        unsupported: [],
+        job: { state: 'idle' },
+      },
+    }),
+  )
+  await page.goto('/')
+  await page.locator('#studio-settings').click()
+  await page.locator('#settings-nav').getByRole('button', { name: 'Runtimes' }).click()
+  const group = (title: string) =>
+    page.locator('.runtime-group').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  await expect(group('Available')).toContainText('Installed with each model that uses it.')
+  await expect(group('Available')).not.toContainText('Does not run on this computer.')
+  await expect(group('For other computers')).toContainText('MLX-LM')
+  await expect(group('For other computers')).toContainText('Does not run on this computer.')
+})

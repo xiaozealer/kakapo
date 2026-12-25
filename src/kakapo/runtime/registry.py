@@ -342,6 +342,8 @@ class Registry:
                     continue
                 if not previews() and any(v.preview for v in m.variants):
                     m = replace(m, variants=tuple(v for v in m.variants if not v.preview))
+                    if not m.variants:
+                        continue  # every build of it is still being tested
                 if source == "installed" and m.licence.verified:
                     # verified is the registry maintainer's to set, never the plugin's
                     m = _replace_licence(m, verified=False)
