@@ -295,7 +295,9 @@ import json, os, subprocess, sys, tempfile
 from pathlib import Path
 from kakapo import config, models, portable
 from kakapo.runtime import manifest_rules, registry, sandbox
-out = dict(platform=manifest_rules.current_platform(), utf8=sys.flags.utf8_mode, version=sys.version.split()[0],
+from kakapo.studio.conversation import skills
+out = dict(skills=len(skills.bundled()),  # the chat reads these before every answer
+           platform=manifest_rules.current_platform(), utf8=sys.flags.utf8_mode, version=sys.version.split()[0],
            sandbox=sandbox.available()[0], memory=portable.memory_bytes(), models=[m["id"] for m in models.entries()],
            builds=sorted(v.id for v in registry.load(platform=manifest_rules.current_platform()).plugins()
                          if v.variant and v.variant.backend != "remote" and not registry.experimental(v.variant)))
@@ -357,7 +359,7 @@ def smoke(python, report=None, keep=False) -> int:
         r = subprocess.run([str(python), "-X", "utf8", "-c", IN_PLACE], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
         assert r.returncode == 0, r.stderr[-1500:]
         seen.update(json.loads(next(x for x in r.stdout.splitlines() if x.startswith("RESULT "))[7:]))
-        assert seen["utf8"] == 1 and seen["version"] == PYTHON and seen["memory"] > 0, seen
+        assert seen["utf8"] == 1 and seen["version"] == PYTHON and seen["memory"] > 0 and seen["skills"] > 0, seen
         return f"{seen['platform']}, Python {seen['version']}"
 
     def limits():

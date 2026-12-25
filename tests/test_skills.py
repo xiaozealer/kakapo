@@ -41,6 +41,14 @@ def test_bundled_skills_are_well_formed_and_named_after_their_files():
     assert all(skill.source == "studio" and skill.description and skill.when for skill in bundled.values())
 
 
+def test_a_skill_saved_with_windows_line_endings_reads_the_same(tmp_path, monkeypatch):
+    for path in skills.BUNDLED.glob("*.md"):
+        (tmp_path / path.name).write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    expected = skills.bundled()
+    monkeypatch.setattr(skills, "BUNDLED", tmp_path)
+    assert expected and skills.bundled.__wrapped__() == expected
+
+
 @pytest.mark.parametrize("text", ["no front matter", "---\nname: x\n---\nbody", "---\nname: ok-name\ndescription: d\nother: 1\n---\nbody",
                                   "---\nname: ok-name\ndescription: d\n---\n" + "x" * (skills.MAX_BODY + 1)])
 def test_a_malformed_skill_is_rejected(text):
