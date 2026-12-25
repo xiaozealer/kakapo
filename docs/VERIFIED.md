@@ -8,6 +8,50 @@ On Apple silicon, a test build exercised **Download Editor** in an empty workspa
 
 The Linux and Windows installers were cross-compiled. Their shared setup flow passed a simulated dependency install, cancellation and repeat installation. The Windows launcher relies on a configured WSL2 distribution. Fresh installations on Linux and Windows hardware remain unverified.
 
+## One set of builds for Linux and Windows (2026-12-25)
+
+`scripts/runtimes_check.py` sets models up from their locks and runs one item on each: a line is spoken, then written down, cloned, edited, separated, translated and scored by the others.
+
+On a rented Windows Server 2025 machine with an NVIDIA Tesla T4 (15 GB, driver 621.40), from the published desktop app's own Python with this source:
+
+| Job | Model | Runtime | Device | GPU memory in use | Set-up | Run | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| speech | `audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF` | kakapo.audio-cpp (vulkan) | vulkan | 1.1 GB | 3.3 s | 8.5 s | passed |
+| speech | `kakao-enterprise/vits-ljs` | kakapo.transformers (cuda) | cuda | 0.4 GB | 17.7 s | 24.7 s | passed |
+| listening | `openai/whisper-tiny.en` | kakapo.transformers (cuda) | cuda | 0.4 GB | 20.1 s | 23.5 s | passed |
+| listening | `Systran/faster-whisper-tiny.en` | kakapo.faster-whisper (cuda) | cuda | 0.4 GB | 3.9 s | 9.7 s | passed |
+| listening | `handy-computer/whisper-tiny.en-gguf` | kakapo.transcribe-cpp (vulkan) | Vulkan0 | 0.3 GB | 2.4 s | 5.5 s | passed |
+| speech | `openbmb.voxcpm2` | voxcpm (cuda) | cuda | 5.6 GB | 20.3 s | 94.3 s | passed |
+| listening | `qwen.qwen3-asr` | voxcpm (cuda) | – | 5.9 GB | 0.3 s | 32.5 s | passed |
+| speakers | `nvidia.nemotron3-diarization` | voxcpm (cuda) | – | 0.7 GB | 0.3 s | 9.7 s | passed |
+| separating | `kimberleyjensen.mel-band-roformer` | separate (cuda) | pytorch | 1.5 GB | 38.8 s | 36.5 s | passed |
+| editing | `dots.tts-edit` | edit (cuda) | cuda | 5.7 GB | 12.6 s | 208.3 s | passed |
+| translating | `qwen.qwen3.5-translate` | its own (cuda) | – | 8.3 GB | 16.2 s | 40.7 s | passed |
+| mood | `astar.meralion-ser` | pipeline (cuda) | cuda | 1.6 GB | 23.4 s | 69.9 s | passed |
+| quality | `sarulab.utmos22-strong` | pipeline (cuda) | cuda | 0.9 GB | 5.9 s | 6.7 s | passed |
+| speech | `openbmb.voxcpm2` | voxcpm (cuda) | cuda | 5.6 GB | 0.2 s | 62.0 s | passed |
+| listening | `funasr.paraformer-zh` | pipeline (cuda) | cuda | 1.1 GB | 11.8 s | 40.7 s | passed |
+| directing | `kakapo.director-0.8b` | pipeline (cuda) | – | 1.8 GB | 27.9 s | 31.8 s | passed |
+| directing | `kakapo.director-2b` | pipeline (cuda) | – | 3.9 GB | 0.2 s | 20.5 s | passed |
+| cleaning | `rikorose.deepfilternet3` | its own (cpu-x86) | – | 0.2 GB | 52.4 s | 9.4 s | passed |
+| music | `acestep.ace-step-1.5` | its own (cuda) | cuda | 11.9 GB | 151.4 s | 117.8 s | passed |
+
+The two directors failed on their first run, because xgrammar needs Triton on an NVIDIA GPU and Triton has no Windows build. The table shows their second run, after Kakapo stopped using that part. A speech recognizer heard the spoken, cloned, edited, cleaned and Chinese lines as written. Nobody listened to the audio.
+
+The desktop app's own backend was also started as the app starts it, in an empty workspace, and driven through the requests the Models and Voices pages make. Director 0.8B was set up, chosen, answered a chat and planned an edit:
+
+| Computer | Set-up | Chat | Edit planned |
+| --- | --- | --- | --- |
+| Windows Server 2025, NVIDIA Tesla T4 | 26 s, model already downloaded | 27 s | 22 s |
+| Windows 11 on Arm (emulating x64), no NVIDIA GPU | 140 s | 95 s | 84 s |
+| Ubuntu 24.04 on Arm (x86-64 app under Rosetta), no NVIDIA GPU | 197 s | 30 s | 32 s |
+
+The times include loading the model. On the T4 and on Ubuntu, a five-second recording was then uploaded as a new voice, and its clip came back with the right words, quality, pitch and mood. That took 163 s on the T4. On Ubuntu it needed more than 8 GB of memory, because Qwen3-ASR alone takes about 6 GB without a GPU.
+
+On virtual machines without an NVIDIA GPU, the five small models passed on Windows 11 and Ubuntu 24.04, and DeepFilterNet 3 cleaned a noise recording on both. Stable Audio 3's packages install and load on both. Its weights need Stability's terms accepted, so it was not run.
+
+Not tested: Linux with an NVIDIA GPU for the builds new there (ACE-Step 1.5, Stable Audio 3), GeForce cards, Windows 11 with an NVIDIA GPU, recording from a microphone, and waking from sleep.
+
 ## Local model setup
 
 The source installer completed with model downloads disabled in fresh Ubuntu 22.04 containers on an NVIDIA RTX 5090 and an RTX PRO 6000. PyTorch detected both GPUs. Studio's import, connection and worker tests passed using temporary files and a loopback test server. These tests do not measure Drama 3 inference quality or verify the Windows launcher.

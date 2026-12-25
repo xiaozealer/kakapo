@@ -258,6 +258,12 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         ref = engine.add_custom_voice(name, wav, text)
         return {"ok": True, "voice": name, "ref_id": ref["id"]}
 
+    def room_to_build():
+        """The builder is a process of its own, which cannot see or unload the models that are idle in this one."""
+        from kakapo import memory
+
+        memory.make_room("the voice builder", memory.need_of("asr", 7.0))
+
     def busy_or_409():
         """Voices are built one at a time, and not while a bank is being built."""
         if any(b["state"] == "running" for b in builds.values()) or any(x["state"] == "running" for x in splits.values()):
@@ -296,6 +302,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
     def run_build(job, cmd, folder, more):
         st = builds[job]
         try:
+            room_to_build()
             env = dict(config.child_env(), KAKAPO_BANK=st["bank"], **more)  # the builder adds the voice to the bank it was uploaded to
             code = jobs.follow(cmd, st, env, key=job)
             engine.load_bank()  # the child added the clips to the bank's voices.json
@@ -485,6 +492,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         added, errors = [], []
         env = dict(config.child_env(), KAKAPO_BANK=st["bank"], **more)
         try:
+            room_to_build()
             for k, (sid, name) in enumerate(names.items()):
                 part = {"stage": "starting", "frac": 0.0, "msg": "", "log": []}
                 st.update(stage=f"{name} ({k + 1} of {len(names)})", frac=k / len(names), msg="")

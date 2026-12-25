@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kakapo import config, llm_builtin, models, portable
+from kakapo import config, llm_builtin, memory, models, portable
 from kakapo.runtime import chat_client, chat_runtimes, manifest_rules, registry, setup
 
 SHARED = ("kakapo.director-0.8b", "kakapo.director-2b", "funasr.paraformer-zh", "astar.meralion-ser", "sarulab.utmos22-strong")
@@ -174,9 +174,12 @@ def test_a_voice_is_built_in_the_environment_that_can_measure_it(studio, monkeyp
     assert refused.status_code == 400 and "Set it up in Models" in refused.json()["detail"]
 
     make_env(config.listening_runtime())
-    ran = []
+    ran, idle = [], ["a chat model"]
+    monkeypatch.setattr(memory, "budget_gb", lambda: 9.0)
+    monkeypatch.setitem(memory._RESIDENTS, "idle", memory.Resident("idle", lambda: bool(idle), lambda: 4.0, idle.clear))
 
     def follow(self, cmd, st, env, key=None, own_group=False):
+        assert not idle  # it made way for the recognizer the builder loads
         ran.append((cmd[0], cmd[2], env["KAKAPO_PIPELINE_PYTHON"]))
         st["result"] = {"clips": 1}
         return 0

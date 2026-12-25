@@ -318,8 +318,8 @@ def can_listen(path):
     if llm_builtin.engine() != "mlx" or llm_builtin.problem(path):
         return False
     runtime = chat_runtimes.label(path)
-    if runtime and chat_runtimes.isolated(runtime, path):
-        if runtime in runtime_manager.CATALOG and runtime_manager.listens(runtime, path):
+    if runtime in runtime_manager.CATALOG and chat_runtimes.isolated(runtime, path):
+        if runtime_manager.listens(runtime, path):
             return True
         if runtime_manager.listening_result(runtime, path) in ("unsupported", "failed"):
             return runtime_manager.in_process_listens(path)
