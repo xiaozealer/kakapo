@@ -1,0 +1,11 @@
+# The packages worker.py needs on Linux and Windows, as in cpu-py313.in, but for Python 3.11: the last that deepfilterlib has
+# ready-made builds for (on a newer one it is compiled, which takes Rust and a C compiler). PyPI's PyTorch for Linux brings
+# all of NVIDIA's libraries, so PyTorch's own CPU wheel of the same version is named by its address there.
+deepfilternet==0.5.6
+deepfilterlib==0.5.6
+numpy<2
+scipy
+soundfile
+torch==2.15.0 ; sys_platform != "linux"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl ; sys_platform == "linux"
+msvc-runtime ; sys_platform == "win32"

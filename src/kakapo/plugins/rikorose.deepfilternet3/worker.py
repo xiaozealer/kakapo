@@ -83,6 +83,9 @@ class DeepFilterNet3(Worker):
         from df.enhance import enhance, init_df
         from df.model import ModelParams
 
+        if utils := sys.modules.get("df.utils"):  # it asks git for its own commit, to log it, and fails where there is no git
+            utils.get_git_root = lambda: None
+
         def no_checkpoint(code=1):  # init_df calls the builtin exit(1) when no checkpoint loads, which also closes stdin
             raise WorkerError("failed", "The model's checkpoint could not be loaded. Set the plugin up again under Models.")
 

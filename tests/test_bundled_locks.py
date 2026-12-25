@@ -139,7 +139,7 @@ def test_each_named_runtime_has_one_lock_and_bundled_python_matches_ci():
     seen = set()
     for p in reg.plugins():
         for v in p.manifest.variants:
-            if v.python:
+            if v.python and (p.id, v.name) != ("rikorose.deepfilternet3", "cpu-x86"):  # its library has no build for a newer one
                 assert v.python == models.MAIN_PYTHON, (p.id, v.name)
             if v.env:
                 assert not v.lock and not v.no_deps, (p.id, v.name)

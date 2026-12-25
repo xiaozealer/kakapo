@@ -43,13 +43,32 @@ verified = false
 [[variant]]
 name = "cpu"
 backend = "cpu"                  # the model is made for the CPU: faster than real time there, no GPU needed
-platforms = ["darwin-arm64"]     # the lock is for Apple silicon; another platform needs a variant and a lock of its own
+platforms = ["darwin-arm64"]     # Linux and Windows have the next one
 python = "3.13"
 lock = "locks/cpu-py313.txt"
 entry = "worker.py"
 memory_gb = 1.5                  # measured: 1.10 GB at its peak over a 156-second recording (M3 Max, 2026-12-08)
 measured = true
 measured_on = "M3 Max, 2026-12-08: 156 s cleaned in 2.5 s on the CPU"
+[[variant.weights]]
+name = "main"
+source = "url"
+[[variant.weights.files]]
+path = "DeepFilterNet3"          # the zip's one folder: config.ini and checkpoints/
+url = "https://github.com/Rikorose/DeepFilterNet/raw/7b14b895fe7fc42cab72b4a4c1e49c982bd6404b/models/DeepFilterNet3.zip"  # the same file as at v0.5.6
+sha256 = "31906cf698198f1edd763eca4df420cdcd73ad20174d9b9d45eb72ec803f6ccd"   # tree hash of what it unpacks to (the zip: 49c52edc…22284d2)
+size_mb = 8.0                    # 7,986,207 bytes (8.7 MB unpacked)
+unpack = "zip"
+
+[[variant]]
+name = "cpu-x86"
+backend = "cpu"
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = true                   # until it has been heard on both: marked experimental
+python = "3.11"                  # the last one its library has ready-made builds for: locks/cpu-py311.in
+lock = "locks/cpu-py311.txt"
+entry = "worker.py"
+memory_gb = 1.5                  # as on the Mac; not measured here
 [[variant.weights]]
 name = "main"
 source = "url"
