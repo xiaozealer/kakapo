@@ -345,6 +345,12 @@ def listening_runtime() -> str:
     return worker_python("pipeline", "cuda", override="KAKAPO_LISTENING_PYTHON")
 
 
+def building_python() -> str:
+    """Python that builds a voice from recordings (pipeline/addvoice.py, buildbank.py). It measures them with PyTorch, so
+    with the desktop app that is the listening models' runtime too. A child it starts is told so in KAKAPO_PIPELINE_PYTHON."""
+    return pipeline_python() if backend() == "mlx" else listening_python()
+
+
 def separate_python() -> str:
     return worker_python("separate")
 

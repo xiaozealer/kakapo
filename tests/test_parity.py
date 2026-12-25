@@ -131,6 +131,7 @@ def test_the_command_line_sets_up_a_runtime_on_either_system(monkeypatch, tmp_pa
     monkeypatch.setenv("KAKAPO_BACKEND", "cuda")
     monkeypatch.setattr(setup, "run_command", lambda cmd, **_: ran.append(cmd))
     monkeypatch.setattr(models, "uv", lambda: "uv")
+    monkeypatch.setattr(config, "has_packages", lambda names: False)  # an empty install, whatever this Python has
     with mock.patch.object(portable, "WINDOWS", windows):
         models.main(["env", "voxcpm", "pipeline"])
         assert len([c for c in ran if "venv" in c]) == 2

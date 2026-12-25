@@ -142,3 +142,50 @@ def test_an_answer_is_held_to_its_schema_without_triton(monkeypatch, device, ope
         assert mask(np.array([ids]), scores) is scores
     assert took == [7, 9]  # the answer's tokens, each once, and none of the prompt's
     assert applied == [((1, 64), operation)] * 2  # nothing is ruled out once the answer is complete
+
+
+@pytest.fixture
+def studio(desktop):
+    """The Studio's own requests, with the voice builder it would really start."""
+    import unittest
+
+    import numpy as np
+    import soundfile as sf
+    from fastapi.testclient import TestClient
+
+    from kakapo.studio import server
+    from tests.helpers import speech_engine
+
+    case = unittest.TestCase()
+    recording = desktop / "rec.wav"
+    sf.write(recording, 0.1 * np.sin(np.arange(16000) * 0.06), 16000)
+    with TestClient(server.create_app(speech_engine(case))) as client:
+        yield lambda: client.post("/api/voices/upload", data={"name": "Mina"}, files=[("files", ("a.wav", recording.read_bytes(), "audio/wav"))]), client
+    case.doCleanups()
+
+
+def test_a_voice_is_built_in_the_environment_that_can_measure_it(studio, monkeypatch):
+    import time
+
+    from kakapo.studio import voice_jobs
+
+    upload, client = studio
+    refused = upload()
+    assert refused.status_code == 400 and "Set it up in Models" in refused.json()["detail"]
+
+    make_env(config.listening_runtime())
+    ran = []
+
+    def follow(self, cmd, st, env, key=None, own_group=False):
+        ran.append((cmd[0], cmd[2], env["KAKAPO_PIPELINE_PYTHON"]))
+        st["result"] = {"clips": 1}
+        return 0
+
+    monkeypatch.setattr(voice_jobs.VoiceJobs, "follow", follow)
+    job = upload().json()["job"]
+    for _ in range(200):
+        if client.get(f"/api/voices/upload/{job}").json()["state"] != "running":
+            break
+        time.sleep(0.02)
+    python = config.listening_runtime()
+    assert ran == [(python, "kakapo.pipeline.addvoice", python)]
