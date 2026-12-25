@@ -4,6 +4,8 @@ from that file as it is. here() gives the lines that count on one platform, thei
 would be if it had been written for that platform alone, which is what an environment is told apart by."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from . import manifest_rules
 
 # a manifest's platform in a marker's words: sys_platform, platform_system, os_name, platform_machine
@@ -73,6 +75,14 @@ def tidy(text, platforms, python="") -> str:
                 line = f"{req} ; {' or '.join(f"sys_platform == '{SYSTEMS[x][0]}'" for x in systems)}{end}"
         out.append(line)
     return "\n".join(out) + ("\n" if text.endswith("\n") else "")
+
+
+def overrides(lock):
+    """locks/<name>.override beside a lock: requirements that stand in for what the packages in it ask for, such as
+    PyTorch's own wheel for one system. None when there is no such file. A lock written with one is complete but does not
+    satisfy those packages' own lists, so it is installed as it is (`--no-deps`)."""
+    found = Path(lock).with_suffix(".override")
+    return found if found.is_file() else None
 
 
 def project(platforms, python="") -> str:

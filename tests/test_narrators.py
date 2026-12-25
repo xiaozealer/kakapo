@@ -75,7 +75,7 @@ def test_a_computer_the_large_narrators_have_no_build_for_is_offered_a_small_one
         offered[preview] = [r["plugin"] for r in narrators.ranked(narrators.options(reg, tmp_path, room=16.0))]
         audio = reg.get("kakapo.audio-cpp")  # its own builds here are previews: other models of it stay hidden
         assert (audio.variant is not None) == (preview != "0")
-    large = [VOX] if platform.startswith("windows") and backend == "cuda" else []  # still being tested there: after the tested one
+    large = [VOX, "fishaudio.drama3"] if platform.startswith("windows") and backend == "cuda" else []  # still being tested there: after the tested one
     assert offered == {"0": ["hexgrad.kokoro-82m"], "": ["hexgrad.kokoro-82m", *large], "1": ["hexgrad.kokoro-82m", *large]}
 
 

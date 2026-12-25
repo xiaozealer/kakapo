@@ -1039,14 +1039,15 @@ Every key, with its default:
 | | `hosted_service`, `train_on_outputs`, `redistribute_weights` | optional | yes / conditional / no; `hosted_service = "yes"` is needed under the hosted policy |
 | `[[variant]]` | `backend` | required | `mlx` (the Mac's, MLX or PyTorch on the Apple GPU), `cuda`, `cpu` or `remote` |
 | | `name` | the backend | another name when two variants share a backend |
-| | `platforms` | by backend | mlx: `darwin-arm64`; cuda: `linux-x86_64`; cpu and remote: any |
+| | `platforms` | by backend | mlx: `darwin-arm64`; cuda: `linux-x86_64` and `windows-x86_64` (then `preview` is `["windows-x86_64"]` unless you set it); cpu and remote: any |
+| | `needs_gpu` | false | a cuda build whose worker cannot fall back to the processor: left out on a computer with no NVIDIA GPU. Other cuda builds are offered there and run on the processor |
 | | `python` | required | the Python its environment is made with; not for `remote` or `env` |
 | | `lock` | `locks/<name>.txt` | one file for every platform the variant names; when that file, `locks/<name>.in` or `requirements.in` is in the folder; with none, the environment is Python alone (no lock file needed without packages) |
 | | `entry` | `worker.py` | started as `<the variant's python> <plugin folder>/<entry>` (a list adds arguments) |
 | | `memory_gb` | required | peak; the studio corrects it with what your worker reports. Not for `remote` |
 | | `no_deps` | optional | packages installed after the lock without their dependencies (below) |
 | | `network` | `install` | `install`, `never` or `run`; read by nothing today |
-| | `env` | optional | one of the studio's own environments (`main`, `speech`, `voxcpm`, `edit`, `separate`), for bundled plugins |
+| | `env` | optional | one of the studio's own environments (`main`, `pipeline`, `speech`, `voxcpm`, `edit`, `separate`), for bundled plugins |
 | | `preview` | false | a build still being tested: true, or the list of the variant's platforms it is so on. Studio marks it **Experimental** and picks a tested build before it. `KAKAPO_PREVIEW_BUILDS=0` hides such builds; `1` picks the fastest whatever its state |
 | | `args`, `load_s`, `measured`, `measured_on`, `stack` | optional | facts for a reader |
 | `[[variant.weights]]` | `source` | required | `huggingface` (with `repo`), `url` (with `[[variant.weights.files]]`), `script`, `library` (with `file`) |

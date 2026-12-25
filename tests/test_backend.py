@@ -124,7 +124,7 @@ class CatalogueTest(BackendCase):
 class EnvironmentTest(BackendCase):
     def test_every_environment_has_its_pinned_list(self):
         for backend, envs in models.ENVS_BY_BACKEND.items():
-            self.assertEqual(set(envs), set(models.ENVS), backend)
+            self.assertEqual(set(envs), {"main", "speech", "voxcpm", "edit", "separate"} | ({"pipeline"} if backend == "cuda" else set()), backend)
             for name, (_, _, pinned, _) in envs.items():
                 self.assertTrue((ROOT / "requirements" / pinned).exists(), f"{backend}/{name}: {pinned}")
         from kakapo.runtime import registry as rg
@@ -155,7 +155,7 @@ class EnvironmentTest(BackendCase):
         with mock.patch.object(models, "uv", return_value="/bin/uv"):
             self.assertRegex(models.env_commands("edit")[-1][-1], r"^dots\.tts @ https://github\.com/[\w./-]+/archive/[0-9a-f]{40}\.zip$")
             self.assertIn("voxcpm==2.0.3", models.env_commands("voxcpm")[1][2])
-            self.assertEqual(models.envs()["main"][2].name, "pipeline-linux-py313.txt")
+            self.assertEqual({models.envs()[e][2].name for e in ("main", "pipeline")}, {"pipeline-cuda.txt"})  # one list: the installer's and the runtime's
         # each is the lock file of a bundled plugin that runs there
         self.assertEqual({models.envs()[e][2].name for e in ("speech", "voxcpm", "edit")}, {"speech-cuda.txt", "voxcpm-cuda.txt", "edit-cuda.txt"})
 

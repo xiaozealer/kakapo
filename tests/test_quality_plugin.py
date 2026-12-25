@@ -122,7 +122,7 @@ def test_the_plugin_answers_the_quality_step_on_both_backends():
         assert [p.id for p in reg.serving("score_quality/1")] == [PLUGIN]
         p = reg.get(PLUGIN)
         assert p.source == "bundled" and p.manifest.protocol == 1 and p.manifest.catalogue == {"id": "quality", "task": "listening", "order": 85}
-        assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == "main" and not p.variant.lock
+        assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == ("main" if backend == "mlx" else "pipeline") and not p.variant.lock
         assert p.command("/env/python") == ["/env/python", str(FOLDER / "worker.py")]
         assert p.manifest.licence.verified is False
         # torch.hub's two files, which set-up fetches by address into PyTorch's hub cache, laid out as torch.hub lays them out

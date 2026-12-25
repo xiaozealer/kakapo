@@ -141,7 +141,7 @@ outputs = "unrestricted"       # unrestricted | non-commercial | conditional | a
 [[variant]]
 name = "mlx-bf16"              # default: the backend
 backend = "mlx"                # mlx | cuda | cpu | remote: the studio it runs in (mlx: the Mac's, whether the worker uses MLX or PyTorch on the Apple GPU)
-platforms = ["darwin-arm64"]   # default by backend: mlx darwin-arm64, cuda linux-x86_64, cpu and remote any
+platforms = ["darwin-arm64"]   # default by backend: mlx darwin-arm64, cuda linux-x86_64 and windows-x86_64, cpu and remote any
 python = "3.11"
 lock = "locks/mlx-py313.txt"    # default locks/<name>.txt when it (or a .in, or requirements.in) is there; none: no packages
 # no_deps = ["pkg==1.2.3"]     # optional: installed after the lock, each without its dependencies (name==version only)

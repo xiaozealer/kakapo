@@ -743,7 +743,7 @@ def env_commands(plugin, venv, tool=None) -> list:
     py = portable.env_python(venv)
     cmds = [[tool, "venv", "--allow-existing", "--python", v.python, str(venv)]]
     if _requirements(lock):
-        cmds.append([tool, "pip", "install", "--python", str(py), "-r", str(lock)])
+        cmds.append([tool, "pip", "install", "--python", str(py), *(["--no-deps"] if lockfiles.overrides(lock) else []), "-r", str(lock)])
     if v.no_deps:  # after the lock, so nothing they declare is fetched or overwrites what the lock pinned
         cmds.append([tool, "pip", "install", "--python", str(py), "--no-deps", *v.no_deps])
     return cmds

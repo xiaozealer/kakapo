@@ -5,9 +5,10 @@ sheet does, and then uses that.
     python -X utf8 scripts/runtimes_check.py --into <a new empty folder>
 
 It says a line with each speaking model, has each listening runtime write it down, and with --music makes a few seconds of music (a download of
-several GB). --studio adds Studio's own larger models for an NVIDIA GPU (40 GB of downloads): VoxCPM2 speaks a line in the
+several GB). --studio adds Studio's own larger models for an NVIDIA GPU (50 GB of downloads): VoxCPM2 speaks a line in the
 first model's voice, Qwen3-ASR and the speaker detector listen to it, one model takes the voice out of it, one changes a
-word of it, one translates it, two tell how it sounds, one writes down a line in Chinese, and the directors answer a question. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a
+word of it, one translates it, two tell how it sounds, one writes down a line in Chinese, the directors answer a
+question and one makes music. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a
 computer without an NVIDIA GPU. report.json has what was recommended, the times and the results. Exit status 0 only when every check passed."""
 from __future__ import annotations
 
@@ -30,7 +31,7 @@ HEARS = ("openai/whisper-tiny.en",             # Apache-2.0, the same Whisper in
 ELSEWHERE = {"Systran/faster-whisper-tiny.en": "darwin-arm64"}  # where no runtime runs it, and the user is told what to choose
 STUDIO = ("openbmb.voxcpm2", "qwen.qwen3-asr", "nvidia.nemotron3-diarization", "kimberleyjensen.mel-band-roformer",
           "dots.tts-edit", "qwen.qwen3.5-translate", "astar.meralion-ser", "sarulab.utmos22-strong", "funasr.paraformer-zh",
-          "kakapo.director-0.8b", "kakapo.director-2b")
+          "kakapo.director-0.8b", "kakapo.director-2b", "acestep.ace-step-1.5")
 CHINESE = "雨停了，海面又恢复了平静。"
 
 
@@ -144,7 +145,6 @@ def main(argv=None) -> int:
 
     spoke = {"ok": False}
     print(f"{here}, backends {', '.join(report['backends'])}, GPUs {report['gpus'] or 'none'}", flush=True)
-    music = out / "music.wav"
     try:
         for n, repo in enumerate(SPEAKS):
             said = out / f"said {n + 1}.wav"
@@ -187,13 +187,14 @@ def main(argv=None) -> int:
                                                     "voice": {"refs": [{"audio": str(said), "text": LINE}]}}, lambda r: faults(look(line), CHINESE, "zh"))
                 use("listening", STUDIO[8], "transcribe/1", {"key": "heard", "audio": str(line), "lang": "zh", "words": True},
                     lambda r: heard(r, CHINESE, "zh"))
-            for name in [x for x in STUDIO[9:] if x in studio]:
+            for name in [x for x in STUDIO[9:11] if x in studio]:
                 ask = {"key": "answer", "prompt": f"Read this line and name the building in it: {LINE}", "max_tokens": 200, "schema": {
                     "type": "object", "properties": {"building": {"type": "string"}}, "required": ["building"], "additionalProperties": False}}
                 use("directing", name, "chat/1", ask, answered)
-        if a.music:
-            use("music", a.music, "music/1", {"key": "music", "prompt": "calm solo piano, slow and warm", "lyrics": None, "dur_s": 8.0, "seed": 0,
-                                              "out": str(music)}, lambda r: faults(look(music)))
+        for name in [x for x in (a.music, STUDIO[11] if STUDIO[11] in studio else None) if x]:
+            music = out / f"music-{name.rpartition('/')[2]}.wav"
+            use("music", name, "music/1", {"key": "music", "prompt": "calm solo piano, slow and warm", "lyrics": None, "dur_s": 12.0, "seed": 0,
+                                           "out": str(music)}, lambda r, made=music: faults(look(made)))
     finally:
         limit.cancel()
         for p in pools:

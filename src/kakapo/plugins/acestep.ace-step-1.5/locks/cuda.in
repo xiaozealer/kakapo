@@ -1,0 +1,4 @@
+# What the worker needs with an NVIDIA GPU, on Linux and Windows: the ace-step library at the commit of mlx.in, with what it
+# declares but for what cuda.override says. Locked without the studio's baseline, as mlx.in is.
+ace-step @ https://github.com/ACE-Step/ACE-Step-1.5/archive/ca1e85fe9430179831e6bc6be790c332190a3866.zip
+msvc-runtime ; sys_platform == "win32"

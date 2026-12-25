@@ -236,7 +236,7 @@ plugins' manifests.
 
 ## Local speech server
 
-On NVIDIA Linux or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLang-Omni. Use the NVIDIA checkpoint you already have. The MLX conversion in the table above is for Apple silicon.
+On Linux, Windows or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLang-Omni. Use the NVIDIA checkpoint you already have. The MLX conversion in the table above is for Apple silicon.
 
 If your server is running on this machine, skip to step 3.
 

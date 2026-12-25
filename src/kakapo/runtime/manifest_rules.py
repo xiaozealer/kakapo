@@ -649,7 +649,7 @@ def _files(r, w, at, source, store, platforms=()):
     return tuple(out)
 
 
-BORROWED = ("python", "lock", "no_deps", "entry", "module", "args", "env")  # what a model's variant takes from its runtime
+BORROWED = ("python", "lock", "no_deps", "entry", "module", "args", "env", "needs_gpu")  # what a model's variant takes from its runtime
 
 
 def _variant(r, v, i, protocol, envs, borrowed=False):

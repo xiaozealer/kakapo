@@ -1,0 +1,12 @@
+# In place of what the library asks for: one PyTorch for both systems, where it pins two that PyPI does not have. PyPI has
+# PyTorch with CUDA for Linux; for Windows PyPI's runs on the CPU only, so PyTorch's own wheel is named by its address.
+torch==2.12.1 ; sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cu130/torch-2.12.1%2Bcu130-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
+torchvision==0.27.1 ; sys_platform == "linux"
+torchvision @ https://download.pytorch.org/whl/cu130/torchvision-0.27.1%2Bcu130-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
+torchaudio==2.11.1
+# not published: a folder of the library's repository, for a planner this worker does not start (it runs on PyTorch)
+nano-vllm ; sys_platform == "none"
+# as the library asks, without its marker for ARM processors, which would have uv look for a Windows PyTorch for those
+torchcodec>=0.9.1
+torchao>=0.16.0,<0.17.0

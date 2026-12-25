@@ -118,7 +118,8 @@ def test_each_default():
     assert m.ops[0].direction == dict.fromkeys(mf.CONTROLS, "none")  # no [op.direction]: every control is none
     by_backend = SMALLEST.replace('backend = "cpu"', 'backend = "mlx"\nenv = "main"').replace('python = "3.13"\n', "")
     assert parse(by_backend).variants[0].platforms == ("darwin-arm64",)
-    assert parse(by_backend.replace('"mlx"', '"cuda"')).variants[0].platforms == ("linux-x86_64",)
+    cuda = parse(by_backend.replace('"mlx"', '"cuda"')).variants[0]
+    assert (cuda.platforms, cuda.preview, cuda.needs_gpu) == (("linux-x86_64", "windows-x86_64"), ("windows-x86_64",), False)
     remote = SMALLEST.replace('backend = "cpu"', 'backend = "remote"').replace('python = "3.13"\n', "")
     assert (parse(remote).variants[0].name, parse(remote).variants[0].platforms) == ("remote", ())
     weights = SMALLEST.replace("memory_gb = 0.1\n", 'memory_gb = 0.1\n[[variant.weights]]\nsource = "huggingface"\nrepo = "a/b"\nsize_mb = 1\n')
@@ -217,7 +218,8 @@ size_mb = 10
 [[variant]]
 name = "cuda"
 backend = "cuda"
-platforms = ["linux-x86_64"]
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = ["windows-x86_64"]
 env = "main"
 entry = "worker.py"
 memory_gb = 5

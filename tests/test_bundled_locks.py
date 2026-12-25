@@ -30,7 +30,9 @@ REWORDED = {("asr", "about"): ("Hears recordings in Chinese, English and 28 othe
                                  "description of each delivery and sounds such as sighs."),  # external servers manage their own memory
             ("drama3", "about_zh"): "用克隆的声音朗读句子，支持中文、英文和许多其他语言，按导演对每句演绎的描述来说，也能发出叹气等声音。",
             ("mlx", "voxcpm2", "env"): "",  # on a Mac too (its NVIDIA build keeps the voxcpm environment)
-            ("breeze-tts-2", "env"): ""}  # and Breeze TTS 2 (Mac only)
+            ("breeze-tts-2", "env"): "",  # and Breeze TTS 2 (Mac only)
+            # their own runtime where the app's Python has no PyTorch, from the installer's list (2026-12-25)
+            **{("cuda", x, "env"): "pipeline" for x in ("recognition", "emotion", "director-0.8b", "director-2b")}}
 # rows the catalogue gained since that day: the quality scorer, whose files set-up now fetches by address (store = "torch_hub")
 ADDED = {"quality"}
 
@@ -92,7 +94,7 @@ class Before(WorkspaceCase):
     def test_every_environment_is_made_by_the_same_commands(self):
         for b, was in BEFORE.items():
             with self.backend(b):
-                self.assertEqual(set(models.env_table(b)), set(was["envs"]), b)
+                self.assertEqual(set(models.env_table(b)) - {"pipeline"}, set(was["envs"]), b)
                 for env, e in was["envs"].items():
                     version, python, _file, extra = models.env_table(b)[env]
                     path = e["python"] if env == "main" else f"<ws>/work/runtimes/{env}-{b}-py313/bin/python"
@@ -143,13 +145,12 @@ def test_each_named_runtime_has_one_lock_and_bundled_python_matches_ci():
                 assert not v.lock and not v.no_deps, (p.id, v.name)
                 lock = models.env_table(v.backend)[v.env][2]
                 assert lock.is_file() and pins(lock)
-                if v.env != "main":
-                    seen.add(lock)
+                seen.add(lock)
     for runtime in chat_runtimes.FAMILIES:
         lock = chat_runtimes._lock(runtime)
         assert lock.is_file() and pins(lock)
         seen.add(lock)
-    assert seen == set(models.LOCKS.glob("*.txt"))
+    assert {x for x in seen if x.parent == models.LOCKS} == set(models.LOCKS.glob("*.txt"))
 
 
 def test_the_separator_file_the_pipeline_reads_is_the_plugins():

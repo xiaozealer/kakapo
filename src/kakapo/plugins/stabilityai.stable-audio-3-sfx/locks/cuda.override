@@ -1,0 +1,6 @@
+# The PyTorch the library pins: PyPI's has CUDA for Linux; for Windows PyPI's runs on the CPU only, so PyTorch's own wheels
+# of the same version are named by their addresses.
+torch==2.7.1 ; sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cu126/torch-2.7.1%2Bcu126-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
+torchaudio==2.7.1 ; sys_platform == "linux"
+torchaudio @ https://download.pytorch.org/whl/cu126/torchaudio-2.7.1%2Bcu126-cp313-cp313-win_amd64.whl ; sys_platform == "win32"

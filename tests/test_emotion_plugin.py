@@ -99,7 +99,7 @@ def test_the_plugin_is_listed_under_emotion_on_both_backends():
         assert PLUGIN in [p.id for p in reg.serving("emotion/1")]
         p = reg.get(PLUGIN)
         assert p.source == "bundled" and p.manifest.protocol == 1 and p.manifest.catalogue["id"] == "emotion"
-        assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == "main"
+        assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == ("main" if backend == "mlx" else "pipeline")
         assert p.command("/env/python") == ["/env/python", str(FOLDER / "worker.py")]
         assert p.manifest.licence.verified is False
         assert (entry["plugin"], entry["name"]) == (PLUGIN, p.manifest.name)  # its row in the Models sheet is this plugin

@@ -103,7 +103,7 @@ def item(tmp_path, key, prompt="Rain on a tin roof.", dur_s=2.0, **fields):
 
 # ----- the manifests and the registry -----
 
-def test_each_plugin_is_bundled_for_the_mac_and_serves_its_operation():
+def test_each_plugin_is_bundled_and_serves_its_operation():
     mac = rg.load(backend="mlx", platform="darwin-arm64", installed=False)
     assert mac.problems == []
     assert [p.id for p in mac.serving("music/1")] == [ACE]
@@ -117,7 +117,8 @@ def test_each_plugin_is_bundled_for_the_mac_and_serves_its_operation():
         assert p.manifest.licence.verified is False
         assert [w.source for w in p.variant.weights] == ["huggingface"]
     linux = rg.load(backend="cuda", platform="linux-x86_64", installed=False)
-    assert all(linux.get(pid).variant is None for pid in PLUGIN)  # Mac only, for now
+    here = {pid for pid in PLUGIN if linux.get(pid).variant is not None}  # the others are built on MLX
+    assert here == {"acestep.ace-step-1.5", "stabilityai.stable-audio-3-sfx"} & set(PLUGIN)
 
 
 def test_the_licence_facts_are_the_ones_read_on_the_publishers_pages():

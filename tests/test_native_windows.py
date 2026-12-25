@@ -20,7 +20,7 @@ from kakapo_plugin import _vs_worker
 
 from kakapo import cli, config, exports, models, portable
 from kakapo.project.artifacts import ArtifactStore
-from kakapo.runtime import manifest_rules, share, weights
+from kakapo.runtime import manifest_rules, registry, share, weights
 from tests.helpers import WorkspaceCase
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,10 +40,11 @@ class WithoutUnixTest(WorkspaceCase):
         self.assertEqual(got["platform"].split("-")[0], "windows")
         self.assertTrue(got["page"])
         self.assertEqual((got["clips"], got["reopened"].split()[0]), (1, "夜航"))
-        # an NVIDIA card was reported, and still nothing built for Linux is offered
-        self.assertEqual(got["entries"], ["voxcpm2", "asr", "diarize"])
-        own = {k for k, v in got["plugins"].items() if v != "remote" and not k.startswith("kakapo.")}
-        self.assertEqual(own, {"hexgrad.kokoro-82m", "openbmb.voxcpm2", "qwen.qwen3-asr", "nvidia.nemotron3-diarization"})
+        # an NVIDIA card was reported: what a Linux computer with one is offered, and nothing else
+        linux = {p.id: p for p in registry.Registry(backend="cuda", platform="linux-x86_64", installed=False).plugins() if p.variant}
+        self.assertEqual({k for k, v in got["plugins"].items() if v != "remote"}, {
+            k for k, p in linux.items() if p.variant.backend != "remote" and p.manifest.runtime is None})  # runtimes are listed apart
+        self.assertLessEqual({"voxcpm2", "dots-edit", "asr", "recognition", "emotion", "music-removal", "diarize", "director-2b"}, set(got["entries"]))
         # what Windows cannot confine or publish safely is off, not weaker; the launch secret is consumed all the same
         self.assertFalse(got["sandbox"][0])
         self.assertFalse(got["files"])

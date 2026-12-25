@@ -163,7 +163,7 @@ def test_two_backends_share_variant_defaults(tmp_path):
     assert any(x.startswith("[variant_defaults]") for x in lines) and lines.count("[[variant]]") == 2 and toml.count("python =") == 1
     m = mf.load(folder)
     assert [(v.name, v.backend, v.platforms, v.python) for v in m.variants] == [
-        ("mlx", "mlx", ("darwin-arm64",), "3.13"), ("cuda", "cuda", ("linux-x86_64",), "3.13")]
+        ("mlx", "mlx", ("darwin-arm64",), "3.13"), ("cuda", "cuda", ("linux-x86_64", "windows-x86_64"), "3.13")]
     report = vs.run(folder, variant="mlx" if sys.platform == "darwin" else "cuda")
     assert report.ok, report.text()
 

@@ -658,6 +658,8 @@ def lock_command(folder, variant, requirements, baseline=None, tool="uv", projec
         cmd += ["--universal", *(["--project", str(project)] if project else [])]
     elif variant.platforms and variant.platforms[0] in TRIPLES:
         cmd += ["--python-platform", TRIPLES[variant.platforms[0]]]
+    if (ours := lockfiles.overrides(Path(folder) / variant.lock)) is not None:
+        cmd += ["--override", str(ours)]
     if baseline is not None:
         cmd += ["-c", str(baseline)]
     return cmd

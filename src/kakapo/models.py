@@ -646,7 +646,7 @@ def main(argv=None):
 
     i = sub.add_parser("install", help="set up and download one or more models")
     known = ([m["id"] for b in ENV_HOMES for m in entries(b)] + [speak.model_id(p) for p in speak.narrators(_bundled()[0])]
-             + [i for p in _bundled()[0].plugins() if (i := p.manifest.catalogue.get("id"))])  # one with no build here is told why
+             + [p.manifest.catalogue["id"] for p in _bundled()[0].plugins() if p.manifest.catalogue.get("id")])  # one with no build here is told why
     i.add_argument("ids", nargs="+", choices=list(dict.fromkeys(known)))
     i.add_argument("--narrate", action="store_true", help="the first narrator among them is the one to start with, unless one was chosen before")
     i.add_argument("--accept", action="store_true", help=argparse.SUPPRESS)  # no longer needed: kept so older scripts still run

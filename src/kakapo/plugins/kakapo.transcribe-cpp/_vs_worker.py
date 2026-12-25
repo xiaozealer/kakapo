@@ -298,7 +298,7 @@ def this_platform() -> str:
 
 
 # where a variant that does not list its platforms runs (the manifest's rule): by its backend; others anywhere
-BACKEND_PLATFORMS = {"mlx": ["darwin-arm64"], "cuda": ["linux-x86_64"]}
+BACKEND_PLATFORMS = {"mlx": ["darwin-arm64"], "cuda": ["linux-x86_64", "windows-x86_64"]}
 
 
 def _plain_toml(text: str) -> dict:
