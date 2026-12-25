@@ -28,7 +28,7 @@ LOCKS = ROOT / "requirements"
 
 
 class WithoutUnixTest(WorkspaceCase):
-    def test_the_editor_starts_and_keeps_a_project_and_offers_no_unverified_model(self):
+    def test_the_editor_starts_and_keeps_a_project_and_offers_only_the_tested_model(self):
         # A process of its own: the change reaches the whole interpreter.
         env = {k: v for k, v in os.environ.items() if not k.startswith("KAKAPO_")}
         env.update(KAKAPO_WORKSPACE=str(self.ws), PYTHONUTF8="1", HF_HUB_OFFLINE="1",
@@ -42,7 +42,7 @@ class WithoutUnixTest(WorkspaceCase):
         self.assertEqual((got["clips"], got["reopened"].split()[0]), (1, "夜航"))
         # an NVIDIA card was reported, and still nothing built for Linux is offered
         self.assertEqual(got["entries"], [])
-        self.assertEqual(set(got["plugins"].values()) - {"remote"}, set())
+        self.assertEqual({k for k, v in got["plugins"].items() if v != "remote"}, {"hexgrad.kokoro-82m"})  # the one tested on Windows
         # what Windows cannot confine or publish safely is off, not weaker; the launch secret is consumed all the same
         self.assertFalse(got["sandbox"][0])
         self.assertFalse(got["files"])

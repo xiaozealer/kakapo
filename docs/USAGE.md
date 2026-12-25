@@ -11,6 +11,7 @@ Start with [Last Train Home](../README.md#try-the-scene). It’s a 16-second mix
 | macOS | Apple silicon. Compatible workers use MLX. |
 | Linux | x86-64, NVIDIA GPU and driver 580 or newer. Check [GPU memory](MODELS.md#nvidia-gpus). |
 | Windows | WSL2 with the NVIDIA WSL driver. Use the Linux instructions inside Ubuntu or Fedora. |
+| Windows or Linux, experimental desktop app | Windows 11 or Ubuntu 22.04 and later, x86-64. No WSL2 or GPU needed. See [Packaged previews](#packaged-previews). |
 
 The source preview was tested on Apple silicon. Fresh source installs also passed on Ubuntu 22.04 with an NVIDIA RTX 5090 and RTX PRO 6000. WSL2 still needs verification. The installer sets up Python 3.13. Kakapo can use bundled FFmpeg for editing. Install `ffprobe` as well for audiobook ingestion. It comes with `ffmpeg` on Homebrew and Ubuntu, and `ffmpeg-free` on Fedora.
 
@@ -59,7 +60,7 @@ Use `bash scripts/launch.sh status` to check the server and selected models. Use
 
 ### Packaged previews
 
-Open [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) and expand **Assets** under the preview you want. Pick the macOS disk image, Linux setup program or Windows WSL2 executable. Models are downloaded separately.
+Open [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) and expand **Assets** under the preview you want. Pick the macOS disk image, the experimental desktop app for Windows or Linux, or the setup program for Linux or Windows WSL2 with an NVIDIA GPU. Models are downloaded separately.
 
 **Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
@@ -87,7 +88,16 @@ Before distributing it publicly, review the runtime licences and verify the fina
 
 </details>
 
-**Linux and Windows preview installers** · Use the matching x86-64 installer. Both include the editor, its source and two sample projects. Setup downloads about 6 GB of dependencies on the first run. Choose models separately in Kakapo.
+**Experimental desktop app for Windows and Linux** · It brings its own Python and editor, so it needs no WSL2, terminal or GPU.
+
+| Platform | How to install | How to open |
+| --- | --- | --- |
+| Windows 11 | Run `Windows-x64-Desktop-Experimental.exe`. It is not signed, so SmartScreen may warn about it. | Open Kakapo Preview from the desktop or Start and choose **Open Studio**. |
+| Ubuntu or Debian | In the download folder, run `sudo apt install ./Kakapo-*-Linux-x86_64-Desktop-Experimental.deb`. | Open Kakapo Preview from Applications and choose **Open Studio**. |
+
+At first launch, choose **Kokoro 82M** (0.3 GB) to generate speech on the computer's own processor. On Windows it uses an NVIDIA GPU when there is one. It speaks in its own voices and does not clone yours. Other local models are still being tested on Windows. To try them, set `KAKAPO_PREVIEW_BUILDS=1` before the app starts. Recording from a microphone, waking from sleep and upgrading over an older version have not been tested on real computers, so keep a copy of work you care about with **Save Project File…**. The app keeps its own workspace and does not open a library from WSL2 by itself. [Bring a project over](../desktop/README.md#bring-a-project-over-from-wsl2).
+
+**Linux and Windows WSL2 setup programs** · Use the matching x86-64 installer. Both include the editor, its source and two sample projects. Setup downloads about 6 GB of dependencies on the first run. Choose models separately in Kakapo.
 
 | Platform | How to install | How to open |
 | --- | --- | --- |

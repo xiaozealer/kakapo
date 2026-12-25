@@ -148,7 +148,7 @@ def _call(fn, *args, **kw):
 
 def _providers(reg=None):
     """Only bundled manifests may supply executable downloads. Clients send IDs."""
-    return {p.id: p for p in (reg or registry.load(workspace=config.workspace())).runtimes()
+    return {p.id: p for p in (reg or registry.load(workspace=config.workspace())).programs()
             if p.source == "bundled" and p.variant and p.variant.weights
             and all(w.files and not w.owner and not w.store for w in p.variant.weights)}
 

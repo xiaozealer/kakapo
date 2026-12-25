@@ -237,6 +237,18 @@ class TransformersRuntime(unittest.TestCase):
         self.assertFalse(hub.judge(MMS, hub.Runtime(self.on(windows, "").get(TF)), platform=windows)["runs"])
         self.assertTrue(hub.judge(MMS, hub.Runtime(self.on(windows).get(TF)), platform=windows)["runs"])
 
+    def test_a_program_a_bundled_model_runs_on_is_listed_though_its_runtime_is_a_preview(self):
+        cpp, kokoro = "kakapo.audio-cpp", "hexgrad.kokoro-82m"
+        for platform, preview, name in (("windows-x86_64", "", "vulkan-windows"), ("windows-x86_64", "1", "vulkan-windows"),
+                                        ("linux-x86_64", "", "cpu"), ("linux-x86_64", "1", "vulkan")):
+            with self.subTest(platform=platform, preview=preview):
+                reg = self.on(platform, preview)
+                self.assertEqual(reg.get(cpp).variant is not None, preview == "1")  # what other models may run on
+                program = next(p for p in reg.programs() if p.id == cpp)
+                self.assertEqual((program.variant.name, reg.get(kokoro).variant.name), (name, name))
+                own = [w for w in reg.get(kokoro).variant.weights if w.owner == cpp]
+                self.assertEqual([w.files for w in own], [w.files for w in program.variant.weights])  # what it downloaded, to remove
+
     def test_a_model_never_takes_another_systems_build(self):
         windows = "windows-x86_64"
         f = hub.inspect(MMS["id"], get=Hub(MMS), platform=windows, task="speech", registry=self.on(windows))

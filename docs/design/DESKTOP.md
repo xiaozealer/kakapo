@@ -2,7 +2,7 @@
 
 **Decision** — Adopt Electron for Windows and Linux. Keep the Swift app on macOS and the existing browser and headless entry points. Bundle a native editor on both platforms. Run the editor directly on each host and qualify GPU workers separately.
 
-**Status** — A [development preview](../../desktop/README.md) implements the private backend, workspace ownership, save-on-close, recovery and Electron host. The release still uses its existing launchers. Target-OS qualification is pending.
+**Status** — A [development preview](../../desktop/README.md) implements the private backend, workspace ownership, save-on-close, recovery and Electron host. Releases carry it as an experimental download beside the existing launchers. Target-OS qualification is pending.
 
 ## What a user gets
 
@@ -103,4 +103,4 @@ Before replacing shortcuts, start the candidate against a temporary workspace an
 | Hardware | For each advertised GPU path, generate one real line, cancel another, restart and reuse the selected model on the target OS. An Ubuntu GPU test alone cannot qualify native Windows. |
 | Cost | Compare cold and warm time to editable UI, idle memory across the process tree, installer size, first inference and audio stability against the existing launcher on the same hardware. Investigate regressions before promotion. |
 
-**Remaining work** — Qualify both packaged targets, verify audio hardware, and add installation discovery, optional worker provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Keep preview packaging separate from published releases until the checks pass.
+**Remaining work** — Qualify both packaged targets, verify audio hardware, and add installation discovery, optional worker provisioning, independent CLI writer coordination, native Windows process containment and signed upgrades. Publish the packages only beside the existing downloads, marked experimental, until the checks pass.

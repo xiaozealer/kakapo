@@ -413,6 +413,10 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         for p in r.plugins():
             if p.manifest.runtime is not None:
                 continue
+            if p.source == "bundled" and p.variant is None and p.manifest.model is not None:
+                runtime = r.get(p.manifest.model.runtime)
+                if runtime is not None and runtime.variant is not None:
+                    continue  # bundled for other systems: here its runtime finds the model on Hugging Face
             row = entry(p, ws, jobs)
             if "separate/1" in p.ops:
                 row["stems"] = discovery.capabilities(discovery.inspect(p, ws), "separate/1")["stems"]["value"]

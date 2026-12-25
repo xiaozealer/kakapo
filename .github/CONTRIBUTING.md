@@ -100,10 +100,11 @@ Use the private reporting process in [SECURITY.md](SECURITY.md) for security pro
 ## Building release installers
 
 Publishing a GitHub release or prerelease for a protected version tag (for example,
-`v0.4.0-preview`) automatically rebuilds the macOS, Linux and Windows WSL2 installers.
+`v0.4.0-preview`) automatically rebuilds the macOS, Linux and Windows WSL2 installers. The experimental
+desktop app for Windows and Linux is then built on each system and added.
 The version must match `pyproject.toml`. Use a commit from `main`. The build waits
 for push CI on that commit and uses the tagged source even if the branch advances.
-The release is visible during the build. Only the three installer names are replaced.
+The release is visible during the build. Only these five installer names are replaced.
 
 To review installers privately first, tag the current green `main` commit and run
 **Actions → Build release installers** on `main` with the tag and a blank release ID.

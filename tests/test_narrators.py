@@ -73,8 +73,19 @@ def test_a_computer_the_large_narrators_have_no_build_for_is_offered_a_small_one
         reg = registry.load(backend=backend, platform=platform, installed=False)
         assert not reg.problems
         offered[preview] = [r["plugin"] for r in narrators.ranked(narrators.options(reg, tmp_path, room=16.0))]
-        assert (reg.get("hexgrad.kokoro-82m") is not None) == (preview == "1")  # nothing of it is shown while it is tested
-    assert offered == {"0": [], "1": ["hexgrad.kokoro-82m"]}
+        audio = reg.get("kakapo.audio-cpp")  # its own builds here are previews: other models of it stay hidden
+        assert (audio.variant is not None) == (preview == "1")
+    assert offered == {"0": ["hexgrad.kokoro-82m"], "1": ["hexgrad.kokoro-82m"]}
+
+
+def test_a_linux_computer_with_a_gpu_uses_the_small_narrators_tested_build(tmp_path, monkeypatch):
+    names = {}
+    for preview in ("0", "1"):
+        monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", preview)
+        reg = registry.load(backend="cuda", platform="linux-x86_64", installed=False)
+        names[preview] = reg.get("hexgrad.kokoro-82m").variant.name
+        assert VOX in {r["plugin"] for r in narrators.options(reg, tmp_path, room=23.0)}
+    assert names == {"0": "cpu", "1": "vulkan"}
 
 
 def test_a_model_that_cannot_be_set_up_is_left_out(here, tmp_path, monkeypatch):

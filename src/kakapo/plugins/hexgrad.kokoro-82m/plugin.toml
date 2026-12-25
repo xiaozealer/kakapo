@@ -1,7 +1,8 @@
 # Kokoro 82M (hexgrad), run by the audio.cpp runtime on Windows and Linux: data only ([model]), model.json is what the
 # runtime's worker runs it by. It is small enough for a computer with no GPU and speaks in voices of its own, so it is a
 # first narrator where the larger models have no build. A Mac has those, and finds this one on Hugging Face.
-# Every build is a preview, as the runtime's builds for these systems are: it is not offered without KAKAPO_PREVIEW_BUILDS=1.
+# It was tested on Windows and Linux, so it is offered there though its runtime's builds are still previews. The one for an
+# NVIDIA GPU on Linux has not run there yet: until then such a computer uses the CPU build, which is quick enough.
 
 [plugin]
 id = "hexgrad.kokoro-82m"
@@ -49,7 +50,6 @@ backend = "cuda"
 platforms = ["windows-x86_64"]
 memory_gb = 2
 measured = false
-preview = true
 [[variant.weights]]
 name = "main"
 source = "huggingface"
@@ -64,7 +64,6 @@ backend = "cpu"
 platforms = ["linux-x86_64"]
 memory_gb = 2
 measured = false
-preview = true
 [[variant.weights]]
 name = "main"
 source = "huggingface"
@@ -79,7 +78,6 @@ backend = "cpu"
 platforms = ["windows-x86_64"]
 memory_gb = 2
 measured = false
-preview = true
 [[variant.weights]]
 name = "main"
 source = "huggingface"

@@ -305,9 +305,11 @@ class Registry:
         self._envs = envs
         self._plugins: dict[str, Plugin] = {}
         self.problems: list[Problem] = []
+        self._lent = {}  # runtime id -> its build that a bundled model runs on here, where it is a preview for the others
         self._scan()
 
     def _scan(self):
+        every = {}  # plugin id -> its variants, those still previews too
         for source, root in (("bundled", self.bundled_dir), ("installed", self.installed_dir)):
             if root is None or not root.is_dir():
                 continue
@@ -340,6 +342,7 @@ class Registry:
                 if m.id in self._plugins:
                     self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id {m.id!r} is already taken by the {self._plugins[m.id].source} plugin of that name, so this one is ignored."))
                     continue
+                every[m.id] = m.variants
                 if not previews() and any(v.preview for v in m.variants):
                     m = replace(m, variants=tuple(v for v in m.variants if not v.preview))
                     if not m.variants:
@@ -350,23 +353,29 @@ class Registry:
                 self._plugins[m.id] = Plugin(m, select.variant_for(m, self.backend, self.platform, remote=True), source, str(folder), linked)
         for p in [p for p in self._plugins.values() if p.manifest.model is not None]:
             try:
-                self._plugins[p.id] = self._with_runtime(p)
+                self._plugins[p.id] = self._with_runtime(p, every)
             except mf.ManifestError as e:
                 del self._plugins[p.id]
                 self.problems.append(Problem(p.folder, str(e)))
         for p in [p for p in self._plugins.values() if any(v.runtime for v in p.manifest.variants)]:
             self._with_variant_runtimes(p)
 
-    def _with_runtime(self, p) -> Plugin:
+    def _with_runtime(self, p, every) -> Plugin:
         """A model of a runtime with its runtime's code: each variant takes the python, lock, entry and args of the
         runtime's variant of the same name (else of the same backend), its platforms when it names none, the family's
         lock when the runtime has one (a model whose weights are converted at set-up: its converter's lock, which has
         what converting needs), and the runtime variant's own weights (a program it runs: kept once, in the runtime's
-        folder of weights, for all its models)."""
+        folder of weights, for all its models). every: all the variants of each plugin, previews too. The studio's own
+        model may name a platform its runtime's build is still a preview on: that build was tested with this model, and
+        stays hidden for the others."""
         m, want = p.manifest, p.manifest.model
         rt = self._plugins.get(want.runtime)
         if rt is None or rt.manifest.runtime is None:
             raise mf.ManifestError(m.file, "[model] runtime", f"names {want.runtime!r}, which is not a runtime here: add that runtime first")
+        if p.source == "bundled" and rt.source == "bundled":
+            named = {x for v in m.variants for x in v.platforms}
+            extra = tuple(v for v in every[rt.id] if v.preview and named & set(v.platforms))
+            rt = replace(rt, manifest=replace(rt.manifest, variants=tuple(v for v in rt.manifest.variants if v not in extra) + extra))
         spec = rt.manifest.runtime
         if want.convert and not spec.convert:
             raise mf.ManifestError(m.file, "[model] convert", f"names a converter, but the runtime {rt.name} converts no weights")
@@ -380,7 +389,12 @@ class Registry:
             variants += _built(v, _runtime_builds(rt, v), spec.locks, lock_of, rt.id)
         m = replace(m, variants=tuple(variants), protocol=rt.manifest.protocol,
                     model=replace(want, program=spec.convert if want.convert else ""))
-        return replace(p, manifest=m, variant=select.variant_for(m, self.backend, self.platform, remote=True), code=rt.folder)
+        mine = select.variant_for(m, self.backend, self.platform, remote=True)
+        if rt.variant is None and mine is not None and p.source == rt.source == "bundled":
+            self._lent[rt.id] = next((v for v in rt.manifest.variants if v.backend == mine.backend and set(mine.platforms) <= set(v.platforms)
+                                      and all(replace(w, owner=rt.id) in mine.weights for w in v.weights)), None)
+        return replace(p, manifest=m, variant=mine, code=rt.folder)
+
     def _with_variant_runtimes(self, p):
         """A plugin whose variants may name a runtime: each such variant with its runtime's code (as _with_runtime gives
         a model of one), the runtime's folder in Variant.code. A variant that cannot be run so is left out, with a
@@ -430,6 +444,10 @@ class Registry:
     def runtimes(self, task=None) -> list:
         """The runtimes here ([runtime]); with `task`, those that can find models of that kind of work on Hugging Face."""
         return [p for p in self._plugins.values() if p.manifest.runtime is not None and (task is None or task in p.manifest.runtime.tasks())]
+
+    def programs(self) -> list:
+        """The runtimes with the build their models run on here: a runtime's own, else the one a bundled model of it does."""
+        return [replace(p, variant=p.variant or self._lent.get(p.id)) for p in self.runtimes()]
 
     def serving(self, op) -> list:
         """The plugins with a variant here that serve `op` ("speak" or "speak/1")."""

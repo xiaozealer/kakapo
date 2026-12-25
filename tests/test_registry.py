@@ -34,6 +34,7 @@ MADE = ("acestep.ace-step-1.5", "openmoss.moss-soundeffect-2", "stabilityai.stab
 SEPARATORS = ("demucs.htdemucs", "demucs.htdemucs-6s")
 RUNTIMES = ("kakapo.audio-cpp", "kakapo.demucs-mlx", "kakapo.diffusers", "kakapo.faster-whisper", "kakapo.mlx-audio", "kakapo.transcribe-cpp",
             "kakapo.transformers")
+ELSEWHERE = ("hexgrad.kokoro-82m",)  # a small narrator of the audio.cpp runtime, bundled for Windows and Linux
 OWN_ENV = ("rikorose.deepfilternet3",)  # other bundled plugins with no catalogue entry and an environment of their own: Mac only
 TEXT = ("qwen.qwen3.5-translate",)  # bundled translate/1 plugins: an environment of their own, no catalogue entry
 
@@ -114,7 +115,7 @@ class CatalogueFromManifests(WorkspaceCase):
     def test_every_bundled_manifest_loads(self):
         reg = rg.load(backend="mlx", installed=False)
         self.assertEqual(reg.problems, [])
-        self.assertEqual(sorted(p.id for p in reg.plugins()), sorted([*BUNDLED.values(), *AUDIO, *SEPARATORS, *LISTEN, *REMOTE, *NEW, *MADE, *RUNTIMES, *OWN_ENV, *TEXT]))
+        self.assertEqual(sorted(p.id for p in reg.plugins()), sorted([*BUNDLED.values(), *AUDIO, *SEPARATORS, *LISTEN, *REMOTE, *NEW, *MADE, *RUNTIMES, *OWN_ENV, *TEXT, *ELSEWHERE]))
         for p in reg.plugins():
             self.assertEqual(p.source, "bundled")
             self.assertEqual(Path(p.folder).name, p.id)
@@ -220,11 +221,11 @@ class BundledFacts(unittest.TestCase):
 
     def test_serving(self):
         # Breeze TTS 2 serves speak/1 for the clips of a voice it designed (clone mode); it is not a narrator (tests/test_design_plugin.py)
-        self.assertEqual(sorted(p.id for p in self.reg.serving("speak")), [DESIGNER, "fishaudio.drama3", *NEW, *REMOTE, "indexteam.indextts2", "openbmb.voxcpm2"])
+        self.assertEqual(sorted(p.id for p in self.reg.serving("speak")), [DESIGNER, "fishaudio.drama3", *NEW, *REMOTE, *ELSEWHERE, "indexteam.indextts2", "openbmb.voxcpm2"])
         self.assertEqual([p.id for p in self.reg.serving("speak/1")], [p.id for p in self.reg.serving("speak")])
         self.assertEqual([p.id for p in self.reg.serving("edit_speech")], ["dots.tts-edit"])
         cuda = rg.load(backend="cuda", installed=False)
-        self.assertEqual(sorted(p.id for p in cuda.serving("speak")), ["fishaudio.drama3", *REMOTE, "indexteam.indextts2", "openbmb.voxcpm2"])
+        self.assertEqual(sorted(p.id for p in cuda.serving("speak")), ["fishaudio.drama3", *REMOTE, *ELSEWHERE, "indexteam.indextts2", "openbmb.voxcpm2"])
         self.assertEqual([p.id for p in cuda.serving("design_voice")], ["openbmb.voxcpm2"])  # the starter voices; Breeze TTS 2 is a Mac's
 
     def test_platform_picks_variants(self):
