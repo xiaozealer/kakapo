@@ -311,6 +311,12 @@ cloudpickle==3.1.3 \
     --hash=sha256:1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb \
     --hash=sha256:cbe9fde14429a5db009ea05ce94e5182cf998c97b96918d50c10f73f9c2f4f33
     # via joblib
+colorama==0.4.6 ; sys_platform == 'win32' \
+    --hash=sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44 \
+    --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
+    # via
+    #   tqdm
+    #   typer
 csvw==4.2.0 \
     --hash=sha256:23197270be72dd2cec99a7adb90f8da76d9e56f1c7f68a436f381fceea26b84f \
     --hash=sha256:f0dcbbd0097e28416042453b1b63b8d8fee6b65d5db8e12ea76f96e441054878
@@ -318,7 +324,7 @@ csvw==4.2.0 \
 diffusers==0.43.0 \
     --hash=sha256:09b997c0e3ec775caf0604313613f7b64513dae1d54a9a083a4f2112072e539c \
     --hash=sha256:8afb8ff1b09d693854de0412d8bdc94fc9e6e6e4efefb2386c616f64a4dc9ac6
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 dlinfo==2.0.0 \
     --hash=sha256:88a2bc04f51d01bc604cdc9eb1c3cc0bde89057532ca6a3e71a41f6235433e17 \
     --hash=sha256:b32cc18e3ea67c0ca9ca409e5b41eed863bd1363dbc9dd3de90fedf11b61e7bc
@@ -330,7 +336,7 @@ espeakng-loader==0.2.4 \
     --hash=sha256:d1e798141b46a050cdb75fcf3c17db969bb2c40394f3f4a48910655d547508b9 \
     --hash=sha256:d27cdca31112226e7299d8562e889d3e38a1e48055c9ee381b45d669072ee59f \
     --hash=sha256:d7a2928843eaeb2df82f99a370f44e8a630f59b02f9b0d1f168a03c4eeb76b89
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 filelock==4.4.2 \
     --hash=sha256:6387bd4d45630542a034e393a66e014c9b65a31c5f384b8bdbe383084d9ff55d \
     --hash=sha256:e7b6e583ddc6ed5c6989122d4d01ce7b3f7a7fbcf1399397cb6a35b0bec849ce
@@ -642,6 +648,26 @@ mpmath==1.3.0 \
     --hash=sha256:7a28eb2a9774d00c7bc92411c19a89209d5da7c4c9a9e227be8330a23a25b91f \
     --hash=sha256:a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c
     # via sympy
+msvc-runtime==14.51.36231 ; sys_platform == 'win32' \
+    --hash=sha256:348e6adaa9a9e3b41fcd6e7bf2990da266d8f5bc6a1aaed9dab201c2c0f2d748 \
+    --hash=sha256:3e27ba8dcf47da079ef15ce74752d6533dbe308dc06d40b9c119d61b35f44097 \
+    --hash=sha256:41060d877f76a259700d7f96f673c0873109a01d4e68c6712c48146b81772c61 \
+    --hash=sha256:4465499fc1e2d016a025b02cf79f9092979c8fc26b4cc91542fc9ae4e3d9dda8 \
+    --hash=sha256:52f9fd6e089eac9d72607d3ac4ffebcd5f0d6f940fca83db8a9c12ca11b1c26c \
+    --hash=sha256:55a017355394fa78f87dbab6967cf2131398671ca0a77f8c97dadfc6c6f3de38 \
+    --hash=sha256:5def206b61611097a03a64a3c2f8e0fa7e78e5e57ccd310fc1c83c8e2b75cafa \
+    --hash=sha256:888a1581a525ee67b111c64966858c974ff0a6bf36c84b49d40f7b327668b6a6 \
+    --hash=sha256:89f70d1a37bb64164cdb09d02dd82d6b1400e1310be2995b4ed5a9f23efe2222 \
+    --hash=sha256:9edfd7ae5c5d6777bef1b5f2f650af5036cd3101f9176ce01629ea4ea267666b \
+    --hash=sha256:aea91ef9d94cba15f7b2b3e8b736ec27bf649677017769141555c1226c70691a \
+    --hash=sha256:b015c4fd053efff5bf6b17b6f9df1b4ca88c4604b87953f385653738155ff1d9 \
+    --hash=sha256:b228045225e8822c23ad6d8c02518fe85c9d25b4c7c5ab23351144e6d852cf2d \
+    --hash=sha256:b47f05e71b681ac5f92dd4b940797afa3e6407cc872016c24adc881938b77ca2 \
+    --hash=sha256:bafe4106ad2c4b4b334680b0c94e9f5b1db0d56c0f243b5dcf24601457d83ffe \
+    --hash=sha256:bc4f0a057679577d9ab584c5245788887838b017e8491e6b570c395db3f42e57 \
+    --hash=sha256:ef44cdaebe86b21d749cfb350bca09e74f1c364f24debcb0c0a69b754ae5bd94 \
+    --hash=sha256:f3c3ac4f733a774f6ae209567e533bfde6f72dc1c10977733bfe09ce01e5b624
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 networkx==3.6.1 \
     --hash=sha256:26b7c357accc0c8cde558ad486283728b65b6a95d85ee1cd66bafab4c8168509 \
     --hash=sha256:d47fbf302e7d9cbbb9e2555a0d267983d2aa476bac30e90dfbe5669bd57f3762
@@ -720,7 +746,7 @@ numpy==2.4.6 \
     --hash=sha256:f407cb6b8e9d6d8c626bc73c945db1706035af8fd632295547bf1c9e46d092d6 \
     --hash=sha256:f74a575920ab21fe304421a3fc28793d82e299cae9eccb37084e9fc7f3617c20
     # via
-    #   -r cpu.in
+    #   -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
     #   diffusers
     #   scipy
     #   soundfile
@@ -736,7 +762,7 @@ packaging==26.4 \
 phonemizer-fork==3.3.2 \
     --hash=sha256:10e16e827d0443b087062e21b55e805c00989cf1343b2e81e734cae5f6c0cf69 \
     --hash=sha256:97305c76f4183b3825dae8f4c032265fe78c9946ce58c47d4b62161349264b74
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 pillow==13.0.0 \
     --hash=sha256:02464da86f561f410e13b061ec37c3068a9cb557a095494157742d07b3c24a27 \
     --hash=sha256:04a63720f79e22fd54d897c233a68314c50ca0603360f54ce2bd5db8f0f43782 \
@@ -1421,7 +1447,7 @@ scipy==1.17.1 \
     --hash=sha256:f8885db0bc2bffa59d5c1b72fad7a6a92d3e80e7257f967dd81abb553a90d293 \
     --hash=sha256:fcb310ddb270a06114bb64bbe53c94926b943f5b7f0842194d585c65eb4edd76
     # via
-    #   -r cpu.in
+    #   -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
     #   torchsde
 segments==2.4.0 \
     --hash=sha256:4021dc67f201cc03c864c74c618bdb163b1af629da3040babbaa37d8813f3db0 \
@@ -1469,7 +1495,7 @@ sentencepiece==0.2.3 \
     --hash=sha256:e55cea81a9e68ee3bd119ca530225cbf1f4ac46bf35604c8aa677bfd5055bc7c \
     --hash=sha256:e64c49a30001245702035aba15ff3833895d3598228dd9f980df3d146dc4fd33 \
     --hash=sha256:ec5c6a53f9f7adfe6e7f62b12696280632c0da2352a696b436ae4152f72ff706
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 setuptools==84.2.1 \
     --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
@@ -1488,7 +1514,7 @@ soundfile==0.14.0 \
     --hash=sha256:d828d35a059626da52f1415b5faee610aeab393319cb3fc4a9aef47b619fc14c \
     --hash=sha256:e090704718e124e7c844695236f1fce8d18a5e761eaf7c82dfcd124620805f98 \
     --hash=sha256:e85724a90bc99a6e8062c0b4ddf725f53b2a3b70afd4da875e9d2cfc4e92f377
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 sympy==1.14.0 \
     --hash=sha256:d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517 \
     --hash=sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5
@@ -1527,7 +1553,7 @@ tomlkit==0.15.3 \
     --hash=sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1 \
     --hash=sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81
     # via kernels
-torch==2.15.0 \
+torch==2.15.0 ; sys_platform == 'darwin' or sys_platform == 'win32' \
     --hash=sha256:02ac0b22211c1984e5dc002d2e57fdbc13d32116537ea6ae1a0c9d07cafce0c9 \
     --hash=sha256:04597a77bbcc7a1a01e7b9efce78d258b18a7f31bcb190f4ee00360bff75e7f6 \
     --hash=sha256:06a686eb717cd3d1662363082820be45497318887c596d691af0af0c7649c8f0 \
@@ -1557,12 +1583,17 @@ torch==2.15.0 \
     --hash=sha256:fbefd73b521d3c75c5a1d7c77056b2c6339b81468d14d4e33c55f525418a5855 \
     --hash=sha256:fbf74b432a5c1cac0824af3d482ecc64a0a8187a3d58cc6733efe349697daac4
     # via
-    #   -r cpu.in
+    #   -r src/kakapo/plugins/kakapo.diffusers/locks/cpu.in
+    #   torchsde
+torch @ https://download.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; sys_platform == 'linux' \
+    --hash=sha256:0f6f69701b2d38ddc412364dfb92e2e13e74960d33fa3573b4930ced626e81c7
+    # via
+    #   -r src/kakapo/plugins/kakapo.diffusers/locks/cpu.in
     #   torchsde
 torchsde==0.2.6 \
     --hash=sha256:19bf7ff02eec7e8e46ba1cdb4aa0f9db1c51d492524a16975234b467f7fc463b \
     --hash=sha256:81d074d3504f9d190f1694fb526395afbe4608ee43a88adb1262a639e5b4778b
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 tqdm==4.70.1 \
     --hash=sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73 \
     --hash=sha256:cefd0eca11b2a37a3aee776544d4f4ae913f02688135b5556b8788dfa474afc4
@@ -1575,7 +1606,7 @@ trampoline==0.1.2 \
 transformers==5.27.0 \
     --hash=sha256:ce1887eb0c67d2d2a9fb7638c3f979a4b0619845ac9343a88a0c3bf7068d3b84 \
     --hash=sha256:e01dad916e1ac27a24b7d2c3559baf41ed43bfa47541d414fb58fabbe14243dc
-    # via -r cpu.in
+    # via -r src/kakapo/plugins/kakapo.diffusers/locks/base.in
 truststore==0.10.5 \
     --hash=sha256:30d36967ccaded5cbb38d602c433f53600036c79d502f4533a49b60a03bbefcd \
     --hash=sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c
@@ -1591,12 +1622,10 @@ typing-extensions==4.16.0 \
     --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5
     # via
     #   anyio
-    #   httpx2
     #   huggingface-hub
     #   phonemizer-fork
     #   pydantic
     #   pydantic-core
-    #   referencing
     #   soundfile
     #   torch
     #   typing-inspection

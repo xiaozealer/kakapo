@@ -53,6 +53,22 @@ repo = "stabilityai/stable-audio-3-small-sfx"
 gated = true                     # Hugging Face serves it once the account agreed to Stability's terms on the repo's page
 size_mb = 3500
 
+[[variant]]
+name = "cuda"
+backend = "cuda"                 # PyTorch, at half precision as its library picks
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = true                   # until it has been heard on both: marked experimental
+python = "3.13"
+lock = "locks/cuda.txt"          # with locks/cuda.override: another PyTorch than the library pins
+entry = "worker.py"
+memory_gb = 5                    # as on the Mac; not measured here
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "stabilityai/stable-audio-3-small-sfx"
+gated = true                     # Hugging Face serves it once the account agreed to Stability's terms on the repo's page
+size_mb = 3500
+
 [[op]]
 contract = "sfx/1"
 languages = ["en"]               # of the description

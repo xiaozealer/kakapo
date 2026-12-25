@@ -114,7 +114,7 @@ def real(worker, tmp_path, **kw):
 
 # ----- the manifest, the registry and the folder -----
 
-def test_the_plugin_serves_enhance_on_a_mac_and_not_elsewhere():
+def test_the_plugin_serves_enhance_on_every_system():
     reg = rg.load(backend="mlx", platform="darwin-arm64", installed=False)
     assert reg.problems == []
     assert [p.id for p in reg.serving("enhance/1")] == [PLUGIN]
@@ -128,7 +128,9 @@ def test_the_plugin_serves_enhance_on_a_mac_and_not_elsewhere():
     [f] = w.files
     assert (w.source, f.path, f.unpack) == ("url", "DeepFilterNet3", "zip")
     assert f.url.startswith("https://github.com/Rikorose/DeepFilterNet/raw/") and f.url.endswith("/models/DeepFilterNet3.zip")
-    assert rg.load(backend="cuda", platform="linux-x86_64", installed=False).get(PLUGIN).variant is None  # its lock is for Apple silicon
+    for system in ("linux-x86_64", "windows-x86_64"):  # one lock for both, on the last Python its library is built for
+        v = rg.load(backend="cuda", platform=system, installed=False).get(PLUGIN).variant
+        assert (v.backend, v.python, v.lock, v.weights) == ("cpu", "3.11", "locks/cpu-py311.txt", p.variant.weights)
 
 
 def test_the_op_keeps_the_input_rate_and_offers_its_two_options():
@@ -148,10 +150,11 @@ def test_the_clean_up_task_is_served_by_it():
 def test_the_licence_text_and_the_lock_are_in_the_folder():
     text = (FOLDER / "MODEL_LICENSE").read_text(encoding="utf-8")
     assert "The MIT License (MIT)" in text and "Apache License" in text and "All code and model weights in this repository" in text
-    lock = (FOLDER / "locks" / "cpu-py313.txt").read_text(encoding="utf-8")
-    for pin in ("deepfilternet==0.5.6", "deepfilterlib==0.5.6", "torch==2.15.0", "numpy==1.26.4"):
-        assert pin in lock, pin
-    assert "torchaudio" not in lock and "--hash=sha256:" in lock
+    for name in ("cpu-py313.txt", "cpu-py311.txt"):
+        lock = (FOLDER / "locks" / name).read_text(encoding="utf-8")
+        for pin in ("deepfilternet==0.5.6", "deepfilterlib==0.5.6", "torch==2.15.0", "numpy==1.26.4"):
+            assert pin in lock, pin
+        assert "torchaudio" not in lock and "--hash=sha256:" in lock
 
 
 def test_nothing_in_the_plugin_folder_imports_the_studio():

@@ -20,10 +20,14 @@ Defaults, so that a manifest says only what is its own (expand() writes them in;
 - [variant_defaults]: a table of keys every [[variant]] inherits, each of which a variant may give again to override
   it (weights included: a variant's own `weights` list replaces the inherited one whole). Its name is a table of its
   own because `[variant.defaults]` is not legal TOML beside an array of [[variant]] tables.
-- a variant's `name` is its `backend`; its `platforms` follow the backend (mlx: darwin-arm64, cuda: linux-x86_64,
-  cpu and remote: any); `entry = "worker.py"`; `lock` is locks/<name>.txt when that file (or locks/<name>.in, or a
+- a variant's `name` is its `backend`; its `platforms` follow the backend (mlx: darwin-arm64, cuda: linux-x86_64
+  and, as a preview, windows-x86_64, cpu and remote: any); `entry = "worker.py"`; `lock` is locks/<name>.txt when that file (or locks/<name>.in, or a
   requirements.in, to make it from) is in the folder, and a variant with none of them gets an empty environment:
   a plugin that needs no packages needs no lock file.
+- one variant may serve several systems (`platforms = ["linux-x86_64", "windows-x86_64"]`): its lock is then made for all
+  of them, with what only one needs marked so. What else differs is said where it differs: a file with `platforms` is
+  fetched only there, and `preview` may list the platforms the build is still being tested on. on() is the manifest as
+  one platform has it, which is what load() gives.
 - a weights entry's `name` is "main"; an [[op]] needs no [op.direction] (a control it does not list is "none").
 
 Two extensions of the format:
@@ -60,7 +64,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ID =re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)+$")
@@ -100,7 +104,8 @@ FOLDER_FUNCTIONS = ("speech_weights_dir", "cuda_weights_dir", "drama3_weights_di
 # the defaults (module docstring)
 PROTOCOL = 1
 VARIANT_DEFAULTS = "variant_defaults"  # the table every [[variant]] inherits
-PLATFORMS = {"mlx": ("darwin-arm64",), "cuda": ("linux-x86_64",)}  # a backend's platforms when a variant names none; cpu, remote: any
+PLATFORMS = {"mlx": ("darwin-arm64",), "cuda": ("linux-x86_64", "windows-x86_64")}  # a backend's platforms when a variant names none; cpu, remote: any
+UNTRIED = {"cuda": ["windows-x86_64"]}  # ... and the ones it is then a preview on: its author did not say it runs there
 ENTRY = "worker.py"
 WEIGHTS_NAME = "main"
 # what an operation's [[op]] must say beyond its contract: a vector or a score means nothing without its space or its
@@ -188,6 +193,7 @@ class File:
     sha256: str
     size_mb: float
     unpack: str = ""
+    platforms: tuple = ()            # fetched only on these platforms; empty: on all its variant runs on
 
 
 @dataclass(frozen=True)
@@ -234,11 +240,25 @@ class Variant:
     family: str = ""                 # ... loaded as this family of the runtime's
     adapter: str = ""                # ... with this file of the plugin's folder loaded by the runtime's worker
     code: str = ""                   # set by the registry, never written: the folder of the runtime that runs it
-    preview: bool = False            # not offered until it is verified there: the registry leaves it out unless asked (previews)
+    preview: bool | tuple = False    # still being tested there: the studio marks it experimental and picks a tested build
+                                     # before it. A tuple names the platforms it is so on
+    needs_gpu: bool = False          # it cannot fall back to the processor: not offered without its backend's GPU
 
     @property
     def size_mb(self) -> float:
         return sum(w.size_mb for w in self.weights)
+
+    def previewed(self, platform) -> bool:
+        """Whether it is still a preview on `platform`."""
+        return self.preview if isinstance(self.preview, bool) else platform in self.preview
+
+    def released(self):
+        """This variant as it is offered while previews are not: without the platforms it is a preview on. None when
+        it is one everywhere."""
+        if not self.preview:
+            return self
+        left = () if self.preview is True else tuple(p for p in self.platforms if p not in self.preview)
+        return replace(self, platforms=left, preview=False) if left else None
 
 
 @dataclass(frozen=True)
@@ -380,6 +400,12 @@ class Manifest:
     def serves(self, op) -> bool:
         return self.op(op) is not None
 
+    def on(self, platform=None):
+        """This manifest as `platform` (default: this computer) has it: each variant with the files that platform needs.
+        A variant that does not run there is given as its first platform has it."""
+        here = platform or current_platform()
+        return replace(self, variants=tuple(_variant_on(v, here) for v in self.variants))
+
     def variant_for(self, backend, platform=None):
         """The variant to run with `backend` on `platform` ("darwin-arm64"; None: any), or None. A variant of the backend
         itself first; else one for the CPU, then a remote one."""
@@ -388,6 +414,28 @@ class Manifest:
                 if v.backend == b and (platform is None or not v.platforms or platform in v.platforms):
                     return v
         return None
+
+
+def _variant_on(v, here):
+    if v.platforms and here not in v.platforms:
+        here = v.platforms[0]
+    weights = []
+    for w in v.weights:
+        if any(f.platforms for f in w.files):
+            files = tuple(f for f in w.files if not f.platforms or here in f.platforms)
+            w = replace(w, files=files, size_mb=round(sum(f.size_mb for f in files), 3))
+        weights.append(w)
+    return replace(v, weights=tuple(weights))
+
+
+def _preview(r, v, where, platforms):
+    """`preview`: true, or the ones of the variant's platforms it is a preview on."""
+    if not isinstance(v.get("preview"), list):
+        return r.bool(v, "preview", where, required=False)
+    named = r.strs(v, "preview", where)
+    if not named or not set(named) <= set(platforms):
+        r.fail(f"{where} preview", "must be true, false or a list of some of the variant's own platforms")
+    return named
 
 
 # ---------------- reading
@@ -511,6 +559,7 @@ def _licence(r, data):
 
 
 def _weights(r, data, where):
+    platforms = r.strs(data, "platforms", where)
     out = []
     items = data.get("weights", [])
     if not isinstance(items, list):
@@ -542,7 +591,7 @@ def _weights(r, data, where):
             r.fail(f"{at} downloader", "must name a bundled worker module for a scripted directory download with a repo")
         if shared and (not downloader or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", shared)):
             r.fail(f"{at} shared", "must name a sibling cache directory for a downloader")
-        files = _files(r, w, at, source, store)
+        files = _files(r, w, at, source, store, platforms)
         size = r.num(w, "size_mb", at, required=not files)
         out.append(Weights(name=r.str(w, "name", at, required=False, default="main"), source=source,
                            size_mb=round(sum(f.size_mb for f in files), 3) if size is None else size, repo=repo,
@@ -562,7 +611,7 @@ def _weights(r, data, where):
     return tuple(out)
 
 
-def _files(r, w, at, source, store):
+def _files(r, w, at, source, store, platforms=()):
     """The [[variant.weights.files]] of an entry: required with source = "url", allowed with nothing else. Each names a
     web address (https), the sha256 of what it serves, its size and where it goes inside the entry's folder."""
     items = w.get("files")
@@ -579,6 +628,7 @@ def _files(r, w, at, source, store):
     out = []
     for j, f in enumerate(items):
         where = f"{at} files #{j + 1}"
+        named = r.strs(f, "platforms", where)  # may name others than the variant's: [variant_defaults] lists every system's
         path = r.str(f, "path", where)
         if not inside(path) or path.strip("/") in ("", "."):
             r.fail(f"{where} path", "must be a path inside the weights' folder, without ..")
@@ -589,14 +639,17 @@ def _files(r, w, at, source, store):
         if not SHA256.match(sha):
             r.fail(f"{where} sha256", "must be the file's SHA-256, 64 hexadecimal digits")
         out.append(File(path=path.strip("/"), url=url, sha256=sha, size_mb=r.num(f, "size_mb", where),
-                        unpack=r.str(f, "unpack", where, required=False, choices=UNPACK)))
-    paths = [f.path for f in out]
-    if any(a == b or a.startswith(b + "/") for i, a in enumerate(paths) for b in paths[:i] + paths[i + 1:]):
-        r.fail(f"{at} files", "must each have a path of its own, none inside another")
+                        unpack=r.str(f, "unpack", where, required=False, choices=UNPACK), platforms=named))
+    for here in platforms or ("this computer",):
+        paths = [f.path for f in out if not f.platforms or here in f.platforms]
+        if not paths:
+            r.fail(f"{at} files", f"has no file for {here}, which is one of the variant's platforms")
+        if any(a == b or a.startswith(b + "/") for i, a in enumerate(paths) for b in paths[:i] + paths[i + 1:]):
+            r.fail(f"{at} files", "must each have a path of its own, none inside another")
     return tuple(out)
 
 
-BORROWED = ("python", "lock", "no_deps", "entry", "module", "args", "env")  # what a model's variant takes from its runtime
+BORROWED = ("python", "lock", "no_deps", "entry", "module", "args", "env", "needs_gpu")  # what a model's variant takes from its runtime
 
 
 def _variant(r, v, i, protocol, envs, borrowed=False):
@@ -623,7 +676,7 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
             r.fail(f"{where} backend", "cannot be remote for a model of a runtime: the runtime runs it here")
         return Variant(name=name, backend=backend, platforms=r.strs(v, "platforms", where), memory_gb=r.num(v, "memory_gb", where),
                        measured=r.bool(v, "measured", where, required=False), load_s=r.num(v, "load_s", where, required=False),
-                       weights=_weights(r, v, where), preview=r.bool(v, "preview", where, required=False))
+                       weights=_weights(r, v, where), preview=_preview(r, v, where, r.strs(v, "platforms", where)))
     env = r.str(v, "env", where, required=False)
     python = r.str(v, "python", where, required=False)
     if env and envs is not None:  # envs None: the studio's environments are not known here (the kit), any name is taken
@@ -693,7 +746,8 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
         measured=r.bool(v, "measured", where, required=False) or r.bool(memory, "measured", f"{where} memory", required=False),
         measured_on=r.str(v, "measured_on", where, required=False) or r.str(memory, "on", f"{where} memory", required=False),
         load_s=r.num(v, "load_s", where, required=False), network=network,
-        stack=r.str(v, "stack", where, required=False), weights=weights, preview=r.bool(v, "preview", where, required=False))
+        stack=r.str(v, "stack", where, required=False), weights=weights, preview=_preview(r, v, where, r.strs(v, "platforms", where)),
+        needs_gpu=r.bool(v, "needs_gpu", where, required=False))
 
 
 def _runtime_variant(r, v, where, name, backend):
@@ -940,6 +994,8 @@ def _with_defaults(v, base, protocol, folder, borrowed=False):
         v["name"] = backend
     if "platforms" not in v and backend in PLATFORMS:
         v["platforms"] = list(PLATFORMS[backend])
+        if backend in UNTRIED:
+            v.setdefault("preview", list(UNTRIED[backend]))
     if borrowed or "runtime" in v:
         borrowed = True  # its code and environment are its runtime's: no entry or lock of its own
     elif protocol != 0 and "entry" not in v:

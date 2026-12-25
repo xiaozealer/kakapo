@@ -51,7 +51,8 @@ folder = "dots_mlx_weights"
 [[variant]]
 name = "cuda"
 backend = "cuda"
-platforms = ["linux-x86_64"]
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = ["windows-x86_64"]   # until it has been heard there: marked experimental
 env = "edit"
 entry = "worker.py"          # the makers' runtime: torch_backend.py
 memory_gb = 7

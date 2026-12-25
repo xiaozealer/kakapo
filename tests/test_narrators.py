@@ -68,25 +68,26 @@ def test_a_computer_the_large_narrators_have_no_build_for_is_offered_a_small_one
     monkeypatch.setenv("KAKAPO_BACKEND", backend)
     monkeypatch.setattr(manifest_rules, "current_platform", lambda: platform)
     offered = {}
-    for preview in ("0", "1"):
+    for preview in ("0", "", "1"):
         monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", preview)
         reg = registry.load(backend=backend, platform=platform, installed=False)
         assert not reg.problems
         offered[preview] = [r["plugin"] for r in narrators.ranked(narrators.options(reg, tmp_path, room=16.0))]
         audio = reg.get("kakapo.audio-cpp")  # its own builds here are previews: other models of it stay hidden
-        assert (audio.variant is not None) == (preview == "1")
-    assert offered == {"0": ["hexgrad.kokoro-82m"], "1": ["hexgrad.kokoro-82m"]}
+        assert (audio.variant is not None) == (preview != "0")
+    large = [VOX, "fishaudio.drama3"] if platform.startswith("windows") and backend == "cuda" else []  # still being tested there: after the tested one
+    assert offered == {"0": ["hexgrad.kokoro-82m"], "": ["hexgrad.kokoro-82m", *large], "1": ["hexgrad.kokoro-82m", *large]}
 
 
 def test_a_linux_computer_with_a_gpu_uses_the_small_narrators_tested_build(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "host_backends", lambda: ("cuda", "cpu"))
     names = {}
-    for preview in ("0", "1"):
+    for preview in ("0", "", "1"):
         monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", preview)
         reg = registry.load(backend="cuda", platform="linux-x86_64", installed=False)
         names[preview] = reg.get("hexgrad.kokoro-82m").variant.name
         assert VOX in {r["plugin"] for r in narrators.options(reg, tmp_path, room=23.0)}
-    assert names == {"0": "cpu", "1": "vulkan"}
+    assert names == {"0": "cpu", "": "cpu", "1": "vulkan"}  # a tested build before a faster one that is not
 
 
 def test_a_model_that_cannot_be_set_up_is_left_out(here, tmp_path, monkeypatch):

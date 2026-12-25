@@ -39,7 +39,7 @@ import uuid
 from pathlib import Path
 
 from kakapo import config, portable
-from kakapo.runtime import native_discovery, runtime_sources
+from kakapo.runtime import lockfiles, native_discovery, runtime_sources
 from kakapo.storage import atomic_write
 
 LOCKS = Path(__file__).with_name("locks")
@@ -78,22 +78,29 @@ def runtime_spec(runtime):
 
 
 def available(runtime):
-    """Whether the runtime runs here: this platform, and for a plugin runtime a build of its provider for this computer."""
+    """Whether the runtime's versions are managed here: a plugin runtime's where its provider has a tested build for this
+    computer, a chat runtime's on the platforms it names."""
     from kakapo.runtime.manifest_rules import current_platform
 
-    if current_platform() not in runtime_spec(runtime).get("platforms", ()):
-        return False
-    return not is_plugin_runtime(runtime) or bool(plugin_builds(runtime))
+    if is_plugin_runtime(runtime):
+        return bool(tested_builds(runtime))
+    return current_platform() in runtime_spec(runtime).get("platforms", ())
+
+
+def tested_builds(runtime):
+    """The builds of a plugin runtime whose versions are managed here: not those still being tested on this system, which
+    come with each model (set_up_with_models)."""
+    from kakapo.runtime import manifest_rules
+
+    return [v for v in plugin_builds(runtime) if not v.previewed(manifest_rules.current_platform())]
 
 
 def set_up_with_models(runtime):
-    """Whether a plugin runtime runs here though its versions are not managed here (its platforms): each model that uses
+    """Whether a plugin runtime runs here though its versions are not managed here (a build still being tested): each model that uses
     it is set up with the provider's own build for this computer."""
     if not is_plugin_runtime(runtime) or available(runtime):
         return False
-    from kakapo.runtime import registry
-
-    return any(registry.previews() or not v.preview for v in plugin_builds(runtime))
+    return bool(plugin_builds(runtime))
 
 
 def manageable(runtime):
@@ -127,8 +134,10 @@ def _provider(plugin_id):
 
 def plugin_builds(runtime):
     """The variants of a plugin runtime's provider that run here, best first: a lock of their own inside the plugin, this
-    platform, a backend this computer has (host_backends) and this Python. [] for a chat runtime or none here."""
+    platform, a backend this computer has (host_backends) and this Python; one still being tested here only when those
+    are asked for. [] for a chat runtime or none here."""
     from kakapo.runtime.manifest_rules import current_platform
+    from kakapo.runtime.registry import previews
 
     spec = runtime_spec(runtime)
     if spec.get("uses") != "plugins" or not spec.get("plugin"):
@@ -141,7 +150,7 @@ def plugin_builds(runtime):
     rank = {b: i for i, b in enumerate(host_backends())}
     builds = [v for v in m.variants
               if v.lock and not v.env and not v.no_deps and v.backend in rank
-              and (not v.platforms or here in v.platforms) and v.python.strip() == py
+              and (not v.platforms or here in v.platforms) and (previews() or not v.previewed(here)) and v.python.strip() == py
               and _inside(folder, folder / v.lock)]
     return sorted(builds, key=lambda v: rank[v.backend])
 
@@ -169,7 +178,8 @@ def worker_requirements(runtime, item):
             raise LockRejected("A worker requirement file must be inside its plugin.")
         for raw in Path(path).read_text().splitlines():
             line = raw.split("#", 1)[0].strip()
-            if not line:
+            line, _, marker = (x.strip() for x in line.partition(" ;"))
+            if not line or (marker and not lockfiles.applies(marker)):  # another system's
                 continue
             if line.startswith("-r "):
                 read(Path(path).parent / line[3:].strip(), depth + 1)
@@ -220,17 +230,24 @@ def plugin_env(runtime, item):
 
 _REQ = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[A-Za-z0-9._, -]*\])?\s*"
                   r"(?:==\s*(?P<version>[A-Za-z0-9][A-Za-z0-9.+!_-]*)"
+                  r"|@\s*https://download\.pytorch\.org/whl/[a-z0-9]+/(?P<wheel>torch|torchvision|torchaudio)-(?P<built>[0-9][0-9a-z.]*)(?:%2B[a-z0-9]+)?-[a-z0-9_.-]+\.whl"
                   r"|@\s*git\+https://github\.com/(?P<repo>[A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(?:\.git)?@(?P<commit>[0-9a-f]{40}))"
                   r"\s*(?:;[^\\#]*)?\\?\s*$")
 _HASH = re.compile(r"^--hash=sha256:(?P<digest>[0-9a-f]{64})\s*\\?\s*$")
 _REPOS = {norm(s["package"]): s["repository"].lower() for s in CATALOG.values()}
 
 
+def lock_here(path):
+    """A bundled lock as this computer installs it (a provider's lock may serve several systems)."""
+    return lockfiles.here(Path(path).read_text(encoding="utf-8"), python=f"{sys.version_info.major}.{sys.version_info.minor}")
+
+
 def parse_lock(text):
     """{normalized name: {"version" | "repo" and "commit", "hashes"}} for a lock that names only exact PyPI releases and
-    full commits of a catalogued runtime's own repository; LockRejected for anything else (other URLs, paths, indexes,
-    editable or nested requirements, options)."""
-    out, last = {}, None
+    full commits of a catalogued runtime's own repository, and PyTorch's own wheels by their address and hash (PyPI has no
+    CUDA build for Windows); LockRejected for anything else (other URLs, paths, indexes, editable or nested requirements,
+    options)."""
+    out, last, wheels = {}, None, []
     for raw in text.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -248,11 +265,18 @@ def parse_lock(text):
             if _REPOS.get(name) != m["repo"].lower():
                 raise LockRejected(f"{m['name']} may come only from its own allowlisted repository.")
             entry = {"repo": m["repo"], "commit": m["commit"], "hashes": []}
+        elif m["wheel"]:
+            if m["wheel"] != name:
+                raise LockRejected(f"{m['name']} is not what its address names.")
+            entry = {"version": m["built"], "hashes": []}
+            wheels.append(name)
         else:
             entry = {"version": m["version"], "hashes": []}
         if name in out:
             raise LockRejected(f"{m['name']} is named twice in the lock.")
         out[name], last = entry, name
+    if bare := next((x for x in wheels if not out[x]["hashes"]), None):
+        raise LockRejected(f"{bare} is named by its address without a hash.")
     return out
 
 
@@ -261,7 +285,7 @@ def label_of(entry):
 
 
 @functools.cache
-def _stable(runtime, hosts, platform):
+def _stable(runtime, hosts, platform, previews):
     return tuple(_read_stable(runtime))
 
 
@@ -270,18 +294,19 @@ def stable_versions(runtime):
     a plugin runtime also the build (variant and backend), which is part of the id: a CPU and a CUDA build of one
     version are different environments."""
     from kakapo.runtime.manifest_rules import current_platform
+    from kakapo.runtime.registry import previews
 
     hosts = host_backends() if is_plugin_runtime(runtime) else ()
-    return [dict(item) for item in _stable(runtime, hosts, current_platform())]
+    return [dict(item) for item in _stable(runtime, hosts, current_platform(), previews())]
 
 
 def _read_stable(runtime):
     spec, out = runtime_spec(runtime), []
     if spec.get("uses") == "plugins":
         folder = _provider(spec["plugin"])[0] if spec.get("plugin") else None
-        for v in plugin_builds(runtime):
+        for v in tested_builds(runtime):
             path = folder / v.lock
-            entry = parse_lock(path.read_text()).get(norm(spec["package"]))
+            entry = parse_lock(lock_here(path)).get(norm(spec["package"]))
             if entry is None:
                 raise LockRejected(f"{spec['plugin']}/{v.lock} does not pin {spec['package']}.")
             out.append({"id": f"stable-{label_of(entry)}-{v.name}", "label": label_of(entry), "lock": f"{spec['plugin']}/{v.lock}",
@@ -899,7 +924,7 @@ class Manager:
             item = next((i for i in items if i["label"] == version or i["id"] == version), None) if version else items[0]
             if item is None:
                 raise ValueError("Choose one of the verified versions.")
-            text = Path(item["path"]).read_text()
+            text = lock_here(item["path"])
             parse_lock(text)
             return {"id": item["id"], "label": item["label"], "channel": "stable", "source": "bundled lock",
                     "lock_text": text, "lock_file": item["lock"], "expect": _expect(item["entry"]), "origin": item["verified"],
@@ -947,7 +972,7 @@ class Manager:
         work.mkdir(parents=True)
         try:
             (work / "in.txt").write_text("\n".join([line, *requires]) + "\n")
-            seed = Path(build["path"]).read_text().splitlines() if build else []
+            seed = lock_here(build["path"]).splitlines() if build else []
             # Preferences: exact registry pins only; the runtime's own pin and commits are the request's to choose.
             keep = [s for s in seed if "==" in s and not s.strip().startswith("#")
                     and norm(s.split("==")[0].strip()) != norm(spec["package"])]
@@ -1588,7 +1613,8 @@ def view(models=None):
                  "uses": spec["uses"], "available": is_on, "manage": bool(spec.get("manage")) and is_on and not by_model,
                  "reason": WITH_MODELS if by_model else spec.get("reason"), "active": active, "default": default_version(runtime, state, found=found) if is_on else None,
                  "notice": state["notices"].get(runtime), "updates": None, "stable": [], "versions": [],
-                 "builds": [{"variant": v.name, "backend": v.backend} for v in plugin_builds(runtime)] if is_on else []}
+                 "builds": [{"variant": v.name, "backend": v.backend, "experimental": v.previewed(current_platform())}
+                            for v in plugin_builds(runtime)] if is_on else []}
         mine = (models if spec["uses"] == "chat" else manager._models_of(runtime)) if entry["manage"] else []
         if entry["manage"]:
             for item in stable_versions(runtime):

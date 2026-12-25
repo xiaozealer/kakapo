@@ -6,7 +6,8 @@ from pathlib import Path
 from kakapo import config, models, portable
 from kakapo.runtime import runtime_manager, runtime_plugins, setup
 
-NAMES = {"speech": "IndexTTS", "voxcpm": "VoxCPM / ASR", "edit": "Dots TTS Edit", "separate": "Mel-Band RoFormer"}
+NAMES = {"speech": "IndexTTS", "voxcpm": "VoxCPM / ASR", "edit": "Dots TTS Edit", "separate": "Mel-Band RoFormer",
+         "pipeline": "Director / Paraformer / Emotion"}
 
 
 @dataclass(frozen=True)

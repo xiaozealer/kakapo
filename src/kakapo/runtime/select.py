@@ -85,7 +85,7 @@ def _has(m, op, need) -> bool:
 
 def _order(backend, platform) -> tuple:
     """The backends whose builds to look for, best first: the backend's own, then the CPU's. On this computer with no
-    NVIDIA GPU, the CPU's first: a CUDA build is several GB larger there, and some do not run without the GPU."""
+    NVIDIA GPU, the CPU's first: a CUDA build is several GB larger there, and is for a model that has no other."""
     from kakapo import config
     from kakapo.runtime.manifest import current_platform
 
@@ -95,12 +95,20 @@ def _order(backend, platform) -> tuple:
 
 
 def local_variant(m, backend, platform):
-    """The variant of a manifest that runs on this computer (_order), or None."""
-    for b in _order(backend, platform):
-        for v in m.variants:
-            if v.backend == b and b != "remote" and (platform is None or not v.platforms or platform in v.platforms):
-                return v
-    return None
+    """The variant of a manifest that runs on this computer (_order), or None. One that was tested on this platform comes
+    before one still being tested there, such as the CPU's before an untested GPU build. A build that cannot do without its GPU
+    (needs_gpu) is not taken where there is none; any other CUDA build runs on the processor there. The rule is the same
+    on every system. KAKAPO_PREVIEW_BUILDS=1, for testing, takes the best build whatever its state."""
+    import os
+
+    order = _order(backend, platform)
+    here = [v for b in order for v in m.variants
+            if v.backend == b and b != "remote" and (platform is None or not v.platforms or platform in v.platforms)
+            and not (v.needs_gpu and backend == "cuda" and order[0] != "cuda")]
+    if os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() != "1":
+        if here and here[0].previewed(platform):
+            return next((v for v in here if v.backend in (order[0], "cpu") and not v.previewed(platform)), here[0])
+    return here[0] if here else None
 
 
 def remote_variant(m):

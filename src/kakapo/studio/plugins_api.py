@@ -180,7 +180,7 @@ def entry(p, workspace, jobs=None) -> dict:
             "named_only": [o.contract for o in m.ops if not o.auto],
             "about": {"en": m.about.en, "zh": m.about.zh},
             "variant": None if v is None else {"name": v.name, "backend": v.backend, "memory_gb": v.memory_gb, "download_mb": v.size_mb,
-                                               "measured": bool(v.measured)},
+                                               "measured": bool(v.measured), "experimental": rg.experimental(v)},
             "licence": {"weights": lic.weights, "commercial_use": lic.commercial_use, "outputs": lic.outputs,
                         "verified": lic.verified, "url": lic.url or None,
                         "has_text": bool(lic.files) or bool(su.licence_text(p, workspace).strip())},
@@ -237,7 +237,8 @@ def add_preview(root, workspace, reg) -> dict:
                licence={"weights": lic.weights, "commercial_use": lic.commercial_use, "outputs": lic.outputs,
                         "verified": False, "url": lic.url or None,
                         "has_text": bool(lic.files) or bool(su.licence_text(p).strip())},
-               variant=None if v is None else {"name": v.name, "backend": v.backend, "memory_gb": v.memory_gb, "download_mb": v.size_mb},
+               variant=None if v is None else {"name": v.name, "backend": v.backend, "memory_gb": v.memory_gb, "download_mb": v.size_mb,
+                                                        "experimental": rg.experimental(v)},
                runs_here=v is not None, weights=[] if v is None else [{"name": w.name, "size_mb": w.size_mb} for w in v.weights])
     try:
         st = su.state(p, workspace)

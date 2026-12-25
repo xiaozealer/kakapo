@@ -1,0 +1,5 @@
+# What the worker needs with an NVIDIA GPU, on Linux and Windows: the stable-audio-3 library at the commit of mlx.in, with
+# what it declares but for what cuda.override says. Locked without the studio's baseline, as mlx.in is.
+stable-audio-3 @ https://github.com/Stability-AI/stable-audio-3/archive/4007b6f2987bcb760626c2b4ae3e3541753984e9.zip
+soundfile
+msvc-runtime ; sys_platform == "win32"

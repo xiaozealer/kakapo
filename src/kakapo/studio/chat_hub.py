@@ -11,7 +11,7 @@ from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
 from kakapo import config, hub, llm_builtin, models
-from kakapo.runtime import chat_runtimes, chat_validation, runtime_manager, setup
+from kakapo.runtime import chat_runtimes, chat_validation, setup
 
 # A snapshot can contain arbitrary executable files and alternative weight formats.
 # Only fetch the root files used by the built-in text runtimes.
@@ -225,7 +225,7 @@ class Download:
             raise ValueError("Not enough free disk space for this model.")
         if self.stop.is_set():
             raise setup.Stopped()
-        if info["runtime"] in runtime_manager.chat_runtimes():
+        if info["runtime"] in chat_runtimes.installable():
             with self.lock:
                 self.state.update(phase="setup", runtime=info["runtime"])
             chat_runtimes.prepare(info["runtime"], self.stop.is_set)
@@ -318,7 +318,7 @@ def mount(app, before_download):
 
     @app.post("/api/chat-hub/setup")
     def setup_runtime(body: RuntimeSetup):
-        if body.runtime not in runtime_manager.chat_runtimes() or not any(
+        if body.runtime not in chat_runtimes.installable() or not any(
                 chat_runtimes.label(path) == body.runtime for path in config.llm_folders()):
             raise HTTPException(400, "Choose a runtime used by a local model.")
         return job.start(body, before_download)

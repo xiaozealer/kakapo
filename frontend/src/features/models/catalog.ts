@@ -34,7 +34,13 @@ export interface Plugin {
     download_mb?: number
     next?: Localized
   }
-  variant?: { backend?: string; download_mb: number; memory_gb: number; measured?: boolean }
+  variant?: {
+    backend?: string
+    download_mb: number
+    memory_gb: number
+    measured?: boolean
+    experimental?: boolean // still being tested on this system
+  }
 }
 // How a model's memory compares with what this computer has for models. Always an estimate for this computer.
 export interface Hardware {
@@ -111,6 +117,7 @@ export interface Narrator {
   fit: Hardware['fit']
   fit_label: Hardware['fit_label']
   makes_voices: boolean
+  experimental?: boolean
   licence: { name: string; url: string | null; commercial_use: string; note: string | null }
 }
 export interface Narrators {
@@ -380,6 +387,7 @@ function row(p: Plugin) {
     voices: action === 'current' && p.speech ? previewVoices() : [],
     task: plugGroup(p),
     primary: p.default,
+    experimental: !!v?.experimental,
     about: local(p.about),
     added,
     model,

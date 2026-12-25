@@ -25,7 +25,7 @@ bash scripts/installer_docs.sh "$tmp"
 # Include only tracked application inputs from this revision, never local workspaces or model downloads.
 git archive --add-file="$tmp/SOURCE.txt" --add-file="$tmp/README.md" --add-file="$tmp/README_zh-CN.md" \
   HEAD -- .python-version pyproject.toml MANIFEST.in LICENSE NOTICE \
-  src sdk requirements/pipeline-linux-py313.txt scripts/install.sh scripts/launch.sh \
+  src sdk scripts/install.sh scripts/launch.sh \
   scripts/make_desktop.sh scripts/windows docs/LICENSING-SCOPE.md docs/ASSISTANT_MODELS.md \
   docs/USAGE.md docs/MODELS.md docs/media/last-train.vsproj docs/media/last-train-zh.vsproj \
   | gzip -n > "$tmp/studio.tar.gz"

@@ -101,7 +101,7 @@ class Runtime:
         ones a manifest takes for that backend."""
         from kakapo.runtime.manifest_rules import PLATFORMS
 
-        return [(v.name, v.backend, *([list(v.platforms)] if v.preview and v.platforms != PLATFORMS.get(v.backend, ()) else []))
+        return [(v.name, v.backend, *([list(v.platforms)] if (v.preview or v.backend in PLATFORMS) and v.platforms != PLATFORMS.get(v.backend, ()) else []))
                 for v in self.plugin.manifest.variants]
 
     def rule(self, task):

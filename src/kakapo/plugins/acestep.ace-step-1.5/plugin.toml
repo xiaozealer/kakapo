@@ -43,6 +43,22 @@ repo = "ACE-Music/Ace-Step1.5"
 revision = "19671f406d603126926c1b7e2adc169acbcade22"
 size_mb = 10092
 
+[[variant]]
+name = "cuda"
+backend = "cuda"                 # PyTorch throughout, the planner too
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = true                   # until it has been heard on both: marked experimental
+python = "3.13"
+lock = "locks/cuda.txt"          # with locks/cuda.override: another PyTorch than the library pins
+entry = "worker.py"
+memory_gb = 16               # as on the Mac; not measured here
+[[variant.weights]]
+name = "main"
+source = "huggingface"
+repo = "ACE-Music/Ace-Step1.5"
+revision = "19671f406d603126926c1b7e2adc169acbcade22"
+size_mb = 10092
+
 [[op]]
 contract = "music/1"
 languages = ["en", "zh", "ja", "ko"]   # of the description and the lyrics (the model reads many more; these the studio can tell apart)

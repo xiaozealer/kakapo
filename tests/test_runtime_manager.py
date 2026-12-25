@@ -1535,6 +1535,34 @@ def test_windows_says_transformers_comes_with_its_models(ws, monkeypatch, backen
     assert not {r["id"]: r for r in rm.view(models=[])["runtimes"]}["transformers"]["available"]
 
 
+def test_a_lock_may_name_pytorchs_own_wheels_and_no_other_address():
+    url = "https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp313-cp313-win_amd64.whl"
+    good = f"    --hash=sha256:{'a' * 64}\n"
+    assert rm.parse_lock(f"torch @ {url} \\\n{good}")["torch"] == {"version": "2.15.0", "hashes": ["a" * 64]}
+    for line in (f"torch @ {url}\n", f"numpy @ {url} \\\n{good}", f"torch @ {url.replace('https', 'http', 1)} \\\n{good}",
+                 f"torch @ {url.replace('pytorch.org', 'pytorch.org.example.com')} \\\n{good}",
+                 f"torch @ {url.replace('whl/cu132/', 'whl/cu132/../../x/')} \\\n{good}"):
+        with pytest.raises(rm.LockRejected):
+            rm.parse_lock(line)
+
+
+def test_a_build_that_is_no_longer_a_preview_has_its_versions_managed(ws, monkeypatch):
+    """The provider's builds decide, on every system: no list of platforms is kept beside them."""
+    from dataclasses import replace
+
+    from kakapo.runtime import manifest_rules
+
+    monkeypatch.setattr(manifest_rules, "current_platform", lambda: "windows-x86_64")
+    monkeypatch.setattr(rm, "host_backends", lambda: ("cuda", "cpu"))
+    assert not rm.manageable("transformers") and rm.set_up_with_models("transformers")
+    folder, m = rm._provider(rm.CATALOG["transformers"]["plugin"])
+    tested = replace(m, variants=tuple(replace(v, preview=False) for v in m.variants))
+    monkeypatch.setattr(rm, "_provider", lambda plugin: (folder, tested))
+    assert rm.manageable("transformers") and not rm.set_up_with_models("transformers")
+    assert rm.stable_versions("transformers")[0]["backend"] == "cuda"
+    assert not any("platforms" in x for x in rm.CATALOG.values() if x["uses"] == "plugins")
+
+
 def test_an_environments_packages_are_found_on_every_system(tmp_path):
     mac, windows = tmp_path / "mac/lib/python3.13/site-packages", tmp_path / "windows/Lib/site-packages"
     for folder in (mac, windows):

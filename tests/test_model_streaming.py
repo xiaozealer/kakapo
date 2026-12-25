@@ -313,8 +313,6 @@ def torch_schema(monkeypatch, vocabulary, answer_ids):
     monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(inference_mode=InferenceMode))
     monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(StoppingCriteria=StoppingCriteria))
     monkeypatch.setitem(sys.modules, "xgrammar", SimpleNamespace())
-    monkeypatch.setitem(sys.modules, "xgrammar.contrib", SimpleNamespace())
-    monkeypatch.setitem(sys.modules, "xgrammar.contrib.hf", SimpleNamespace(LogitsProcessor=lambda grammar: None))
     monkeypatch.setattr(llm_builtin, "_STATE", dict(llm_builtin._STATE, engine="torch", model=Model(), tokenizer=vocabulary,
                                                     eos=(0,)))
     monkeypatch.setattr(llm_builtin, "_grammar", lambda schema: None)

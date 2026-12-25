@@ -38,8 +38,9 @@ ENV_HOMES = {
               "separate": partial(config.worker_python, "separate", backend)}
     for backend in ("mlx", "cuda")
 }
+ENV_HOMES["cuda"]["pipeline"] = config.listening_python  # the director, Paraformer, emotion and quality models
 MAIN_PYTHON = config.STUDIO_PYTHON
-MAIN_LISTS = {"mlx": "pipeline-py313.txt", "cuda": "pipeline-linux-py313.txt"}  # in requirements/
+MAIN_LISTS = {"mlx": REPO / "requirements" / "pipeline-py313.txt", "cuda": LOCKS / "pipeline-cuda.txt"}
 _REGISTRIES = {}  # (backend, the bundled plugins' folder) -> (Registry, its catalogue entries)
 
 
@@ -48,10 +49,10 @@ def _bundled(backend=None) -> tuple:
     from kakapo.runtime import registry as rg
 
     b = backend or config.backend()
-    # The "cuda" builds are Linux ones. Native Windows is offered only what a manifest lists for it. A backend that was
-    # asked for by name is still read in full, as registry.load does.
-    here = manifest_rules.current_platform() if portable.WINDOWS and backend is None and not os.environ.get("KAKAPO_BACKEND") else None
-    key = (b, here, str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
+    # Every system is offered what a manifest lists for it. A backend that was asked for by name is still read in full,
+    # as registry.load does.
+    here = manifest_rules.current_platform() if backend is None and not os.environ.get("KAKAPO_BACKEND") else None
+    key = (b, here, rg.previews(), str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
     if key not in _REGISTRIES:
         reg = rg.Registry(backend=b, platform=here, installed=False)
         entries = reg.catalogue_entries(b)
@@ -64,7 +65,7 @@ def _bundled(backend=None) -> tuple:
 def env_table(backend=None) -> dict:
     """Python, executable, lock and extra packages of each runtime on a backend."""
     b = backend or config.backend()
-    return {name: (MAIN_PYTHON, python, REPO / "requirements" / MAIN_LISTS[b] if name == "main" else LOCKS / f"{name}-{b}.txt",
+    return {name: (MAIN_PYTHON, python, MAIN_LISTS[b] if name == "main" else LOCKS / f"{name}-{b}.txt",
                    PACKAGES.get(name, {}).get(b, {}).get("no_deps", []))
             for name, python in ENV_HOMES[b].items() if package_available(name)}
 
@@ -154,7 +155,18 @@ def env_python(env) -> str:
 
 
 def env_ready(env) -> bool:
-    return os.path.exists(env_python(env))
+    return env_complete(env, env_python(env))
+
+
+def env_complete(env, python) -> bool:
+    """Whether a named environment can be used: its Python is there, and in the listening models' own runtime their
+    packages too, so one whose set-up was cut off is set up again."""
+    if not os.path.exists(python):
+        return False
+    if env != "pipeline" or python != config.listening_runtime():
+        return True
+    site = portable.site_packages(Path(python).parents[1], MAIN_PYTHON)
+    return all((site / name).is_dir() for name in config.LISTENING)
 
 
 def package_folder(name):
@@ -644,7 +656,8 @@ def main(argv=None):
     from kakapo.services import speak
 
     i = sub.add_parser("install", help="set up and download one or more models")
-    known = [m["id"] for b in ENV_HOMES for m in entries(b)] + [speak.model_id(p) for p in speak.narrators(_bundled()[0])]
+    known = ([m["id"] for b in ENV_HOMES for m in entries(b)] + [speak.model_id(p) for p in speak.narrators(_bundled()[0])]
+             + [p.manifest.catalogue["id"] for p in _bundled()[0].plugins() if p.manifest.catalogue.get("id")])  # one with no build here is told why
     i.add_argument("ids", nargs="+", choices=list(dict.fromkeys(known)))
     i.add_argument("--narrate", action="store_true", help="the first narrator among them is the one to start with, unless one was chosen before")
     i.add_argument("--accept", action="store_true", help=argparse.SUPPRESS)  # no longer needed: kept so older scripts still run
@@ -658,9 +671,9 @@ def main(argv=None):
     from kakapo.runtime import setup as su
 
     if a.cmd == "env":
-        if portable.WINDOWS:
-            raise SystemExit("These environments are for Linux and Mac. No model environment has been verified on native Windows yet: use WSL2.")
         for name in a.names:
+            if name == "main" and portable.WINDOWS:  # made by the desktop app, or by scripts/install.sh elsewhere
+                raise SystemExit("main is Kakapo's own environment. On Windows it comes with the desktop app; the others can be set up here.")
             if env_ready(name) and package_ready(name):
                 print(f"{name}: ready ({env_python(name)})")
                 continue

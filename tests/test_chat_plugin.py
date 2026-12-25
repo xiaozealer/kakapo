@@ -103,7 +103,7 @@ def test_both_plugins_are_listed_under_chat_on_both_backends():
         for pid in (SMALL, LARGE):
             p = reg.get(pid)
             assert p.source == "bundled" and p.manifest.protocol == 1 and p.manifest.catalogue["id"] == CATALOGUE_ID[pid]
-            assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == "main"
+            assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == ("main" if backend == "mlx" else "pipeline")
             assert p.command("/env/python") == ["/env/python", str(PLUGINS / pid / "worker.py")]
             assert p.manifest.licence.verified is False and p.manifest.licence.commercial_use == "yes"
             entry = entries[CATALOGUE_ID[pid]]

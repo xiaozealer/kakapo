@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kakapo"
-version = "0.5.0"
+version = "0.5.1"
 description = "Kakapo is a local AI audio studio for voice design, audiobook direction, podcast editing and music production."
 readme = "README.md"
 requires-python = "==3.13.*"

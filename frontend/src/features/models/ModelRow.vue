@@ -67,6 +67,13 @@ async function narrate(speech: string) {
         ><span v-if="row.primary" class="tag">{{ tr('Start here') }}</span
         ><span v-if="row.added" class="tag">{{ tr('added by you') }}</span>
       </template>
+      <span
+        v-if="row.experimental"
+        class="tag"
+        data-experimental
+        :title="tr('Not fully tested on this system yet. It may be slow or fail.')"
+        >{{ tr('Experimental') }}</span
+      >
       <span class="hint" v-if="showId">{{ row.id }}</span>
       <template v-if="!file || open">
         <slot name="badges" />

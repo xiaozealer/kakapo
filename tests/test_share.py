@@ -122,6 +122,14 @@ class Share(ShareCase):
         self.assertEqual(one.read_bytes(), self.bytes)
         self.assertEqual(sorted(p.name for p in (self.b / "lib").iterdir()), ["big.so"], "nothing is left behind")
 
+    def test_windows_is_left_as_it_is_without_opening_a_file(self):
+        """Each file opened is one its virus scanner reads: with a few environments that took minutes, for nothing."""
+        one = self.put(self.a)
+        self.put(self.b)
+        with mock.patch.object(share, "fcntl", None), mock.patch.object(share.os, "open", side_effect=AssertionError("opened")):
+            self.assertEqual(share.share([self.a, self.b]), {"supported": False, "files": 0, "bytes": 0})
+            self.assertIsNone(share.where(one))
+
     def test_a_file_that_changed_meanwhile_is_left_alone(self):
         self.need_clones()
         one, two = self.put(self.a), self.put(self.b)

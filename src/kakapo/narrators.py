@@ -21,6 +21,7 @@ def options(registry, workspace=None, room=None) -> list:
     A model whose environment cannot be made here, or that needs an online service nobody set up, is left out.
     In [catalogue] order, which in_use() follows as config.speech_model does. ranked() is the order they are shown in."""
     from kakapo.casting import starter
+    from kakapo.runtime import registry as rg
     from kakapo.runtime import remote_config, setup
     from kakapo.services import speak
 
@@ -40,7 +41,7 @@ def options(registry, workspace=None, room=None) -> list:
         out.append({
             "plugin": p.id, "speech": speak.model_id(p), "name": p.name, "about": {"en": m.about.en, "zh": m.about.zh},
             "way": SERVER if server else DOWNLOAD, "ready": ready,
-            "download_mb": 0 if server else state["download_mb"],
+            "download_mb": 0 if server else state["download_mb"], "experimental": rg.experimental(v, registry.platform),
             **memory.hardware(v.memory_gb, room, measured=v.measured, server=remote_config.is_service(p)),
             "makes_voices": starter.designs(p),
             "licence": {"name": m.licence.weights, "url": m.licence.url or None, "commercial_use": m.licence.commercial_use,
@@ -49,10 +50,11 @@ def options(registry, workspace=None, room=None) -> list:
 
 
 def ranked(rows) -> list:
-    """The order to show them in: ready, then what likely fits, the lighter first. A model too large for this computer
-    comes after those, and last a server the user would have to set up."""
+    """The order to show them in: ready, then what likely fits, the lighter first, one still being tested on this system
+    after those that were. A model too large for this computer comes after those, and last a server the user would have
+    to set up."""
     fits = {"fits": 0, "tight": 1, None: 2, "too_large": 3}
-    return sorted(rows, key=lambda r: (not r["ready"], not r["ready"] and r["way"] == SERVER, fits[r["fit"]],
+    return sorted(rows, key=lambda r: (not r["ready"], not r["ready"] and r["way"] == SERVER, fits[r["fit"]], r["experimental"],
                                        r["memory_gb"] or 0, r["download_mb"], r["name"].lower()))
 
 

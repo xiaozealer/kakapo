@@ -1,2 +1,5 @@
-# The same packages as locks/cpu.in, compiled for Linux with an NVIDIA GPU (PyTorch's Linux wheels on PyPI are its CUDA build).
--r cpu.in
+# base.in with PyTorch for an NVIDIA GPU: what PyPI has for Linux; for Windows PyPI's runs on the CPU only, so
+# PyTorch's own CUDA wheel of the same version is named by its address (the lock has its hash).
+-r base.in
+torch==2.15.0 ; sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp313-cp313-win_amd64.whl ; sys_platform == "win32"

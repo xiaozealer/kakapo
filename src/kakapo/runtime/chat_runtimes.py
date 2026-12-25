@@ -1,7 +1,10 @@
 """Resolve local text checkpoints for both discovery and loading. Never execute repository code."""
 import hashlib
 import json
+import os
 import re
+import shutil
+import sys
 import threading
 import tomllib
 from pathlib import Path
@@ -10,6 +13,7 @@ from kakapo import config
 
 LOCKS = Path(__file__).with_name("locks")
 FAMILIES = tomllib.loads((LOCKS / "chat-runtimes.toml").read_text())
+TORCH = "torch"  # Transformers on PyTorch: in Studio's process where it has them, else in the listening models' environment
 _SETUP = threading.Lock()
 
 
@@ -25,7 +29,13 @@ def options(cfg, engine, managed=True, *, inspect_managed=False):
     if (not isinstance(cfg, dict) or cfg.get("model_file") or not isinstance(cfg.get("model_type"), str)
             or not re.fullmatch(r"[\w-]+", cfg["model_type"])):
         raise ValueError("Choose a model with a built-in architecture. Custom model code is disabled.")
-    if engine == "torch":
+    if engine == TORCH:
+        if managed and isolated(TORCH):  # the library that knows is in the worker's environment, which checks again
+            names = cfg.get("architectures") or [""]
+            if "quantization" in cfg or not (str(names[0]).endswith("ForCausalLM")
+                                             or str(names[0]).endswith("ForConditionalGeneration") and isinstance(cfg.get("text_config"), dict)):
+                raise ValueError("Choose a Transformers causal language model without MLX quantization.")
+            return [TORCH]
         from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING_NAMES
         if cfg["model_type"] not in MODEL_FOR_CAUSAL_LM_MAPPING_NAMES or "quantization" in cfg:
             raise ValueError("Choose a Transformers causal language model without MLX quantization.")
@@ -137,7 +147,16 @@ def _pinned(folder):
         return None
 
 
+def installable():
+    """The runtimes a chat model may need set up: the managed ones, and PyTorch."""
+    from kakapo.runtime import runtime_manager
+
+    return [*runtime_manager.chat_runtimes(), TORCH]
+
+
 def setup_message(runtime):
+    if runtime == TORCH:
+        return "This model needs PyTorch, which comes with Kakapo Director. Set up Kakapo Director in Models, then choose this model again."
     return f"Set up {runtime.upper()} in Settings → Runtimes before choosing this model."
 
 
@@ -150,16 +169,29 @@ def executable(runtime, folder=None):
     active one), or None when that runs in Studio's process or is not installed."""
     from kakapo.runtime import runtime_manager
 
+    if runtime == TORCH:
+        return _torch_python() if isolated(TORCH) else None
     if runtime not in runtime_manager.CATALOG:
         return None
     chosen = runtime_manager.binding(runtime, folder)
     return chosen["python"] if chosen else None
 
 
+def _torch_python():
+    from kakapo import models
+
+    python = config.listening_python()
+    return Path(python) if os.path.abspath(python) != os.path.abspath(sys.executable) and models.env_complete("pipeline", python) else None
+
+
 def isolated(runtime, folder=None):
     """Chat engines are independently installed workers. A missing worker needs explicit setup."""
     from kakapo.runtime import runtime_manager
 
+    if runtime == TORCH:  # the desktop app's own Python is the editor's, without PyTorch
+        from kakapo import llm_builtin
+
+        return not config.has_packages(llm_builtin.PACKAGES[TORCH])
     if runtime not in runtime_manager.chat_runtimes():
         return False
     chosen = runtime_manager.binding(runtime, folder)
@@ -195,6 +227,8 @@ def prepare(runtime, stopped, manager=None):
     packages during inference or search."""
     from kakapo.runtime import runtime_manager, setup
 
+    if runtime == TORCH:
+        return _prepare_torch(stopped)
     if runtime not in runtime_manager.chat_runtimes():
         return
 
@@ -214,3 +248,28 @@ def prepare(runtime, stopped, manager=None):
             raise ValueError(f"Could not install {runtime}. Check disk space and connectivity, then retry.") from exc
         if stopped():
             raise setup.Stopped()
+
+
+def _prepare_torch(stopped):
+    """The listening models' environment, as setting up a Kakapo Director makes it."""
+    from kakapo import models
+    from kakapo.runtime import setup
+
+    if not isolated(TORCH):
+        return
+    home = Path(config.listening_python()).parents[1]
+    with setup.making_lock(home):
+        if executable(TORCH):
+            return
+        was_there = home.exists()
+        try:
+            for command in models.env_commands("pipeline"):
+                if stopped():
+                    raise setup.Stopped()
+                setup.run_command(command, stopped)
+        except BaseException as exc:
+            if not was_there:
+                shutil.rmtree(home, ignore_errors=True)
+            if isinstance(exc, setup.Stopped) or not isinstance(exc, Exception):
+                raise
+            raise ValueError("Could not set up PyTorch. Check disk space and connectivity, then retry.") from exc

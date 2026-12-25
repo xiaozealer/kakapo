@@ -104,7 +104,7 @@ def test_each_plugin_is_listed_under_its_operation():
         assert SEPARATOR in [p.id for p in reg.serving("separate/1")]
         assert {QWEN, PARAFORMER} <= {p.id for p in reg.serving("transcribe")}
         assert {p.id for p in reg.serving("enhance")} <= {"rikorose.deepfilternet3"}  # DeepFilterNet 3, where its variant runs
-        for pid, env, short in ((SEPARATOR, "separate", "music-removal"), (QWEN, "voxcpm", "asr"), (PARAFORMER, "main", "recognition")):
+        for pid, env, short in ((SEPARATOR, "separate", "music-removal"), (QWEN, "voxcpm", "asr"), (PARAFORMER, "main" if backend == "mlx" else "pipeline", "recognition")):
             p = reg.get(pid)
             assert p.source == "bundled" and p.manifest.protocol == 1 and p.manifest.catalogue["id"] == short  # its row in the Models sheet
             assert p.variant.backend == backend and p.variant.name == backend and p.variant.env == env

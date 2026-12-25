@@ -211,8 +211,8 @@
       "write",
       "<ws>/work/pins-edit.txt",
       {
-       "pins": 74,
-       "sha256": "8d9fb3c69d1dc0f63546b50cd9b4763fdb8d682d6297f43cf8f0f8c5715b326e"
+       "pins": 83,
+       "sha256": "539ae8e50c80574ba41cb791456400de4bfd9a80ca806997295564c88fedf36d"
       }
      ],
      [
@@ -255,8 +255,8 @@
       "write",
       "<ws>/work/pins-main.txt",
       {
-       "pins": 124,
-       "sha256": "bf9c4d01223e99fdbbb0a9d0460990dd7551b547877bdde681fa3df1a0c0a904"
+       "pins": 131,
+       "sha256": "03b0cec70292d39c263a5e0740f57689bc431743ad82a38958b5a37712877fe1"
       }
      ],
      [
@@ -279,7 +279,7 @@
      ]
     ],
     "extra": [],
-    "pinned": "pipeline-linux-py313.txt",
+    "pinned": "pipeline-cuda.txt",
     "python": "<python-env>/bin/python",
     "python_version": "3.13"
    },
@@ -297,8 +297,8 @@
       "write",
       "<ws>/work/pins-separate.txt",
       {
-       "pins": 78,
-       "sha256": "450e7fbff924f248460a27c7305478f01ccf14c0800c2d7fc4c18e709656b6c6"
+       "pins": 86,
+       "sha256": "b001b654761bc23201389b6ff8a8b861d1b4fc3de62170f2bf7f708278626fe1"
       }
      ],
      [
@@ -330,8 +330,8 @@
       "write",
       "<ws>/work/pins-speech.txt",
       {
-       "pins": 151,
-       "sha256": "842782464d23b691de14d255c6bcf84df24b86ed75a4ea95d600f5f4cb1d9714"
+       "pins": 147,
+       "sha256": "dcde8b9897172940843feccead161bf75c71d9284e2504505d0576354e44a9e8"
       }
      ],
      [
@@ -384,8 +384,8 @@
       "write",
       "<ws>/work/pins-voxcpm.txt",
       {
-       "pins": 164,
-       "sha256": "76b46640095cdbc65b820dd1773bb902b19a1139bf51394225dd20ad73c2b003"
+       "pins": 172,
+       "sha256": "c6836bc0e539e46473aadce1341a0bccbafa87d95cfd21cc8a632e62ec05d326"
       }
      ],
      [

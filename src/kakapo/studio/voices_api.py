@@ -184,9 +184,17 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
     """Manage the active voice bank, including its imports and speaker assignments."""
     P, CACHE = engine.root, engine.cache
     bank_build = jobs.bank
-    BUILDER = builder or [config.pipeline_python(), "-m", "kakapo.pipeline.addvoice"]
     SPLITTER = splitter or [config.diarize_python(), "-m", "kakapo.pipeline.speakers"]
-    BANK_BUILDER = bank_builder or [config.pipeline_python(), "-m", "kakapo.pipeline.buildbank"]
+
+    def building(module, given):
+        """The command that builds a voice or a bank, and what its environment adds. 400 when that is not set up."""
+        python = config.building_python()
+        if given:
+            return given, {}
+        if python != config.pipeline_python() and not catalog.env_complete("pipeline", python):
+            raise HTTPException(400, "Building a voice needs PyTorch, which comes with MERaLiON-SER. Set it up in Models, then try again.")
+        return [python, "-m", f"kakapo.pipeline.{module}"], {"KAKAPO_PIPELINE_PYTHON": python}
+
     splits = {}  # several-speakers upload job id -> its state
     builds = {}  # upload job id -> its state
 
@@ -250,6 +258,12 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         ref = engine.add_custom_voice(name, wav, text)
         return {"ok": True, "voice": name, "ref_id": ref["id"]}
 
+    def room_to_build():
+        """The builder is a process of its own, which cannot see or unload the models that are idle in this one."""
+        from kakapo import memory
+
+        memory.make_room("the voice builder", memory.need_of("asr", 7.0))
+
     def busy_or_409():
         """Voices are built one at a time, and not while a bank is being built."""
         if any(b["state"] == "running" for b in builds.values()) or any(x["state"] == "running" for x in splits.values()):
@@ -285,10 +299,11 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         if voices and (basis != "unknown" or note.strip()):
             banks.set_rights(P, bank, voices, basis, note, keep_stated=basis == "unknown")
 
-    def run_build(job, cmd, folder):
+    def run_build(job, cmd, folder, more):
         st = builds[job]
         try:
-            env = dict(config.child_env(), KAKAPO_BANK=st["bank"])  # the builder adds the voice to the bank it was uploaded to
+            room_to_build()
+            env = dict(config.child_env(), KAKAPO_BANK=st["bank"], **more)  # the builder adds the voice to the bank it was uploaded to
             code = jobs.follow(cmd, st, env, key=job)
             engine.load_bank()  # the child added the clips to the bank's voices.json
             end = dict(state="done", frac=1.0, stage="done") if code == 0 and st.get("result") else dict(state="failed", error=why_failed(st, code))
@@ -315,6 +330,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         check_basis(basis, note)
         gender, age = voice_profile(gender, age)
         busy_or_409()
+        run, more = building("addvoice", builder)
         files = [f for f in files if f.filename]
         if not files:
             raise HTTPException(400, "choose at least one audio file")
@@ -322,11 +338,11 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         folder = os.path.join(engine.custom, "uploads", job)  # uploaded files while their voice is being built
         os.makedirs(folder)
         paths = save_uploads(files, folder)
-        cmd = [*BUILDER, *paths, f"--name={name}"] + (["--clean"] if clean else []) + ([f"--gender={gender}"] if gender else []) \
+        cmd = [*run, *paths, f"--name={name}"] + (["--clean"] if clean else []) + ([f"--gender={gender}"] if gender else []) \
             + ([f"--age={age}"] if gender and age else []) + ([f"--about={about.strip()}"] if gender and about.strip() else [])  # "=": a value may start with "-"
         builds[job] = {"job": job, "voice": name, "state": "running", "stage": "starting", "frac": 0.0, "msg": "", "log": [],
                        "files": len(paths), "clean": clean, "started": time.time(), "bank": engine.bank_name, "basis": basis, "note": note}
-        threading.Thread(target=run_build, args=(job, cmd, folder), daemon=True).start()
+        threading.Thread(target=run_build, args=(job, cmd, folder, more), daemon=True).start()
         return {"job": job}
 
     @app.get("/api/voices/upload/{job}")
@@ -471,11 +487,12 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         st["secs"] = round(time.time() - st["started"], 1)
         print(f"speakers of an upload: {st['state']} in {st['secs']} s" + (f" ({st.get('error')})" if st["state"] == "failed" else f", {len(st.get('speakers', []))} found"), flush=True)
 
-    def run_split_voices(job, names):
+    def run_split_voices(job, names, run, more):
         st = splits[job]
         added, errors = [], []
-        env = dict(config.child_env(), KAKAPO_BANK=st["bank"])
+        env = dict(config.child_env(), KAKAPO_BANK=st["bank"], **more)
         try:
+            room_to_build()
             for k, (sid, name) in enumerate(names.items()):
                 part = {"stage": "starting", "frac": 0.0, "msg": "", "log": []}
                 st.update(stage=f"{name} ({k + 1} of {len(names)})", frac=k / len(names), msg="")
@@ -484,7 +501,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
                     json.dump({st["audio"]: st["spans"][sid]}, f)
                 card = (st.get("cards") or {}).get(sid) or {}
                 about = [f"--{k}={card[k]}" for k in ("gender", "age", "about") if card.get(k)] if card.get("gender") else []
-                code = jobs.follow([*BUILDER, st["audio"], f"--name={name}", f"--spans={spans}", *about] + (["--clean"] if st["clean"] else []), part, env, key=job)
+                code = jobs.follow([*run, st["audio"], f"--name={name}", f"--spans={spans}", *about] + (["--clean"] if st["clean"] else []), part, env, key=job)
                 if code == 0 and part.get("result"):
                     added.append({"voice": name, "clips": part["result"]["clips"]})
                     state_rights(st["bank"], [name], *st["rights"].get(sid, (st["basis"], st["note"])))
@@ -553,8 +570,9 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
             raise HTTPException(409, f"these speakers were found for the bank {st['bank']}; switch back to it first")
         for n in names.values():
             check_voice_name(n)
+        run, more = building("addvoice", builder)
         st.update(state="running", stage="starting", frac=0.0, started=time.time(), rights=rights)
-        threading.Thread(target=run_split_voices, args=(job, names), daemon=True).start()
+        threading.Thread(target=run_split_voices, args=(job, names, run, more), daemon=True).start()
         return {"ok": True}
 
     @app.delete("/api/voices/split/{job}")
@@ -768,10 +786,10 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         return switch_to(made) | {"unstated": sum(r["basis"] == "unknown" for r in banks.rights(P, made).values())}
 
     # ---------------- a voice bank from an audiobook's recordings (pipeline/buildbank.py in a child process; can take hours)
-    def run_bank_build(cmd):
+    def run_bank_build(cmd, more):
         st = bank_build
         try:
-            env = dict(config.child_env())
+            env = dict(config.child_env(), **more)
             env.pop("KAKAPO_BANK", None)
             code = jobs.follow(cmd, st, env, key="bank", own_group=True)  # its own process group: Cancel stops the step it is running too
             if st.get("cancelled"):
@@ -827,6 +845,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
             raise HTTPException(400, "choose the audiobook's audio files, or give a folder of them")
         elif os.path.isdir(os.path.join(P, "studio/builds", name, "uploaded")):
             sources = [os.path.join(P, "studio/builds", name, "uploaded")]  # continuing: the files uploaded when it was started
+        run, more = building("buildbank", bank_builder)
         said = os.path.join(P, "studio/builds", f"{name}.rights.json")  # beside its scratch folder: a continued build keeps it
         if basis != "unknown" or note.strip():
             os.makedirs(os.path.dirname(said), exist_ok=True)
@@ -838,7 +857,7 @@ def mount(app, engine, *, shelf, jobs: VoiceJobs, editor, url_of, ensure_llm, na
         bank_build.clear()
         bank_build.update(name=name, state="running", stage="starting", frac=0.0, msg="", log=[], started=time.time(),
                           basis=kept.get("basis", "unknown"), note=kept.get("note", ""))
-        threading.Thread(target=run_bank_build, args=([*BANK_BUILDER, f"--name={name}", *sources],), daemon=True).start()
+        threading.Thread(target=run_bank_build, args=([*run, f"--name={name}", *sources], more), daemon=True).start()
         return {"ok": True, "build": bank_build_status()}
 
     @app.get("/api/banks/build")

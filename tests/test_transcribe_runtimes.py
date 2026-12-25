@@ -12,7 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace as N
 from unittest import mock
 
-from kakapo import hub
+from kakapo import config, hub
+from kakapo.runtime import lockfiles
 from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
 from tests.test_hub import MAC, SHA, WHISPER, Hub
@@ -80,8 +81,7 @@ class TranscribeCppRuntime(unittest.TestCase):
         self.assertEqual([(x.task, x.contract, x.library, x.listed) for x in m.runtime.search],
                          [("listening", "transcribe/1", "transcribe.cpp", True)])
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock) for v in m.variants],
-                         [("metal", "cpu", (MAC,), "locks/metal.txt"), ("vulkan", "cuda", (LINUX,), "locks/vulkan.txt"),
-                          ("vulkan-windows", "cuda", ("windows-x86_64",), "locks/vulkan-windows.txt")])
+                         [("metal", "cpu", (MAC,), "locks/all.txt"), ("vulkan", "cuda", (LINUX, "windows-x86_64"), "locks/all.txt")])
         self.assertEqual(self.rt.label, f"transcribe.cpp {m.version}")
         fams = self.rt.families("transcribe/1")
         self.assertGreater(len(fams), 60)
@@ -96,8 +96,8 @@ class TranscribeCppRuntime(unittest.TestCase):
         self.assertTrue(fams["parakeet-tdt-0.6b-v3"]["words"])  # its tokens' times
         self.assertFalse(fams["whisper-large-v3"]["words"])  # its segments' only
         self.assertTrue(fams["Voxtral-Small-24B-2507".lower()]["path"].endswith("Q4_K_M.gguf"))  # 24B: the smaller file
-        for f in ("metal.txt", "vulkan.txt"):
-            self.assertIn("transcribe-cpp-native==0.6.0", (rg.BUNDLED / TC / "locks" / f).read_text())
+        for system in (MAC, LINUX, "windows-x86_64"):
+            self.assertIn("transcribe-cpp-native==0.6.0", lockfiles.here((rg.BUNDLED / TC / "locks" / "all.txt").read_text(), system, "3.13"))
 
     def test_a_search_asks_hugging_face_nothing_for_its_models(self):
         h = Hub(listing=[PARAKEET])  # what another runtime's search may find: transcribe.cpp's repository, as its own row
@@ -124,10 +124,10 @@ class TranscribeCppRuntime(unittest.TestCase):
         self.assertTrue(m.op("transcribe/1").untimed)
         self.assertEqual(json.loads((folder / "model.json").read_text())["path"], "parakeet-tdt-0.6b-v3-Q8_0.gguf")
         mac = rg.Registry(backend="mlx", platform=MAC, installed=self.tmp / "plugins").get(f["id"])
-        self.assertEqual((mac.variant.name, mac.variant.lock), ("metal", "locks/metal.txt"))
+        self.assertEqual((mac.variant.name, mac.variant.lock), ("metal", "locks/all.txt"))
         self.assertEqual(mac.command("py")[1:], [str(rg.BUNDLED / TC / "worker.py"), "--model", mac.folder])
         nvidia = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
-        self.assertEqual((nvidia.variant.name, nvidia.variant.lock), ("vulkan", "locks/vulkan.txt"))
+        self.assertEqual((nvidia.variant.name, nvidia.variant.lock), ("vulkan", "locks/all.txt"))
 
     def test_a_licence_a_program_cannot_answer_is_left_conditional(self):
         fams = self.rt.families("transcribe/1")
@@ -328,8 +328,8 @@ class FasterWhisperRuntime(unittest.TestCase):
         m = mf.load(rg.BUNDLED / FW)
         self.assertEqual(mf.folder_problems(m, rg.BUNDLED / FW), [])
         self.assertEqual([(v.name, v.backend, v.platforms) for v in m.variants],
-                         [("cuda", "cuda", (LINUX,)), ("cuda-windows", "cuda", ("windows-x86_64",)), ("cpu", "cpu", (LINUX,)), ("cpu-windows", "cpu", ("windows-x86_64",))])
-        self.assertEqual([v.name for v in m.variants if not v.preview], ["cuda"])  # the others have not been heard yet
+                         [("cuda", "cuda", (LINUX, "windows-x86_64")), ("cpu", "cpu", (LINUX, "windows-x86_64"))])
+        self.assertEqual([(v.name, v.platforms) for x in m.variants if (v := x.released())], [("cuda", (LINUX,))])  # the others have not been heard yet
         self.assertNotIn("nvidia-", (rg.BUNDLED / FW / "locks" / "cpu.txt").read_text())
         self.assertEqual([(x.task, x.library, x.contract, x.listed) for x in m.runtime.search], [("listening", "ctranslate2", "transcribe/1", False)])
         lock = (rg.BUNDLED / FW / "locks" / "cuda.txt").read_text()
@@ -342,7 +342,7 @@ class FasterWhisperRuntime(unittest.TestCase):
         self.assertIn("does not run on a Mac", j["why"]["en"])
         self.assertIn("mlx-audio and transformers", j["why"]["en"])
         self.assertIn("mlx-audio", j["why"]["zh"])
-        elsewhere = hub.judge(SYSTRAN, self.rt, platform="windows-x86_64", task="listening")["why"]["en"]
+        elsewhere = hub.judge(SYSTRAN, self.rt, platform="linux-aarch64", task="listening")["why"]["en"]
         self.assertIn("Available builds", elsewhere)  # what a Mac should use instead is no help there
         self.assertNotIn("mlx-audio", elsewhere)
         rows = hub.search("whisper", task="listening", get=Hub(SYSTRAN, WHISPER), platform=MAC, registry=self.bundled)
@@ -364,10 +364,12 @@ class FasterWhisperRuntime(unittest.TestCase):
         self.assertEqual((f["runtime_id"], f["family"], f["takes"], f["size_mb"]), (FW, "whisper", {"lang": True, "words": True}, 480))
         folder = hub.make(f, self.tmp / "plugins" / f["id"])
         m = mf.load(folder)
-        self.assertEqual([(v.name, v.backend) for v in m.variants], [("cuda", "cuda")])
+        self.assertEqual([(v.name, v.backend) for v in m.variants], [("cuda", "cuda"), ("cpu", "cpu")])
         self.assertIn("with the time of each word", m.about.en)
-        p = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
-        self.assertEqual((p.variant.name, p.variant.lock), ("cuda", "locks/cuda.txt"))
+        for gpu, build in ((("cuda", "cpu"), "cuda"), (("cpu",), "cpu")):  # with an NVIDIA GPU, and without
+            with mock.patch.object(config, "host_backends", return_value=gpu), mock.patch("kakapo.runtime.manifest.current_platform", return_value=LINUX):
+                p = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
+            self.assertEqual((p.variant.name, p.variant.lock), (build, f"locks/{build}.txt"))
         self.assertEqual(p.command("py")[1:], [str(rg.BUNDLED / FW / "worker.py"), "--model", p.folder])
 
 
@@ -441,7 +443,7 @@ class FasterWhisperWorker(unittest.TestCase):
 
     def test_the_build_says_where_it_runs(self):
         fake = mock.Mock()
-        for variant, where in (("cuda", "cuda"), ("cpu", "cpu"), ("cpu-windows", "cpu")):
+        for variant, where in (("cuda", "cuda"), ("cpu", "cpu")):
             x = self.w.FasterWhisper()
             x.variant, x.weights_dir = variant, lambda name: "weights"
             with mock.patch.object(sys, "platform", "linux"), mock.patch.dict(sys.modules, {"faster_whisper": fake}):

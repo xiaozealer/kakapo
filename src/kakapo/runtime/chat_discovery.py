@@ -54,11 +54,13 @@ def preview(repo, revision, cfg, candidates, template):
 
 
 def _binding(runtime, folder, state):
-    if runtime == "torch":
-        try:
-            return {"version": metadata.version("transformers"), "python": None}
-        except metadata.PackageNotFoundError:
+    if runtime == chat_runtimes.TORCH:
+        python = chat_runtimes.executable(runtime, folder)
+        if python is None and chat_runtimes.isolated(runtime, folder):
             return None
+        where = {} if python is None else {"path": [str(p) for p in manager._site_packages(Path(python).parents[1])]}
+        version = next((d.version for d in metadata.distributions(name="transformers", **where)), None)
+        return {"version": version, "python": python} if version else None
     return manager.binding(runtime, folder, state) if runtime in manager.chat_runtimes() else None
 
 

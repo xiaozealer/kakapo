@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from kakapo import config, hub
+from kakapo.runtime import lockfiles
 from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
 from kakapo.runtime import setup as su
@@ -202,10 +203,8 @@ class TransformersRuntime(unittest.TestCase):
         self.assertEqual(mf.folder_problems(m, rt), [])
         self.assertEqual(sorted(m.runtime.tasks()), ["listening", "music", "speech"])
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock) for v in m.variants],
-                         [("cuda", "cuda", ("linux-x86_64",), "locks/cuda.txt"),
-                          ("cuda-windows", "cuda", ("windows-x86_64",), "locks/cuda-windows.txt"),
-                          ("cpu-windows", "cpu", ("windows-x86_64",), "locks/cpu-windows.txt"),
-                          ("cpu", "cpu", ("darwin-arm64",), "locks/cpu.txt")])
+                         [("cuda", "cuda", ("linux-x86_64", "windows-x86_64"), "locks/cuda.txt"),
+                          ("cpu", "cpu", ("darwin-arm64", "linux-x86_64", "windows-x86_64"), "locks/cpu.txt")])
         self.assertIn("*.bin", m.runtime.skip)
         self.assertIn("music", hub.findable(self.bundled))
 
@@ -219,9 +218,9 @@ class TransformersRuntime(unittest.TestCase):
         self.assertIn("*.bin", m.variants[0].weights[0].skip)
         mac = rg.Registry(backend="mlx", installed=self.tmp / "plugins")
         p = mac.get(f["id"])
-        self.assertEqual((p.variant.name, p.variant.lock, p.variant.platforms), ("cpu", "locks/cpu.txt", ("darwin-arm64",)))  # a Mac: PyTorch on its GPU
+        self.assertEqual((p.variant.name, p.variant.lock, p.variant.platforms), ("cpu", "locks/cpu.txt", ("darwin-arm64", "linux-x86_64", "windows-x86_64")))  # a Mac: PyTorch on its GPU
         self.assertEqual(p.command("py")[1:], [str(rg.BUNDLED / TF / "worker.py"), "--model", p.folder])
-        nvidia = rg.Registry(backend="cuda", platform="linux-x86_64", installed=self.tmp / "plugins").get(f["id"])
+        nvidia = self.on("linux-x86_64", "").get(f["id"])
         self.assertEqual((nvidia.variant.name, nvidia.variant.lock), ("cuda", "locks/cuda.txt"))
 
     def on(self, platform, preview="1"):
@@ -229,24 +228,29 @@ class TransformersRuntime(unittest.TestCase):
         with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": preview}), mock.patch.object(config, "host_backends", return_value=("cuda", "cpu")):
             return rg.Registry(backend="cuda", platform=platform, installed=self.tmp / "plugins")
 
-    def test_the_windows_build_is_offered_only_when_asked_for(self):
+    def test_the_windows_build_is_offered_as_experimental_and_can_be_hidden(self):
         windows = "windows-x86_64"
-        self.assertIsNone(self.on(windows, "").get(TF).variant)
-        self.assertEqual(self.on(windows).get(TF).variant.lock, "locks/cuda-windows.txt")
+        self.assertIsNone(self.on(windows, "0").get(TF).variant)
+        for platform, marked in ((windows, True), ("linux-x86_64", False)):
+            self.assertEqual(rg.experimental(self.on(platform, "").get(TF).variant, platform), marked, platform)
+        self.assertEqual(self.on(windows).get(TF).variant.lock, "locks/cuda.txt")  # one lock for both systems
         self.assertEqual(self.on("linux-x86_64").get(TF).variant.lock, "locks/cuda.txt")
-        self.assertFalse(hub.judge(MMS, hub.Runtime(self.on(windows, "").get(TF)), platform=windows)["runs"])
+        self.assertFalse(hub.judge(MMS, hub.Runtime(self.on(windows, "0").get(TF)), platform=windows)["runs"])
         self.assertTrue(hub.judge(MMS, hub.Runtime(self.on(windows).get(TF)), platform=windows)["runs"])
 
     def test_a_program_a_bundled_model_runs_on_is_listed_though_its_runtime_is_a_preview(self):
         cpp, kokoro = "kakapo.audio-cpp", "hexgrad.kokoro-82m"
-        for platform, preview, name in (("windows-x86_64", "", "vulkan-windows"), ("windows-x86_64", "1", "vulkan-windows"),
-                                        ("linux-x86_64", "", "cpu"), ("linux-x86_64", "1", "vulkan")):
+        for platform, preview, name in (("windows-x86_64", "0", "vulkan"), ("windows-x86_64", "", "vulkan"), ("windows-x86_64", "1", "vulkan"),
+                                        ("linux-x86_64", "0", "cpu"), ("linux-x86_64", "", "cpu"), ("linux-x86_64", "1", "vulkan")):
             with self.subTest(platform=platform, preview=preview):
                 reg = self.on(platform, preview)
-                self.assertEqual(reg.get(cpp).variant is not None, preview == "1")  # what other models may run on
+                self.assertEqual(reg.get(cpp).variant is not None, preview != "0")  # what other models may run on
                 program = next(p for p in reg.programs() if p.id == cpp)
-                self.assertEqual((program.variant.name, reg.get(kokoro).variant.name), (name, name))
+                self.assertEqual(reg.get(kokoro).variant.name, name)
+                self.assertEqual(program.variant.name, name if preview == "0" else "vulkan")  # one download serves both on Linux
                 own = [w for w in reg.get(kokoro).variant.weights if w.owner == cpp]
+                self.assertEqual([("windows" in f.url, "ubuntu" in f.url) for w in own for f in w.files],
+                                 [(platform.startswith("windows"), platform.startswith("linux"))])  # this system's program only
                 self.assertEqual([w.files for w in own], [w.files for w in program.variant.weights])  # what it downloaded, to remove
 
     def test_a_model_never_takes_another_systems_build(self):
@@ -254,19 +258,23 @@ class TransformersRuntime(unittest.TestCase):
         f = hub.inspect(MMS["id"], get=Hub(MMS), platform=windows, task="speech", registry=self.on(windows))
         hub.make(f, self.tmp / "plugins" / f["id"])
         locks = {(p, asked): getattr(self.on(p, asked).get(f["id"]).variant, "lock", None)
-                 for p in (windows, "linux-x86_64") for asked in ("1", "")}
-        self.assertEqual(locks, {(windows, "1"): "locks/cuda-windows.txt", (windows, ""): None,
-                                 ("linux-x86_64", "1"): "locks/cuda.txt", ("linux-x86_64", ""): "locks/cuda.txt"})
-        # one added on a Mac or Linux names no Windows build: it has none there, rather than Linux's packages
+                 for p in (windows, "linux-x86_64") for asked in ("1", "0")}
+        self.assertEqual(locks, {(windows, "1"): "locks/cuda.txt", (windows, "0"): None,
+                                 ("linux-x86_64", "1"): "locks/cuda.txt", ("linux-x86_64", "0"): "locks/cuda.txt"})
+        # one added while Windows' builds were not offered runs there once they are, on the lock that is Windows' too
         shutil.rmtree(self.tmp / "plugins")
-        f = self.facts(MMS, "speech")
-        hub.make(f, self.tmp / "plugins" / f["id"])
-        self.assertIsNone(self.on(windows).get(f["id"]).variant)
+        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "0"}):
+            f = self.facts(MMS, "speech")
+            hub.make(f, self.tmp / "plugins" / f["id"])
+        self.assertIsNone(self.on(windows, "0").get(f["id"]).variant)
+        added = self.on(windows, "").get(f["id"]).variant
+        self.assertIn(windows, added.platforms)
+        self.assertTrue(rg.experimental(added, windows) and not rg.experimental(added, "linux-x86_64"))  # as its runtime's build is
 
     def test_the_build_follows_the_hardware_and_not_only_the_system(self):
-        want = {("linux-x86_64", True): ("cuda", "cuda", "vulkan", "vulkan"), ("linux-x86_64", False): ("cuda", "cpu", "vulkan", "cpu"),
-                ("windows-x86_64", True): ("cuda-windows", "cuda-windows", "vulkan-windows", "vulkan-windows"),
-                ("windows-x86_64", False): ("cpu-windows", "cpu-windows", "vulkan-windows", "cpu-windows")}
+        want = {("linux-x86_64", True): ("cuda", "cuda", "vulkan", "vulkan"), ("linux-x86_64", False): ("cpu", "cpu", "vulkan", "cpu"),
+                ("windows-x86_64", True): ("cuda", "cuda", "vulkan", "vulkan"),
+                ("windows-x86_64", False): ("cpu", "cpu", "vulkan", "cpu")}
         gpu = ({"name": "GPU", "vram_gb": 24.0, "driver": "1"},)
         for (platform, has_gpu), names in want.items():
             with self.subTest(platform=platform, gpu=has_gpu), mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "1", "KAKAPO_BACKEND": ""}), \
@@ -275,7 +283,7 @@ class TransformersRuntime(unittest.TestCase):
                 reg = rg.load(installed=False)
                 self.assertEqual(tuple(reg.get(f"kakapo.{x}").variant.name for x in ("transformers", "faster-whisper", "transcribe-cpp", "audio-cpp")), names)
 
-    def test_a_build_named_for_two_systems_takes_each_ones_own_lock(self):
+    def test_a_model_for_two_systems_runs_on_the_one_lock_where_its_runtime_is_offered(self):
         windows, linux, both = "windows-x86_64", "linux-x86_64", ["linux-x86_64", "windows-x86_64"]
         weights = [{"source": "huggingface", "repo": "someone/x", "size_mb": 10}]
         variant = {"name": "cuda", "backend": "cuda", "platforms": both, "memory_gb": 1, "weights": weights}
@@ -288,16 +296,17 @@ class TransformersRuntime(unittest.TestCase):
             (self.tmp / "plugins" / name).mkdir(parents=True)
         with mock.patch.object(rg.mf, "load", lambda path, *a, **k: parsed.get(Path(path).parent.name) or load(path, *a, **k)):
             for name in parsed:
-                for here, preview, lock in ((windows, "1", "locks/cuda-windows.txt"), (windows, "", None),
-                                            (linux, "1", "locks/cuda.txt"), (linux, "", "locks/cuda.txt")):
+                for here, preview, lock in ((windows, "1", "locks/cuda.txt"), (windows, "", "locks/cuda.txt"), (windows, "0", None),
+                                            (linux, "1", "locks/cuda.txt"), (linux, "0", "locks/cuda.txt")):
                     with self.subTest(name, here=here, preview=preview):
                         p = self.on(here, preview).get(name)
                         self.assertEqual(getattr(p.variant, "lock", None), lock)
-                        for v in p.manifest.variants:  # nothing reading every build finds Windows on Linux's lock either
-                            self.assertEqual(v.platforms, (windows,) if "windows" in v.lock else (linux,))
+                        self.assertEqual([v.platforms for v in p.manifest.variants], [(linux,) if preview == "0" else (linux, windows)])
 
     def test_the_windows_lock_has_cuda_pytorch_by_its_hash(self):
-        lock = (rg.BUNDLED / TF / "locks/cuda-windows.txt").read_text(encoding="utf-8")
+        shared = (rg.BUNDLED / TF / "locks/cuda.txt").read_text(encoding="utf-8")
+        self.assertRegex(lockfiles.here(shared, "linux-x86_64", "3.13"), r"(?m)^torch==")  # PyPI's, which is a CUDA build there
+        lock = lockfiles.here(shared, "windows-x86_64", "3.13")
         self.assertRegex(lock, r"(?m)^torch @ https://download\.pytorch\.org/whl/cu\d+/torch-\S+-win_amd64\.whl \\\n +--hash=sha256:[0-9a-f]{64}$")
         self.assertNotRegex(lock, r"(?m)^(nvidia-|triton)|-r [/A-Z]")  # Linux's packages, or a path of whoever compiled it
         self.assertIsNotNone(su.lock_key(self.on("windows-x86_64").get(TF)))  # models can share its environment
@@ -814,9 +823,8 @@ class AudioCppRuntime(unittest.TestCase):
         w = m.variants[0].weights[0]
         self.assertEqual((w.name, w.source, w.files[0].unpack, w.files[0].path), ("program", "url", "tar.gz", "audio.cpp"))
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock, v.preview) for v in m.variants],
-                         [("metal", "cpu", (MAC,), "locks/metal.txt", False),
-                          ("vulkan", "cuda", ("linux-x86_64",), "locks/linux.txt", True), ("vulkan-windows", "cuda", ("windows-x86_64",), "locks/windows.txt", True),
-                          ("cpu", "cpu", ("linux-x86_64",), "locks/linux.txt", True), ("cpu-windows", "cpu", ("windows-x86_64",), "locks/windows.txt", True)])
+                         [("metal", "cpu", (MAC,), "locks/all.txt", False),
+                          ("vulkan", "cuda", ("linux-x86_64", "windows-x86_64"), "locks/all.txt", True), ("cpu", "cpu", ("linux-x86_64", "windows-x86_64"), "locks/all.txt", True)])
         self.assertTrue(all(f"/v{m.version}/" in v.weights[0].files[0].url for v in m.variants))  # one version everywhere
         for kind in ("speak", "transcribe", "music", "sfx"):
             fams = self.rt.families(f"{kind}/1")
@@ -838,7 +846,7 @@ class AudioCppRuntime(unittest.TestCase):
         music = hub.search("", task="music", get=Hub(listing=[]), platform=MAC, registry=self.bundled)
         self.assertIn("ace_step", [r["family"] for r in music if r["runtime"] == AC])
         linux = hub.search("kokoro", task="speech", get=Hub(listing=[]), platform="linux-x86_64", registry=self.bundled)
-        self.assertFalse(next(r for r in linux if r["runtime"] == AC)["runs"])  # its build is for Apple silicon
+        self.assertTrue(next(r for r in linux if r["runtime"] == AC)["runs"])  # on its experimental build
 
     def test_a_model_is_its_files_in_the_repository_and_the_program_comes_from_the_runtime(self):
         f = hub.inspect("audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF", get=Hub(GGUF), platform=MAC, task="speech", registry=self.bundled)
@@ -1106,7 +1114,7 @@ class AudioCppWorker(unittest.TestCase):
     def test_the_build_says_what_the_program_runs_on(self):
         w, x, tmp, weights = self.load("kokoro_tts", "speak/1")
         with mock.patch.dict(os.environ, {"VS_AUDIOCPP_BACKEND": ""}):
-            self.assertEqual([w.backend(v) for v in ("metal", "vulkan", "vulkan-windows", "cpu", "cpu-windows")], ["metal", "vulkan", "vulkan", "cpu", "cpu"])
+            self.assertEqual([w.backend(v) for v in ("metal", "vulkan", "cpu")], ["metal", "vulkan", "cpu"])
             x.variant = "vulkan"
             self.assertEqual(x.load(weights, "", str(tmp), {}, lambda f=None, s=None: None)["device"], "vulkan")
         argv = json.loads(self.log.read_text().splitlines()[0])["argv"]
@@ -1152,7 +1160,7 @@ class AudioCppWorker(unittest.TestCase):
             self.assertEqual(w.espeak(tmp), {})
         with mock.patch.dict(sys.modules, {"espeakng_loader": None}):
             self.assertEqual(w.espeak(tmp), {})
-        self.assertIn("espeakng-loader==", (rg.BUNDLED / AC / "locks" / "metal.txt").read_text())
+        self.assertIn("espeakng-loader==", (rg.BUNDLED / AC / "locks" / "all.txt").read_text())
 
     def test_a_server_that_stops_as_it_starts_says_why(self):
         w, x, tmp, weights = self.load("kokoro_tts", "speak/1", mode="die")

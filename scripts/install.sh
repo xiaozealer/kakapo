@@ -133,7 +133,7 @@ fi
 cd "$DIR"
 
 # 3. the studio's environment (Python 3.13, PyTorch for listening; a few minutes the first time)
-if [ "$KIND" = mac ]; then PINS=requirements/pipeline-py313.txt; SIZE="about 2 GB"; else PINS=requirements/pipeline-linux-py313.txt; SIZE="about 6 GB with PyTorch's CUDA libraries"; fi
+if [ "$KIND" = mac ]; then PINS=requirements/pipeline-py313.txt; SIZE="about 2 GB"; else PINS=src/kakapo/runtime/locks/pipeline-cuda.txt; SIZE="about 6 GB with PyTorch's CUDA libraries"; fi
 step "Setting up the studio's Python packages ($SIZE the first time)"
 uv venv --allow-existing --python "$(cat .python-version)" .venv
 uv pip install --python .venv/bin/python -r "$PINS"

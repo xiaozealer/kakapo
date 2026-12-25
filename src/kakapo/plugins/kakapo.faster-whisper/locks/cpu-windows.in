@@ -1,3 +1,0 @@
-# The same packages as locks/cpu.in, for a Windows PC with no NVIDIA GPU.
--r cpu.in
-msvc-runtime           # the Microsoft C++ libraries its packages load, which a new Windows does not have (the shim finds them)

@@ -93,6 +93,17 @@ def asked(item):
     return prompt.strip(), lyrics, dur, seed % (2 ** 31)
 
 
+def link(a, b):
+    """b becomes the file a without taking its space again: a symbolic link, or, where the system refuses one (Windows,
+    for an ordinary user), a second name of the same file; a copy when the two are on different disks."""
+    for how in (os.symlink, os.link):
+        try:
+            return how(a, b)
+        except OSError:
+            pass
+    shutil.copyfile(a, b)
+
+
 def mirror(src, dst):
     """dst becomes a folder of the files of src: large weight files linked, everything else copied (so the library may
     rewrite them). Files already there and the same size are kept."""
@@ -105,11 +116,11 @@ def mirror(src, dst):
                 continue
             a, b = os.path.realpath(os.path.join(root, name)), os.path.join(dst, rel, name)
             if name.endswith(LINKED):
-                if os.path.islink(b) and os.readlink(b) == a:
+                if os.path.exists(b) and (os.path.samefile(a, b) or not os.path.islink(b) and os.path.getsize(b) == os.path.getsize(a)):
                     continue
                 if os.path.lexists(b):
                     os.remove(b)
-                os.symlink(a, b)
+                link(a, b)
             elif not (os.path.isfile(b) and not os.path.islink(b) and os.path.getsize(b) == os.path.getsize(a)):
                 if os.path.lexists(b):
                     os.remove(b)

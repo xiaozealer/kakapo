@@ -65,7 +65,8 @@ size_mb = 1840
 [[variant]]
 name = "cuda"
 backend = "cuda"
-platforms = ["linux-x86_64"]
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = ["windows-x86_64"]   # until it has been heard there: marked experimental
 [[variant.weights]]
 name = "asr"
 source = "huggingface"

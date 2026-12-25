@@ -124,7 +124,7 @@ class SettingsTest(WorkspaceCase):
         self.assertIn("is not a chat model's folder", llm_builtin.problem())
         folder = model_folder(self.ws, "m")
         with mock.patch.object(llm_builtin.importlib.util, "find_spec", lambda name: None):
-            self.assertIn("xgrammar", llm_builtin.problem(folder))
+            self.assertIn("xgrammar" if llm_builtin.engine() == "mlx" else "Set up Kakapo Director", llm_builtin.problem(folder))
         with mock.patch.object(llm_builtin.importlib.util, "find_spec", lambda name: object()):
             self.assertEqual(llm_builtin.problem(folder), "")
         self.assertEqual(llm_builtin.need_gb(folder), llm_builtin.WORKING_GB)  # its (empty) weights plus working memory
@@ -510,6 +510,9 @@ class StudioTest(WorkspaceCase):
         self.assertEqual(start.call_args[0][0].id, "kakapo.director-2b")
         with open(os.path.join(self.ws, "studio/custom/settings.json")) as f:
             self.assertEqual(json.load(f), {"llm_path": str(self.folder)})  # the model in use is noted, so the download does not take its place
+        ready = mock.patch.object(config, "has_packages", return_value=True)  # its environment is there, on every system
+        ready.start()
+        self.addCleanup(ready.stop)
         large = model_folder(self.ws, "kakapo-director-2b")  # the download, finished
         (large / catalog.DONE_MARK).touch()
         row = self.chat_rows()["director-2b"]

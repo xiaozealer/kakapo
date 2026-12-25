@@ -236,7 +236,7 @@ plugins' manifests.
 
 ## Local speech server
 
-On NVIDIA Linux or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLang-Omni. Use the NVIDIA checkpoint you already have. The MLX conversion in the table above is for Apple silicon.
+On Linux, Windows or WSL2, Kakapo connects to **Fish Audio Drama 3** through SGLang-Omni. Use the NVIDIA checkpoint you already have. The MLX conversion in the table above is for Apple silicon.
 
 If your server is running on this machine, skip to step 3.
 
@@ -280,7 +280,8 @@ Models sheet show these builds automatically (`KAKAPO_BACKEND=cuda` forces them;
 Needs: the NVIDIA driver 580 or newer (the main environment's PyTorch is a CUDA 13 build; the speech, editing and
 VoxCPM2 environments use PyTorch 2.8 with CUDA 12.8), a GPU of the RTX 20 series or newer with 12 GB or more (24 GB to keep speech and editing loaded together), and
 disk: 6 GB for the main environment, 8 GB for the speech environment (the others share most of its files), plus the
-models. Windows: run it inside WSL2.
+models. On native Windows, VoxCPM2, Qwen3-ASR and speaker detection are experimental. For the others, run Kakapo
+inside WSL2.
 
 | Id | Build | Download | VRAM | Speed (RTX 3090) | Licence |
 |---|---|---|---|---|---|

@@ -35,7 +35,7 @@ SEPARATORS = ("demucs.htdemucs", "demucs.htdemucs-6s")
 RUNTIMES = ("kakapo.audio-cpp", "kakapo.demucs-mlx", "kakapo.diffusers", "kakapo.faster-whisper", "kakapo.mlx-audio", "kakapo.transcribe-cpp",
             "kakapo.transformers")
 ELSEWHERE = ("hexgrad.kokoro-82m",)  # a small narrator of the audio.cpp runtime, bundled for Windows and Linux
-OWN_ENV = ("rikorose.deepfilternet3",)  # other bundled plugins with no catalogue entry and an environment of their own: Mac only
+OWN_ENV = ("rikorose.deepfilternet3",)  # other bundled plugins with no catalogue entry and an environment of their own
 TEXT = ("qwen.qwen3.5-translate",)  # bundled translate/1 plugins: an environment of their own, no catalogue entry
 
 GOOD = """

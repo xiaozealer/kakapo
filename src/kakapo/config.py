@@ -24,6 +24,8 @@ Environment variables (all optional):
   KAKAPO_SPEECH_WEIGHTS   where the converted (MLX) speech weights are kept (default <models>/speech_mlx)
   KAKAPO_CUDA_WEIGHTS     where the official IndexTTS checkpoints for the CUDA worker are kept (default <models>/speech_cuda)
   KAKAPO_PIPELINE_PYTHON  python of the pipeline environment, for building uploaded voices (default <workspace>/.venv/bin/python)
+  KAKAPO_LISTENING_PYTHON  python of the PyTorch environment of the director, Paraformer, emotion and quality models, where the
+                       pipeline environment has no PyTorch (default: the one Kakapo sets up in work/runtimes)
   KAKAPO_SEPARATE_PYTHON  override the music-removal worker interpreter
   KAKAPO_DIARIZE_PYTHON   python of the speaker-diarization environment (default: the VoxCPM2 environment, voxcpm_python)
   KAKAPO_PIPELINE_BACKEND mlx (default with the mlx backend) or pytorch: run the networks of the audiobook steps in MLX
@@ -46,6 +48,7 @@ Environment variables (all optional):
   KAKAPO_DOTS_MLX_DTYPE   float32 (default; matches the PyTorch worker) or bfloat16 for the MLX editor's compute
 """
 import functools
+import importlib.util
 import os
 import platform
 import re
@@ -317,6 +320,35 @@ def pipeline_python() -> str:
     (KAKAPO_PIPELINE_PYTHON; default <workspace>/.venv/bin/python when it exists, else the running python)."""
     default = portable.env_python(workspace() / ".venv")
     return os.path.expanduser(_env("KAKAPO_PIPELINE_PYTHON", str(default) if default.exists() else sys.executable))
+
+
+def listening_python() -> str:
+    """Python of the director, Paraformer, emotion and quality models with PyTorch: the pipeline environment, unless that is
+    the running Python and it lacks their packages. So it is with the desktop app, whose own Python is the editor's: they
+    get a runtime of their own there."""
+    own = pipeline_python()
+    if os.path.abspath(own) != os.path.abspath(sys.executable) or has_packages(LISTENING):
+        return own
+    return listening_runtime()
+
+
+LISTENING = ("torch", "transformers", "xgrammar", "funasr")  # what those models import
+
+
+def has_packages(names) -> bool:
+    """Whether the running Python has all of these packages. None is imported."""
+    return all(importlib.util.find_spec(name) is not None for name in names)
+
+
+def listening_runtime() -> str:
+    """Python of the environment Kakapo sets up for those models."""
+    return worker_python("pipeline", "cuda", override="KAKAPO_LISTENING_PYTHON")
+
+
+def building_python() -> str:
+    """Python that builds a voice from recordings (pipeline/addvoice.py, buildbank.py). It measures them with PyTorch, so
+    with the desktop app that is the listening models' runtime too. A child it starts is told so in KAKAPO_PIPELINE_PYTHON."""
+    return pipeline_python() if backend() == "mlx" else listening_python()
 
 
 def separate_python() -> str:

@@ -3,10 +3,12 @@ enhance turns the audio down to a quarter, or to the attenuation limit's floor w
 import json
 import os
 
+from df import utils
 from df.io import load_audio, resample, save_audio  # noqa: F401  (the real module imports these: the worker must stub df.io)
 
 
 def init_df(model_base_dir=None, post_filter=False, log_level="INFO", log_file="enhance.log", **kw):
+    utils.get_git_root()
     if not any(os.scandir(os.path.join(model_base_dir, "checkpoints"))):
         exit(1)
     if os.environ.get("VS_FAKE_DF_EXIT"):

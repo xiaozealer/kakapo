@@ -13,8 +13,9 @@
 #   package        the distribution on PyPI
 #   module         what imports it (checked after install, and in each environment's probe)
 #   repository     the GitHub repository of `package` (experimental commits and architecture checks)
-#   platforms      where its versions are managed; the runtime is listed elsewhere but has no actions (a plugin runtime
-#                  whose provider has a build there is said to be installed with each model that uses it)
+#   platforms      for "chat": where its versions are managed; the runtime is listed elsewhere but has no actions. A
+#                  plugin runtime names none: it is managed wherever its provider has a tested build, and where that build
+#                  is still a preview it is said to be installed with each model that uses it
 #   uses           "chat": local language models (the AI agent, Director, Reviewer); "plugins": the models a bundled
 #                  provider plugin runs (speech, transcription, music), validated by starting that plugin's worker
 #   plugin         for "plugins": the provider plugin whose variant locks are the stable versions and whose worker
@@ -87,7 +88,6 @@ name = "MLX Audio"
 package = "mlx-audio"
 module = "mlx_audio"
 repository = "Blaizzy/mlx-audio"
-platforms = ["darwin-arm64"]
 uses = "plugins"
 plugin = "kakapo.mlx-audio"
 imports = ["mlx_audio.tts", "mlx_audio.stt"]
@@ -101,7 +101,6 @@ name = "Transformers"
 package = "transformers"
 module = "transformers"
 repository = "huggingface/transformers"
-platforms = ["darwin-arm64", "linux-x86_64"]
 uses = "plugins"
 plugin = "kakapo.transformers"
 imports = ["torch", "transformers.pipelines"]
@@ -113,7 +112,6 @@ name = "Demucs MLX"
 package = "demucs-mlx"
 module = "demucs_mlx"
 repository = "ssmall256/demucs-mlx"
-platforms = ["darwin-arm64"]
 uses = "plugins"
 plugin = "kakapo.demucs-mlx"
 imports = ["demucs_mlx.api", "soundfile", "soxr"]

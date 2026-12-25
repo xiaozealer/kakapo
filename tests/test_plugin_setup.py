@@ -5,9 +5,11 @@ Nothing is installed or downloaded: the environment maker is a stand-in (its "en
 interpreter) and so is the downloader (it writes a small file)."""
 import io
 import os
+import re
 import shutil
 import sys
 import threading
+import tomllib
 import unittest
 import wave
 from contextlib import redirect_stderr, redirect_stdout
@@ -16,8 +18,8 @@ from pathlib import Path
 from unittest import mock
 
 from kakapo import config, models
+from kakapo.runtime import lockfiles, plugins_cli
 from kakapo.runtime import manifest as mf
-from kakapo.runtime import plugins_cli
 from kakapo.runtime import registry as rg
 from kakapo.runtime import setup as su
 from tests.helpers import WorkspaceCase
@@ -683,7 +685,13 @@ class Commands(SetupCase):
         toml = src / "plugin.toml"
         toml.write_text(toml.read_text().replace('backend = "cpu"', 'backend = "mlx"', 1))
         asked = []
-        run = lambda cmd, should_stop=None, env=None: asked.append(cmd)  # noqa: E731
+        named = []
+
+        def run(cmd, should_stop=None, env=None):
+            asked.append(cmd)
+            project = Path(cmd[cmd.index("--project") + 1]) / "pyproject.toml"
+            named.append(tomllib.loads(project.read_text())["tool"]["uv"]["environments"])
+
         err = io.StringIO()
         with redirect_stdout(io.StringIO()), redirect_stderr(err):
             self.assertEqual(plugins_cli.main(["lock", str(src)], run=run), 1)
@@ -697,7 +705,8 @@ class Commands(SetupCase):
         self.assertIn("--generate-hashes", cmd)
         self.assertEqual(cmd[cmd.index("-o") + 1], str(src / "locks" / "cpu-py313.txt"))
         self.assertEqual(cmd[cmd.index("--python-version") + 1], "3.13")
-        self.assertEqual(cmd[cmd.index("--python-platform") + 1], "aarch64-apple-darwin")  # its first platform
+        self.assertIn("--universal", cmd)  # one lock for every platform it names
+        self.assertEqual([x.partition(" and ")[2] for x in named[0]], [lockfiles.ENVIRONMENTS[p] for p in mf.load(src).variants[0].platforms])
         self.assertTrue(cmd[cmd.index("-c") + 1].endswith("baseline/mlx-py313.txt"))
         self.assertNotIn("-c", asked[1])
 
@@ -706,6 +715,8 @@ class Commands(SetupCase):
         runs with MACOSX_DEPLOYMENT_TARGET=14.0, unless it is set already. A variant for another platform gets nothing."""
         src = copy_plugin(SDK / "template", self.elsewhere)
         (src / "requirements.in").write_text("numpy\n")
+        toml = src / "plugin.toml"
+        toml.write_text(re.sub(r"(?m)^platforms = .*$", 'platforms = ["darwin-arm64"]', toml.read_text()))
         asked = []
         run = lambda cmd, should_stop=None, env=None: asked.append((cmd, env))  # noqa: E731
         with redirect_stdout(io.StringIO()), mock.patch.dict(os.environ):
@@ -717,13 +728,12 @@ class Commands(SetupCase):
         self.assertEqual(cmd[cmd.index("--python-platform") + 1], "aarch64-apple-darwin")
         self.assertEqual(env, {"MACOSX_DEPLOYMENT_TARGET": "14.0"})
         self.assertEqual(asked[1][1], {})  # the one set already is what uv sees (run_command passes os.environ on)
-        toml = src / "plugin.toml"
-        toml.write_text(toml.read_text().replace('platforms = ["darwin-arm64", ', 'platforms = [', 1))
+        toml.write_text(toml.read_text().replace("darwin-arm64", "darwin-x86_64", 1))
         with redirect_stdout(io.StringIO()), mock.patch.dict(os.environ):
             os.environ.pop("MACOSX_DEPLOYMENT_TARGET", None)
             self.assertEqual(plugins_cli.main(["lock", str(src), "--no-baseline"], run=run), 0)
-        self.assertEqual(asked[2][1], {"MACOSX_DEPLOYMENT_TARGET": "14.0"})  # darwin-x86_64 first now
-        toml.write_text(toml.read_text().replace('platforms = ["darwin-x86_64", ', 'platforms = [', 1))
+        self.assertEqual(asked[2][1], {"MACOSX_DEPLOYMENT_TARGET": "14.0"})
+        toml.write_text(toml.read_text().replace("darwin-x86_64", "linux-x86_64", 1))
         with redirect_stdout(io.StringIO()), mock.patch.dict(os.environ):
             os.environ.pop("MACOSX_DEPLOYMENT_TARGET", None)
             self.assertEqual(plugins_cli.main(["lock", str(src), "--no-baseline"], run=run), 0)

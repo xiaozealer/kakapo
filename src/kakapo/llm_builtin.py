@@ -4,7 +4,8 @@ The model is a folder in Hugging Face format (as a fine-tune is saved) or, on a 
 What runs it follows the studio's backend (config.backend()):
   mlx    Apple silicon uses a managed MLX-LM or MLX-VLM worker.
   cuda   everywhere else: Hugging Face transformers on PyTorch, on the NVIDIA GPU (bfloat16), or on the CPU when there
-         is none (float32, slowly).
+         is none (float32, slowly). A Studio without PyTorch, as the desktop app, runs it in a worker (chat_worker) in
+         the environment that comes with Kakapo Director.
 In both, xgrammar, the library vLLM constrains its answers with, keeps every answer to the request's JSON schema: before
 each token it marks the tokens the schema allows next and the others are ruled out. Temperature 0 (the most likely allowed
 token), and no thinking: the prompt is the model's chat template around one user message with enable_thinking off, as
@@ -238,6 +239,8 @@ def _start_worker(runtime, path, python):
     try:
         return chat_client.start(runtime, path, python=python)
     except Exception as exc:
+        if runtime not in runtime_manager.CATALOG:  # PyTorch: one environment, no versions to fall back to
+            raise
         chosen = runtime_manager.binding(runtime, path)
         failed = chosen["version"] if chosen else None
         other = runtime_manager.fallback(runtime, path, failed)
@@ -425,10 +428,31 @@ def _answer_mlx(prompt, schema, max_tokens, deadline):
     return text, {"prompt_tokens": len(ids), "completion_tokens": len(out)}
 
 
+class _TorchMask:
+    """The same for transformers' generate(). It asks xgrammar for its plain PyTorch operation, which every system has:
+    xgrammar's own processor needs Triton on an NVIDIA GPU, and Triton has no Windows build."""
+
+    def __init__(self, grammar, prompt_tokens):
+        import xgrammar
+
+        self.matcher = xgrammar.GrammarMatcher(grammar)
+        self.bitmask = xgrammar.allocate_token_bitmask(1, grammar.tokenizer_info.vocab_size)
+        self.apply, self.seen = xgrammar.apply_token_bitmask_inplace, prompt_tokens
+
+    def __call__(self, input_ids, scores):
+        for t in input_ids[0, self.seen:].tolist():
+            if not self.matcher.is_terminated():
+                self.matcher.accept_token(t)
+        self.seen = input_ids.shape[1]
+        if not self.matcher.is_terminated():
+            self.matcher.fill_next_token_bitmask(self.bitmask)
+            self.apply(scores, self.bitmask.to(scores.device), backend="cpu" if scores.device.type == "cpu" else "torch_native")
+        return scores
+
+
 def _answer_torch(prompt, schema, max_tokens, deadline):
     import torch
     from transformers import StoppingCriteria
-    from xgrammar.contrib.hf import LogitsProcessor
 
     model, tokenizer, eos = _STATE["model"], _STATE["tokenizer"], list(_STATE["eos"])
     asked = tokenizer.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, enable_thinking=False,
@@ -456,7 +480,7 @@ def _answer_torch(prompt, schema, max_tokens, deadline):
     try:
         with torch.inference_mode():
             got = model.generate(**asked, max_new_tokens=max_tokens, do_sample=False, eos_token_id=eos, pad_token_id=eos[0], stopping_criteria=[Late()],
-                                 logits_processor=[LogitsProcessor(grammar)] if grammar else None)[0, n:].tolist()
+                                 logits_processor=[_TorchMask(grammar, n)] if grammar else None)[0, n:].tolist()
         ended = bool(got) and got[-1] in eos
         out = got[:-1] if ended else got
         if not ended and time.time() > deadline:

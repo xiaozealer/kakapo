@@ -18,10 +18,17 @@ from .manifest_rules import Manifest, ManifestError, current_platform
 
 
 def unavailable(name, variants, here=None):
-    """Explain the builds a plugin actually ships, including platform-limited CPU builds."""
+    """Why none of a plugin's builds can be used on `here`: the GPU or the library it cannot do without, else the builds
+    it does ship, including platform-limited CPU builds."""
     here = here or current_platform()
+    local = [v for v in variants if v.backend != "remote"]
+    if any(v.needs_gpu and (not v.platforms or here in v.platforms) for v in local):
+        return {"en": f"{name} needs an NVIDIA GPU, and none was found on this computer.", "zh": f"{name} 需要 NVIDIA 显卡，这台电脑上没有找到。"}
+    if local and all(v.backend == "mlx" for v in local):
+        return {"en": f"{name} is built on MLX, which runs only on Apple-silicon Macs. It has no build for {here} yet.",
+                "zh": f"{name} 基于 MLX，只能在 Apple 芯片的 Mac 上运行，还没有适合 {here} 的版本。"}
     labels = {"darwin-arm64": ("Apple-silicon Mac", "Apple 芯片 Mac"),
-              "linux-x86_64": ("Linux x86-64 / WSL2", "Linux x86-64 / WSL2"),
+              "linux-x86_64": ("Linux x86-64", "Linux x86-64"),
               "windows-x86_64": ("Windows x86-64", "Windows x86-64")}
 
     def builds(index):
@@ -50,8 +57,9 @@ def parse(data: dict, file="plugin.toml", envs=None, trusted=True) -> Manifest:
     return _rules.parse(data, file, envs, trusted)
 
 
-def load(path, envs=None, trusted=True) -> Manifest:
-    """Read and check a plugin.toml (or the plugin.toml in a folder). trusted: as for parse()."""
+def load(path, envs=None, trusted=True, platform=None) -> Manifest:
+    """Read and check a plugin.toml (or the plugin.toml in a folder), as `platform` (default: this computer) has it
+    (Manifest.on). trusted: as for parse()."""
     path = Path(path)
     if path.is_dir():
         path = path / "plugin.toml"
@@ -64,4 +72,4 @@ def load(path, envs=None, trusted=True) -> Manifest:
         raise ManifestError(path, "the file", f"cannot be read ({e.strerror or e})") from None
     except tomllib.TOMLDecodeError as e:
         raise ManifestError(path, "the file", f"is not valid TOML ({e})") from None
-    return parse(data, path, envs, trusted)
+    return parse(data, path, envs, trusted).on(platform)
