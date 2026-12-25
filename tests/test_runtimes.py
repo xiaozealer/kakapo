@@ -252,16 +252,16 @@ class TransformersRuntime(unittest.TestCase):
         self.assertIsNone(self.on(windows).get(f["id"]).variant)
 
     def test_the_build_follows_the_hardware_and_not_only_the_system(self):
-        want = {("linux-x86_64", True): ("cuda", "cuda", "vulkan"), ("linux-x86_64", False): ("cuda", "cpu", "vulkan"),
-                ("windows-x86_64", True): ("cuda-windows", "cuda-windows", "vulkan-windows"),
-                ("windows-x86_64", False): ("cpu-windows", "cpu-windows", "vulkan-windows")}
+        want = {("linux-x86_64", True): ("cuda", "cuda", "vulkan", "vulkan"), ("linux-x86_64", False): ("cuda", "cpu", "vulkan", "cpu"),
+                ("windows-x86_64", True): ("cuda-windows", "cuda-windows", "vulkan-windows", "vulkan-windows"),
+                ("windows-x86_64", False): ("cpu-windows", "cpu-windows", "vulkan-windows", "cpu-windows")}
         gpu = ({"name": "GPU", "vram_gb": 24.0, "driver": "1"},)
         for (platform, has_gpu), names in want.items():
             with self.subTest(platform=platform, gpu=has_gpu), mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "1", "KAKAPO_BACKEND": ""}), \
                     mock.patch.object(config, "nvidia_gpus", return_value=gpu if has_gpu else ()), mock.patch.object(config, "apple_silicon", return_value=False), \
                     mock.patch.object(mf, "current_platform", return_value=platform):
                 reg = rg.load(installed=False)
-                self.assertEqual(tuple(reg.get(f"kakapo.{x}").variant.name for x in ("transformers", "faster-whisper", "transcribe-cpp")), names)
+                self.assertEqual(tuple(reg.get(f"kakapo.{x}").variant.name for x in ("transformers", "faster-whisper", "transcribe-cpp", "audio-cpp")), names)
 
     def test_a_build_named_for_two_systems_takes_each_ones_own_lock(self):
         windows, linux, both = "windows-x86_64", "linux-x86_64", ["linux-x86_64", "windows-x86_64"]
@@ -801,6 +801,11 @@ class AudioCppRuntime(unittest.TestCase):
                           ("convert", "convert_voice/1", True)])
         w = m.variants[0].weights[0]
         self.assertEqual((w.name, w.source, w.files[0].unpack, w.files[0].path), ("program", "url", "tar.gz", "audio.cpp"))
+        self.assertEqual([(v.name, v.backend, v.platforms, v.lock, v.preview) for v in m.variants],
+                         [("metal", "cpu", (MAC,), "locks/metal.txt", False),
+                          ("vulkan", "cuda", ("linux-x86_64",), "locks/linux.txt", True), ("vulkan-windows", "cuda", ("windows-x86_64",), "locks/windows.txt", True),
+                          ("cpu", "cpu", ("linux-x86_64",), "locks/linux.txt", True), ("cpu-windows", "cpu", ("windows-x86_64",), "locks/windows.txt", True)])
+        self.assertTrue(all(f"/v{m.version}/" in v.weights[0].files[0].url for v in m.variants))  # one version everywhere
         for kind in ("speak", "transcribe", "music", "sfx"):
             fams = self.rt.families(f"{kind}/1")
             self.assertTrue(fams)
@@ -1085,6 +1090,15 @@ class AudioCppWorker(unittest.TestCase):
         with self.assertRaises(w.WorkerError) as e:
             x.run_item("speak/1", {"key": "c", "text": "bad", "out": str(tmp / "c.wav")}, {}, lambda f=None, s=None: None)
         self.assertIn("unknown voice", str(e.exception))
+
+    def test_the_build_says_what_the_program_runs_on(self):
+        w, x, tmp, weights = self.load("kokoro_tts", "speak/1")
+        with mock.patch.dict(os.environ, {"VS_AUDIOCPP_BACKEND": ""}):
+            self.assertEqual([w.backend(v) for v in ("metal", "vulkan", "vulkan-windows", "cpu", "cpu-windows")], ["metal", "vulkan", "vulkan", "cpu", "cpu"])
+            x.variant = "vulkan"
+            self.assertEqual(x.load(weights, "", str(tmp), {}, lambda f=None, s=None: None)["device"], "vulkan")
+        argv = json.loads(self.log.read_text().splitlines()[0])["argv"]
+        self.assertEqual(argv[argv.index("--backend") + 1], "vulkan")
 
     def test_a_cancel_stops_the_server_and_the_next_item_starts_it_again(self):
         w, x, tmp, weights = self.load("kokoro_tts", "speak/1")

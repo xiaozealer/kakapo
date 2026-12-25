@@ -1622,7 +1622,7 @@ ACE-Step stays refused: diffusers 0.43 has no single-file loader for it. Its loc
 same packages as the transformers runtime's (with diffusers and torchsde added to both), so the two share one
 environment.
 
-The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal) runs the
+The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal; preview builds for Linux and Windows use an NVIDIA GPU through Vulkan, or the CPU) runs the
 GGUF models audio.cpp knows: 65 speech families (Kokoro, XTTS-v2, F5-TTS, CosyVoice3, VoxCPM2, ...), 40 transcription
 families (Parakeet, Canary, Qwen3-ASR, ...), 8 music families (ACE-Step 1.5, HeartMuLa, Stable Audio 3, YuE2, ...) and 2
 sound effect families (MOSS-SoundEffect v2, Stable Audio 3). audio.cpp says itself which files on Hugging Face make each

@@ -4,7 +4,7 @@ sheet does, and then uses that.
 
     python -X utf8 scripts/runtimes_check.py --into <a new empty folder>
 
-It says a line, has each listening runtime write it down, and with --music makes a few seconds of music (a download of
+It says a line with each speaking model, has each listening runtime write it down, and with --music makes a few seconds of music (a download of
 several GB). Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a computer without an
 NVIDIA GPU. report.json has what was recommended, the times and the results. Exit status 0 only when every check passed."""
 from __future__ import annotations
@@ -20,7 +20,8 @@ import time
 from pathlib import Path
 
 LINE = "The rain had stopped by the time she reached the lighthouse, and the sea was quiet again."
-SPEAKS = "kakao-enterprise/vits-ljs"  # MIT
+SPEAKS = ("audio-cpp/audio.cpp-gguf/Kokoro-82M-GGUF",  # Apache-2.0
+          "kakao-enterprise/vits-ljs")                  # MIT; the last one's line is what the others listen to
 HEARS = ("openai/whisper-tiny.en",             # Apache-2.0, the same Whisper in three layouts, each for another runtime
          "Systran/faster-whisper-tiny.en",     # MIT
          "handy-computer/whisper-tiny.en-gguf")  # Apache-2.0
@@ -120,10 +121,12 @@ def main(argv=None) -> int:
         return [f"heard {rate:.0%} wrong: {words!r}"] if rate > 0.15 else []
 
     print(f"{here}, backends {', '.join(report['backends'])}, GPUs {report['gpus'] or 'none'}", flush=True)
-    said, music = out / "said.wav", out / "music.wav"
+    music = out / "music.wav"
     try:
-        spoke = use("speech", SPEAKS, "speak/1", {"key": "said", "text": LINE, "lang": "en", "seed": 1, "voice": {}, "out": str(said)},
-                    lambda r: faults(look(said), LINE, "en"))
+        for n, repo in enumerate(SPEAKS):
+            said = out / f"said {n + 1}.wav"
+            spoke = use("speech", repo, "speak/1", {"key": "said", "text": LINE, "lang": "en", "seed": 1, "voice": {}, "out": str(said)},
+                        lambda r, said=said: faults(look(said), LINE, "en"))
         if spoke["ok"]:
             for repo in HEARS:
                 use("listening", repo, "transcribe/1", {"key": "heard", "audio": str(said), "lang": "en", "words": True}, heard)
@@ -134,7 +137,7 @@ def main(argv=None) -> int:
         limit.cancel()
         for p in pools:
             p.stop_all()
-        wanted = 1 + len(HEARS) + bool(a.music)
+        wanted = len(SPEAKS) + len(HEARS) + bool(a.music)
         report["passed"] = len(report["models"]) == wanted and all(x["ok"] for x in report["models"])
         (root / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
         print("Passed." if report["passed"] else "Failed.")
