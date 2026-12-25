@@ -2,6 +2,7 @@
 # (audio, transcripts, models, generated files, environments) stays local. Add new tracked top-level paths here.
 /*
 !/.gitignore
+!/.gitattributes
 !/.python-version
 !/.env.example
 !/.github/

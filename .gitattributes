@@ -1,0 +1,2 @@
+# The same bytes on every system: the Windows installer is built from a checkout, and ships these files as they are.
+* text=auto eol=lf

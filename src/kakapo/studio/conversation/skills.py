@@ -88,7 +88,7 @@ def _read(path):
         data = f.read(MAX_FILE + 1)
     if len(data) > MAX_FILE:
         raise ValueError("A skill file is at most 16 KB.")
-    return data.decode("utf-8")
+    return data.decode("utf-8").replace("\r\n", "\n")  # a file written on Windows, or checked out there
 
 
 def _plugin_skills(plugin):
