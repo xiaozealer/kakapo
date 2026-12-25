@@ -417,13 +417,11 @@ The model holds several GB, so its lifetime is managed:
 - progress: the worker reports the stage of the line (and, before it is ready, that it is converting or loading the
   model); the studio blends that with a time estimate from earlier lines.
 
-The chat model (`kakapo.llm`). Every text step calls `llm.ask(prompt, schema)`: one user message in, a JSON object
-that follows the schema out, at temperature 0 with thinking off. The studio runs the model itself (`llm_builtin.py`),
-from a folder in `work/models/chat` (where the Models sheet downloads the studio's two, `director-0.8b` and `director-2b` of the
-catalogue) or one set under Models (`config.llm_path()`); there is no server and no other program.
-mlx-lm runs it on Apple silicon; elsewhere transformers on PyTorch does (bfloat16 on an NVIDIA GPU, float32 on the
-CPU). In both, xgrammar compiles the request's schema and, before every token, rules out the tokens the schema does not
-allow, with the separators `json.dumps` writes. One thread owns the model and answers the requests of all other threads
+Local chat uses [a registry of engines and loaders](../src/kakapo/runtime/chat_runtimes.py). The engine declares its compatible backends, Hugging Face library, packages, loaders and optional features. The loader checks the specific model configuration. A pinned loader takes priority within the selected engine. A model folder cannot add executable code. The same checks serve local imports and Hub downloads.
+
+MLX-LM and MLX-VLM cover the MLX backend. Transformers on PyTorch handles CPU and CUDA. When a separate worker is needed, it validates the selected loader in its own environment. Studio checks the returned loader identity. Each engine supports optional sampling for free text. Structured text steps use greedy decoding and xgrammar to constrain tokens to the requested schema when it can be compiled.
+
+One thread owns the model and answers the requests of all other threads
 in turn (`llm.slots()` is 1), so the director's parallel calls are safe; `llm.together()` returns a step's answers in
 order. The model stays loaded beside the speech model until Unload, or until `memory.make_room` needs its room.
 

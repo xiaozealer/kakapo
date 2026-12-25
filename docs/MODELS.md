@@ -39,6 +39,12 @@ Open **Models** or **Settings → My models** to see downloaded files, disk usag
 Choose **Add model** to browse available downloads, including the recommended narrator and Director. Search
 Hugging Face there to add a model outside the catalog. Select a downloaded model's name to expand its controls.
 
+#### Local chat controls
+
+Studio checks the checkpoint configuration and the available loaders before assigning a folder. A local model may run inside Studio or in its own Python environment. Only an unavailable runtime needs setup.
+
+MLX and PyTorch both support per-folder temperature, top-p, top-k and min-p for free text. Temperature defaults to zero. Raise it to enable sampling. A zero cutoff disables that filter. Structured requests with a JSON schema always use greedy decoding. Reasoning controls appear only for a compatible engine and template. Native tool calling and audio review require separate support.
+
 #### Choose a narrator
 
 Open **Models → Add model → Choose a narrator**. From a source checkout, run `.venv/bin/kakapo models choose` to compare narrators in the terminal. Press Enter at the list to skip. Selecting a model shows its licence before a download begins.

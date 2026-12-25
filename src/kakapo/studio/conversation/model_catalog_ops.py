@@ -368,8 +368,6 @@ def _settings(chat, model):
     from . import model_parameters
 
     plugin = model.plugin
-    if model.folder and llm_builtin.engine() != "mlx":
-        return
     entries = model_options.catalog([plugin] if plugin else [], [model.folder] if model.folder else [])
     root = chat.studio.workflow.engine.root
     project = chat.project.id if chat.project else None

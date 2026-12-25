@@ -168,3 +168,51 @@ def test_local_import_probes_uncatalogued_architecture_only_on_first_load(tmp_pa
             with pytest.raises(ValueError, match="unavailable"):
                 chat_runtimes.resolve(tmp_path, "mlx", for_load=True)
     assert calls == [("mlx-lm", cfg)]
+
+@pytest.mark.parametrize("backend,engine,library,loaders", [
+    ("mlx", "mlx", "mlx", ("mlx-lm", "mlx-vlm")),
+    ("cpu", "torch", "transformers", ("torch",)),
+    ("cuda", "torch", "transformers", ("torch",)),
+])
+def test_chat_engine_selection_is_explicit(monkeypatch, backend, engine, library, loaders):
+    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: backend)
+    assert llm_builtin.engine() == engine
+    spec = llm_builtin.capabilities()
+    assert spec.library == library and spec.loaders == loaders
+    assert all(chat_runtimes.for_loader(loader) == engine for loader in loaders)
+
+
+def test_unregistered_engines_and_loaders_are_not_guessed(monkeypatch):
+    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: "unrecognized")
+    with pytest.raises(ValueError, match="No local chat engine"):
+        llm_builtin.engine()
+    with pytest.raises(ValueError, match="Unknown chat engine"):
+        chat_runtimes.options(MINI, "unrecognized")
+    with pytest.raises(ValueError, match="Unknown chat loader"):
+        chat_runtimes.for_loader("unrecognized")
+
+
+def test_worker_uses_the_selected_loader_even_when_the_host_default_differs(tmp_path, monkeypatch):
+    from kakapo.runtime import chat_worker
+
+    assert set(chat_worker.LOADERS) == {loader for spec in chat_runtimes.ENGINES.values() for loader in spec.loaders}
+    monkeypatch.setattr(llm_builtin, "engine", lambda: "mlx")
+    monkeypatch.setattr(llm_builtin, "_load_torch", lambda path: ("model", "tokenizer", "hf", [1], 5, "cpu"))
+    monkeypatch.setattr(llm_builtin, "_fitted", lambda path: (path, None, None))
+    info = SimpleNamespace(from_huggingface=lambda *args, **kw: object())
+    monkeypatch.setitem(sys.modules, "xgrammar", SimpleNamespace(TokenizerInfo=info, GrammarCompiler=lambda *args, **kw: object()))
+    result, _ = llm_builtin._read_model(tmp_path, worker_runtime="torch")
+    assert result["engine"] == "torch" and result["model"] == "model"
+
+
+def test_runtime_ready_distinguishes_in_process_from_missing_worker(tmp_path, monkeypatch):
+    from kakapo.runtime import local_inspect
+
+    found = local_inspect.Found(str(tmp_path), str(tmp_path), "test", task="chat", runtime="torch")
+    monkeypatch.setattr(chat_runtimes, "executable", lambda *a: None)
+    monkeypatch.setattr(chat_runtimes, "isolated", lambda *a: False)
+    assert local_inspect.runtime_ready(found)
+    monkeypatch.setattr(chat_runtimes, "isolated", lambda *a: True)
+    assert not local_inspect.runtime_ready(found)
+    monkeypatch.setattr(chat_runtimes, "executable", lambda *a: sys.executable)
+    assert local_inspect.runtime_ready(found)

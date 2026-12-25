@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from kakapo import config, hub, llm, llm_builtin, llm_providers
+from kakapo import config, hub, llm, llm_providers
 from kakapo.project.model import ProjectError
 from kakapo.runtime import model_options, registry, select, setup
 from kakapo.services import speak
@@ -120,13 +120,12 @@ def _read(chat, steps):
         return dict(card, title=t("Model activity", "模型活动"), details=rows)
     rows.append(t("Direction mode", "指导方式") + " · " + mode)
     rows.extend(settings_ops._rows(t, generation_settings.values(engine)))
-    if llm_builtin.engine() == "mlx":
-        agent = llm_providers.folder() or (config.llm_path() if not llm_providers.chosen() else None)
-        for folder in dict.fromkeys((agent, config.llm_path(), reviewer)):
-            if folder and _label(config.llm_label(folder)):
-                options = model_options.assistant_settings if folder == agent else model_options.chat_settings
-                if values := options(engine.root, folder):
-                    rows.append(f"{config.llm_label(folder)} · {model_parameters.summary(values)}")
+    agent = llm_providers.folder() or (config.llm_path() if not llm_providers.chosen() else None)
+    for folder in dict.fromkeys((agent, config.llm_path(), reviewer)):
+        if folder and _label(config.llm_label(folder)):
+            options = model_options.assistant_settings if folder == agent else model_options.chat_settings
+            if values := options(engine.root, folder):
+                rows.append(f"{config.llm_label(folder)} · {model_parameters.summary(values)}")
     if task := step.get("task"):
         rows.extend(m.name for m in model_catalog_ops._models(chat) if m.matches({"operation": task}))
         card.update(command="review_model_operation", commandArgs=dict(step=step, revision=revision(rows)))

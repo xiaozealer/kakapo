@@ -38,12 +38,12 @@ def load_lm(folder):
     return load_model(folder, get_model_classes=llm_builtin._classes)
 
 
-LOADERS = {"mlx-vlm": load_vlm, "mlx-lm": load_lm}
+LOADERS = {"mlx-vlm": load_vlm, "mlx-lm": load_lm, chat_runtimes.TORCH: None}
 
 
 class ChatWorker(Worker):
     plugin = "kakapo.local-chat@1"
-    variant = os.environ.get("KAKAPO_CHAT_RUNTIME") or "mlx-vlm"
+    variant = os.environ.get("KAKAPO_CHAT_RUNTIME", "")
     ops = ["chat/1", "tool_chat/1", "listen/1"]
     interrupt_on_cancel = False
 
@@ -52,18 +52,14 @@ class ChatWorker(Worker):
 
     def load(self, weights, cache, tmp, options, progress):
         root = Path(weights["main"])
-        if self.variant == chat_runtimes.TORCH:
-            chat_runtimes.options(chat_runtimes.metadata(root / "config.json"), chat_runtimes.TORCH, managed=False)
-            state, note = llm_builtin._read_model(root, bundled=True)  # in this process
-            llm_builtin._STATE.update(path=root, **state)
-            return {"runtime": self.variant, "memory": note}
-        if self.variant not in LOADERS:
-            raise ValueError("Unknown chat runtime.")
-        if self.variant not in chat_runtimes.options(chat_runtimes.metadata(root / "config.json"), "mlx", managed=False):
+        engine = chat_runtimes.for_loader(self.variant)
+        cfg = chat_runtimes.metadata(root / "config.json")
+        if self.variant not in chat_runtimes.options(cfg, engine, managed=False):
             raise ValueError("The checkpoint is incompatible with this runtime.")
-        state, note = llm_builtin._read_model(root, mlx_loader=LOADERS[self.variant])
+        loader = LOADERS[self.variant]
+        state, note = llm_builtin._read_model(root, mlx_loader=loader, worker_runtime=self.variant)
         llm_builtin._STATE.update(path=root, **state)
-        if cache:  # Studio names the folder; the worker keeps nothing on disk without one
+        if cache and loader is not None:  # only the MLX loader supplies a prefix cache
             saved_prefixes.attach(state["model"], root, self.variant, where=Path(cache))
         return {"runtime": self.variant, "memory": note}
 

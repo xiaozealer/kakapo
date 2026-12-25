@@ -36,6 +36,9 @@ def test_discovery_prefers_native_conversation_models_and_keeps_exact_ids(monkey
     monkeypatch.setattr(hub.llm_builtin, "engine", lambda: "mlx")
     assert hub._search("test") == ["test/native", "test/other", "test/untagged", "test/base", "test/gguf"]
     assert hub._search("test/gguf") == ["test/gguf"]
+    monkeypatch.setattr(hub.llm_builtin, "engine", lambda: "torch")
+    models[1], models[2] = models[2], models[1]
+    assert hub._search("test")[:2] == ["test/other", "test/native"]
 
 
 def test_exact_search_and_snapshot_filter(storage, monkeypatch, tmp_path):

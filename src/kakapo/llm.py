@@ -240,7 +240,7 @@ class _FolderCompletion:
 
     def tool_chat(self, *, messages, tools):
         """Use the pinned folder's native template if its runtime can parse function calls."""
-        if llm_builtin.engine() != "mlx":
+        if not llm_builtin.capabilities().native_tools:
             return NotImplemented
         self._reserve()
         from kakapo import llm_functions
@@ -264,7 +264,7 @@ class _FolderCompletion:
             return ask(min(2 * limit, chat_options.MAX_RESPONSE))
 
     def features(self, prepare):
-        if llm_builtin.engine() != "mlx":
+        if not llm_builtin.capabilities().hidden_states:
             return None
         self._reserve()
         return llm_builtin.features(self.folder, prepare, expected=self.identity)
@@ -315,7 +315,7 @@ def can_listen(path):
     from kakapo import moss_audio
     from kakapo.runtime import chat_runtimes, runtime_manager
 
-    if llm_builtin.engine() != "mlx" or llm_builtin.problem(path):
+    if not llm_builtin.capabilities().listening or llm_builtin.problem(path):
         return False
     runtime = chat_runtimes.label(path)
     if runtime in runtime_manager.CATALOG and chat_runtimes.isolated(runtime, path):

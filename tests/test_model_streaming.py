@@ -283,7 +283,7 @@ def mlx_schema(monkeypatch, vocabulary, answer_ids):
     monkeypatch.setattr(llm_builtin, "_STATE", dict(llm_builtin._STATE, engine="mlx", model=object(), tokenizer=vocabulary,
                                                     eos=(0,)))
     monkeypatch.setattr(llm_builtin, "_grammar", lambda schema: None)
-    monkeypatch.setattr(llm_builtin, "_sampler", lambda: None)
+    monkeypatch.setattr(llm_builtin, "_sampler", lambda schema=None: None)
 
 
 def torch_schema(monkeypatch, vocabulary, answer_ids):

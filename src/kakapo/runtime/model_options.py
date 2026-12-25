@@ -162,10 +162,16 @@ def resolve(workspace, plugin, op, *, project=None, overrides=None):
     return {**saved["defaults"], **saved["project"], **explicit}
 
 
+def _template_fields(folder):
+    from kakapo import llm_builtin
+
+    return chat_options.fields(folder) if llm_builtin.capabilities().native_tools else {}
+
+
 def chat_settings(workspace, folder):
     if not folder:
         return {}
-    return _chat_defaults(workspace, folder, chat_options.fields(folder))
+    return _chat_defaults(workspace, folder, _template_fields(folder))
 
 
 def _chat_defaults(workspace, folder, fields):
@@ -173,7 +179,7 @@ def _chat_defaults(workspace, folder, fields):
 
 
 def assistant_settings(workspace, folder):
-    fields = chat_options.fields(folder)
+    fields = _template_fields(folder)
     defaults = {key: spec["default"] for key, spec in fields.items() if "default" in spec}
     return {**defaults, **_chat_defaults(workspace, folder, fields)}
 
@@ -221,7 +227,7 @@ def catalog(plugins, folders, *, workspace=None):
             yield dict(model=plugin.id, name=plugin.name, op=op, schema=spec, sources=sources, **origin,
                        **option_discovery.describe(fields, layers, observed, op))
     for folder in folders:
-        fields = {**CHAT, **chat_options.fields(folder)}
+        fields = {**CHAT, **_template_fields(folder)}
         sources = {key: spec.get("source", "runtime") for key, spec in fields.items()}
         origin, layers = option_discovery.chat(folder)
         observed = evidence.get(chat_discovery.option_key(folder), {}) if evidence else {}

@@ -475,7 +475,7 @@ def runtime_ready(found, workspace=None, registry=None) -> bool:
         from kakapo.runtime import chat_runtimes
 
         try:
-            return bool(chat_runtimes.executable(found.runtime, Path(found.folder)))
+            return chat_runtimes.ready(found.runtime, Path(found.folder))
         except (OSError, ValueError, KeyError):
             return False
     reg = registry if registry is not None else rg.load(workspace=workspace)

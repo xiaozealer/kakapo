@@ -38,7 +38,7 @@ def _folder_option(folder, active):
     option = {"id": str(folder), "label": config.llm_label(folder), "loaded": active == folder.resolve(), "weight_bytes": size}
     if runtime := chat_runtimes.label(folder):
         option["runtime"] = runtime
-        if chat_runtimes.isolated(runtime, folder) and not chat_runtimes.executable(runtime, folder):
+        if not chat_runtimes.ready(runtime, folder):
             option["needs_setup"] = True
     return option
 
