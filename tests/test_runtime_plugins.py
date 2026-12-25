@@ -259,3 +259,22 @@ def test_a_worker_no_model_here_runs_in_is_listed_only_while_its_files_remain(tm
     assert listed() == []
     worker.folder.mkdir()
     assert listed() == ["worker." + key]  # it can still be removed
+
+
+def test_a_build_still_being_tested_is_set_up_with_its_model(tmp_path, monkeypatch):
+    """The version manager keeps tested builds only: a model on another one is set up from the provider's own lock."""
+    from types import SimpleNamespace
+
+    from kakapo.runtime import manifest_rules, runtime_plugins
+
+    monkeypatch.setenv("KAKAPO_WORKSPACE", str(tmp_path))
+    monkeypatch.setattr(manifest_rules, "current_platform", lambda: "linux-x86_64")
+    provider = registry.BUNDLED / "kakapo.transformers"
+    builds = {v.name: v for v in registry.mf.load(provider).variants}
+    for backends, name, managed in ((("cuda", "cpu"), "cuda", "transformers"), (("cpu",), "cpu", None)):
+        monkeypatch.setattr(runtime_plugins.manager, "host_backends", lambda backends=backends: backends)
+        model = SimpleNamespace(variant=builds[name], code=str(provider), code_folder=str(provider),
+                                manifest=SimpleNamespace(model=SimpleNamespace(runtime="kakapo.transformers")))
+        assert runtime_plugins.runtime_id(model) == managed
+        assert runtime_plugins.manager.available("transformers") == bool(managed)
+        assert runtime_plugins.manager.set_up_with_models("transformers") != bool(managed)
