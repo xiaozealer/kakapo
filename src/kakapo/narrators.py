@@ -103,8 +103,8 @@ def computer(room) -> str:
         return _say(f"{room['name']}: {total} GB of graphics memory, about {use} GB for models.",
                     f"{room['name']}：显存 {total} GB，模型约可用 {use} GB。")
     if room["where"] == "cpu":
-        return _say(f"No NVIDIA GPU was found. Models would run on the processor, very slowly, with about {use} of {total} GB of memory.",
-                    f"未找到 NVIDIA 显卡。模型将在处理器上运行，速度很慢，内存 {total} GB，约可用 {use} GB。")
+        return _say(f"No NVIDIA GPU was found. Models run on the processor, which is slower, with about {use} of {total} GB of memory.",
+                    f"未找到 NVIDIA 显卡。模型将在处理器上运行，速度较慢，内存 {total} GB，约可用 {use} GB。")
     return _say(f"This Mac has {total} GB of memory, about {use} GB for models.", f"这台 Mac 有 {total} GB 内存，模型约可用 {use} GB。")
 
 

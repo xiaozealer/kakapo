@@ -13,7 +13,8 @@
 #   package        the distribution on PyPI
 #   module         what imports it (checked after install, and in each environment's probe)
 #   repository     the GitHub repository of `package` (experimental commits and architecture checks)
-#   platforms      where it can run; the runtime is listed elsewhere but has no actions
+#   platforms      where its versions are managed; the runtime is listed elsewhere but has no actions (a plugin runtime
+#                  whose provider has a build there is said to be installed with each model that uses it)
 #   uses           "chat": local language models (the AI agent, Director, Reviewer); "plugins": the models a bundled
 #                  provider plugin runs (speech, transcription, music), validated by starting that plugin's worker
 #   plugin         for "plugins": the provider plugin whose variant locks are the stable versions and whose worker

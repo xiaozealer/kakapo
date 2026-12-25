@@ -148,7 +148,7 @@ def _call(fn, *args, **kw):
 
 def _providers(reg=None):
     """Only bundled manifests may supply executable downloads. Clients send IDs."""
-    return {p.id: p for p in (reg or registry.load(workspace=config.workspace())).runtimes()
+    return {p.id: p for p in (reg or registry.load(workspace=config.workspace())).programs()
             if p.source == "bundled" and p.variant and p.variant.weights
             and all(w.files and not w.owner and not w.store for w in p.variant.weights)}
 
@@ -176,6 +176,8 @@ def _programs():
                            models=[p.name for p in _consumers(plugin.id, reg) if any(x.exists() for x in setup.owned_paths(p))],
                            bytes=sum(files.on_disk(folders[w.name], w.files) for w in downloads)))
     for key, worker in worker_envs.environments().items():
+        if not _consumers(key, reg) and not worker.folder.exists():
+            continue  # none of its models runs on this computer
         result.append(dict(id=key, name=worker_envs.NAMES[worker.key], worker=True, version=worker.version,
                            installed=worker.installed(), present=worker.folder.exists(), paths=[str(worker.folder)],
                            models=[p.name for p in _consumers(key, reg) if setup.weights_ready(p)], bytes=0))

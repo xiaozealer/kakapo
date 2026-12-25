@@ -147,6 +147,15 @@ class EnvironmentTest(CatalogueCase):
         SetUpTest.set_up(self, "indextts-2.0", [sys.executable, "-c", "pass"])
         self.assertTrue(self.state("indextts-2.0")["package_ready"])
 
+    def test_the_apps_own_uv_comes_first(self):
+        name = "uv.exe" if os.name == "nt" else "uv"
+        python = self.touch(f"app/runtime/{'python.exe' if os.name == 'nt' else 'python3'}")
+        with mock.patch.dict(os.environ, {"KAKAPO_UV": ""}), mock.patch.object(models.sys, "executable", str(python)), \
+                mock.patch.object(models.shutil, "which", return_value=str(self.touch("bin/another-uv"))):
+            self.assertTrue(models.uv().endswith("another-uv"))
+            own = self.touch(f"app/runtime/{name}")
+            self.assertEqual(models.uv(), str(own))
+
     def test_without_uv_the_message_says_what_to_run(self):
         with mock.patch.object(models, "uv", return_value=""), self.assertRaisesRegex(RuntimeError, "install.sh"):
             models.env_commands("speech")

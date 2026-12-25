@@ -45,7 +45,7 @@ function renderSetup() {  // the one list: every plugin in its group, by its ord
   if (!P) return;
   if (!SETUP.data) return;  // the foot keeps saying why the models could not be read
   const card = (d.gpus || [])[0];
-  const where = d.backend !== "cuda" ? "" : card ? t(" · NVIDIA builds for {gpu}, {vram} GB", {gpu: card.name, vram: card.vram_gb}) : t(" · no NVIDIA GPU found: the models would run on the CPU, very slowly");
+  const where = d.backend !== "cuda" ? "" : card ? t(" · NVIDIA builds for {gpu}, {vram} GB", {gpu: card.name, vram: card.vram_gb}) : t(" · no NVIDIA GPU found: models run on the CPU, which is slower");
   $("setupnote").textContent = (!d.uv ? t("uv is missing: run scripts/install.sh once to set up environments.") : (d.models_dir || "").replace(/^\/Users\/[^/]+/, "~")) + where;
 }
 // a step's models: when one is missing, offer to download it in the Models sheet (which shows the progress) rather than

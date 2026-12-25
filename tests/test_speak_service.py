@@ -128,6 +128,21 @@ class RegistryTest(Stand):
             self.assertEqual(str(said.exception), "Fish Audio Drama 3 could not start here: choose another speech model under Models")
         self.assertEqual(e.model_name, "Fish Audio Drama 3")  # still named by its plugin
 
+    def test_a_missing_linux_library_is_named_with_how_to_install_it(self):
+        from kakapo.services.speak import cannot
+
+        why = "audio.cpp's server stopped as it started: /x/audiocpp_server: error while loading shared libraries: libgomp.so.1: cannot open shared object file: No such file or directory"
+        self.assertEqual(cannot("Kokoro 82M", why), "Kokoro 82M needs libgomp1, a system library: install it (on Ubuntu or Debian: "
+                                                    "sudo apt install libgomp1), then restart Kakapo")
+        self.assertEqual(cannot("Kokoro 82M", "no env"), "Kokoro 82M could not start here: choose another speech model under Models")
+        e = self.engine("drama3")
+        plugin = e.plugin()
+        with self.assertRaises(ValueError):
+            e.speech._unavailable(plugin, why)
+        with self.assertRaises(ValueError) as said:  # the next line says it too
+            e.plugin()
+        self.assertIn("sudo apt install libgomp1", str(said.exception))
+
     def test_one_lane(self):
         e = self.engine("drama3")
         self.assertIs(e.speech.pool.gpu, e.lock)

@@ -66,7 +66,7 @@ test('custom installations launch the selected local Python, never one from the 
 })
 
 test('startup rejects wrong protocol, workspace, version, fingerprint and ambiguous ports', () => {
-  const frame = { type: 'ready', version: '0.4.0', port: 53771, protocol: 1, workspace: '/tmp/test', fingerprint: '1'.repeat(64) }
+  const frame = { type: 'ready', version: '0.5.0', port: 53771, protocol: 1, workspace: '/tmp/test', fingerprint: '1'.repeat(64) }
   const parse = overrides => endpoint(JSON.stringify({ ...frame, ...overrides }), frame.workspace, frame.version)
   assert.equal(parse({}).origin, origin)
   for (const fields of [{ protocol: 2 }, { type: 'other' }, { version: 'old' }, { workspace: '/tmp/other' },

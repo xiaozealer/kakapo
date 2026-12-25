@@ -21,7 +21,8 @@ def unavailable(name, variants, here=None):
     """Explain the builds a plugin actually ships, including platform-limited CPU builds."""
     here = here or current_platform()
     labels = {"darwin-arm64": ("Apple-silicon Mac", "Apple 芯片 Mac"),
-              "linux-x86_64": ("Linux x86-64 / WSL2", "Linux x86-64 / WSL2")}
+              "linux-x86_64": ("Linux x86-64 / WSL2", "Linux x86-64 / WSL2"),
+              "windows-x86_64": ("Windows x86-64", "Windows x86-64")}
 
     def builds(index):
         def label(v):

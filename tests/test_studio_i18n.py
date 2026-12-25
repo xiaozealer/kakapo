@@ -167,7 +167,7 @@ class StudioLanguages(unittest.TestCase):
                  r"META-INF/container\.xml", "poppler", "pdftotext", "brew install", "uv", r"scripts/install\.sh", r"https?://\S*",
                  r"KAKAPO_\w+", "work/venv-dots", "Python", "GPU", "Mac", "GB", "MB", "KB", "dB", "Hz", "Euler", "Midpoint", "RK4", "Esc", "Shift",
                  "num_steps", "v_edit", "v_plain", "ins", "red", "random", r"\.pdf", "CC BY-NC", "MERaLiON", "MIT", r"plugin\.toml",
-                 "Qwen3-ASR", "Paraformer-zh", r"CAM\+\+", "UTMOS22"]
+                 "Qwen3-ASR", "Paraformer-zh", "Ubuntu", "Debian", r"CAM\+\+", "UTMOS22"]
         allowed = re.compile(r"(?<![A-Za-z])(?:" + "|".join(names) + r")(?![A-Za-z])")
         for k, v in self.tab["zh"].items():
             words = re.findall(r"[A-Za-z]{2,}", re.sub(r"<[^>]*>|\{\w+\}", " ", allowed.sub("", v)))

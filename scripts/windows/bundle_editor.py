@@ -8,7 +8,7 @@ import sysconfig
 import tempfile
 from pathlib import Path
 
-from native_editor import PROBE, PYTHON, SOURCE, copy_source
+from native_editor import PROBE, PYTHON, SOURCE, copy_source, set_apart
 
 UV_VERSION = "0.13.10"
 TARGETS = {("win32", "win-amd64"): "windows", ("linux", "x86_64"): "linux", ("darwin", "arm64"): "linux"}  # Mac test harness uses the same pins
@@ -54,6 +54,8 @@ def bundle(destination: Path):
         run(*install, "--require-hashes", "--only-binary", ":all:", "-r", lock)
         run(*install, wheel)
         run(uv, "pip", "check", "--python", python)
+        set_apart(site, standalone / "app")
+        shutil.copy2(os.path.realpath(uv), python.with_name("uv.exe" if os.name == "nt" else "uv"))  # sets up models: a new PC has none
         # Console launchers and local wheel metadata contain absolute build paths.
         for name in ("bin", "Scripts"):
             if (site / name).is_dir():
@@ -63,10 +65,13 @@ def bundle(destination: Path):
         shutil.copytree(standalone, destination, symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         executable = destination / python.relative_to(standalone)
     # Verify relocation after the whole build directory has disappeared.
-    probe = "import cryptography, kakapo.studio.desktop_host; " + PROBE
+    probe = "import cryptography, kakapo.studio.desktop_host; from kakapo import config; print(*sorted(p.name for p in config.PACKAGE_PARENT.iterdir())); " + PROBE
     out = subprocess.check_output([executable, "-I", "-B", "-X", "utf8", "-c", probe], cwd=destination, env=env, encoding="utf8")
     if not Path(out.strip().splitlines()[-1]).resolve().is_relative_to(destination.resolve()):
         raise RuntimeError("Packaged editor imported from outside the application.")
+    subprocess.run([executable.with_name("uv.exe" if os.name == "nt" else "uv"), "--version"], env=env, check=True)
+    if out.split("\n", 1)[0].split() != ["kakapo", "kakapo_plugin", "vs_conformance"]:
+        raise RuntimeError("Model workers would import the editor's packages in place of their own.")
 
 
 if __name__ == "__main__":

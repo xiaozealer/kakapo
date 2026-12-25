@@ -2,11 +2,11 @@
 
 The Windows x64 installer and the Linux x86-64 `.deb` and AppImage include a private copy of Python 3.13.18 and the Studio editor. On first launch, keep **Built-in editor** selected and click **Open Studio**. Kakapo creates a workspace under the app's user data directory. You can choose an existing local folder instead. No Python setup, WSL2 or model download is needed to edit and export audio.
 
-AI models and their workers are separate. Native Windows GPU workers are unavailable in this preview. If you rely on a model installed in WSL2, keep using your previous launcher for that workflow.
+AI models and their workers are separate. Kokoro 82M runs on native Windows and Linux, with or without an NVIDIA GPU. The other local models on native Windows are still being tested, so they are offered only when `KAKAPO_PREVIEW_BUILDS=1` is set before the app starts. If you rely on a model installed in WSL2, keep using your previous launcher for that workflow.
 
-These packages are for development testing. The public downloads and Swift app are unchanged.
+The Windows installer and the `.deb` are on [GitHub Releases](https://github.com/xiaozealer/kakapo/releases), marked experimental. They are not signed. The other public downloads and the Swift app are unchanged.
 
-**On Ubuntu or Debian, use the `.deb`.** Ubuntu 24.04 blocks Chromium's sandbox unless an installed package grants permission, and an AppImage cannot. There the AppImage warns that the sandbox is off and offers to quit or continue without it.
+**On Ubuntu or Debian, use the `.deb`.** Ubuntu 24.04 blocks Chromium's sandbox unless an installed package grants permission, and an AppImage cannot. There the AppImage warns that the sandbox is off and offers to quit or continue without it. The `.deb` also installs `libgomp1` and `libvulkan1`, which local models need. With the AppImage, install them yourself.
 
 ## Bring a project over from WSL2
 

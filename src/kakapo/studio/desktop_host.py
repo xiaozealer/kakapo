@@ -192,6 +192,7 @@ def main():
         if sys.platform == "win32":
             os.environ["PYTHONUTF8"] = "1"
             portable.windows_tool_path()
+            portable.windows_certificates()
             os.environ.pop("KAKAPO_BACKEND", None)
         os.environ.setdefault("KAKAPO_PIPELINE_PYTHON", sys.executable)
         try:

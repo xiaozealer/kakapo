@@ -4,15 +4,19 @@ import errno
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 import numpy as np
 import soundfile as sf
+from kakapo_plugin import _vs_worker
 
 from kakapo import cli, config, exports, models, portable
 from kakapo.project.artifacts import ArtifactStore
@@ -24,7 +28,7 @@ LOCKS = ROOT / "requirements"
 
 
 class WithoutUnixTest(WorkspaceCase):
-    def test_the_editor_starts_and_keeps_a_project_and_offers_no_unverified_model(self):
+    def test_the_editor_starts_and_keeps_a_project_and_offers_only_the_tested_model(self):
         # A process of its own: the change reaches the whole interpreter.
         env = {k: v for k, v in os.environ.items() if not k.startswith("KAKAPO_")}
         env.update(KAKAPO_WORKSPACE=str(self.ws), PYTHONUTF8="1", HF_HUB_OFFLINE="1",
@@ -38,7 +42,7 @@ class WithoutUnixTest(WorkspaceCase):
         self.assertEqual((got["clips"], got["reopened"].split()[0]), (1, "夜航"))
         # an NVIDIA card was reported, and still nothing built for Linux is offered
         self.assertEqual(got["entries"], [])
-        self.assertEqual(set(got["plugins"].values()) - {"remote"}, set())
+        self.assertEqual({k for k, v in got["plugins"].items() if v != "remote"}, {"hexgrad.kokoro-82m"})  # the one tested on Windows
         # what Windows cannot confine or publish safely is off, not weaker; the launch secret is consumed all the same
         self.assertFalse(got["sandbox"][0])
         self.assertFalse(got["files"])
@@ -48,9 +52,13 @@ class WithoutUnixTest(WorkspaceCase):
 
 class PlatformNameTest(unittest.TestCase):
     def test_windows_machine_names_become_the_ones_manifests_use(self):
-        for raw, want in (("AMD64", "windows-x86_64"), ("x86_64", "windows-x86_64"), ("ARM64", "windows-aarch64")):
-            with mock.patch.object(sys, "platform", "win32"), mock.patch("platform.machine", return_value=raw):
+        # what the Python is built for, not the chip: Windows on ARM runs the x86_64 app, and its builds
+        for chip, built, want in (("AMD64", "win-amd64", "windows-x86_64"), ("ARM64", "win-amd64", "windows-x86_64"),
+                                  ("ARM64", "win-arm64", "windows-aarch64")):
+            with mock.patch.object(sys, "platform", "win32"), mock.patch("platform.machine", return_value=chip), \
+                    mock.patch("sysconfig.get_platform", return_value=built):
                 self.assertEqual(manifest_rules.current_platform(), want)
+                self.assertEqual(_vs_worker.this_platform(), want)
 
     def test_the_name_can_be_locked_for(self):
         from kakapo.runtime.plugins_cli import TRIPLES
@@ -60,12 +68,56 @@ class PlatformNameTest(unittest.TestCase):
 class CommandLineTest(unittest.TestCase):
     def run_cli(self, utf8):
         with mock.patch.object(sys, "platform", "win32"), mock.patch.object(sys, "flags", SimpleNamespace(utf8_mode=utf8)), \
-                mock.patch.dict(os.environ, {"PYTHONUTF8": ""}), mock.patch("sys.stderr"), mock.patch("builtins.print"):
-            return cli.main(["--version"]), os.environ["PYTHONUTF8"]
+                mock.patch.dict(os.environ, {"PYTHONUTF8": ""}), mock.patch("sys.stderr"), mock.patch("builtins.print"), \
+                mock.patch.object(portable, "windows_certificates") as certificates:
+            got = cli.main(["--version"]), os.environ["PYTHONUTF8"]
+        self.assertEqual(certificates.called, got[0] == 0)
+        return got
 
     def test_text_is_never_read_in_a_code_page(self):
         self.assertEqual(self.run_cli(0)[0], 2)
         self.assertEqual(self.run_cli(1), (0, "1"))
+
+    def test_a_library_loads_while_the_worker_waits_for_a_request(self):
+        # On Windows numpy looks at stdin as it is loaded, and waits for as long as another thread reads that pipe.
+        code = """if True:
+            import os, sys, threading
+            sys.path.insert(0, sys.argv[1])
+            from _vs_worker import Worker
+            real, os.name = os.name, "nt"
+            requests = Worker()._take_stdin()
+            os.name = real
+            got = []
+            reader = threading.Thread(target=lambda: got.append(requests.readline()), daemon=True)
+            reader.start()
+            import numpy
+            print("loaded", os.read(0, 1), flush=True)
+            reader.join(20)
+            print(got, flush=True)
+        """
+        folder = Path(cli.__file__).parent / "plugins" / "kakapo.transformers"
+        p = subprocess.Popen([sys.executable, "-c", code, str(folder)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        killer = threading.Timer(60, p.kill)
+        killer.start()
+        try:
+            self.assertEqual(p.stdout.readline().strip(), "loaded b''")
+            self.assertEqual(p.communicate("request\n")[0].strip().replace("\\r", ""), "[b'request\\n']")
+        finally:
+            killer.cancel()
+            p.kill()
+            p.wait()
+
+    def test_windows_checks_the_certificates_of_outgoing_requests(self):
+        context = ssl.create_default_context()
+        fake = SimpleNamespace(SSLContext=mock.Mock(return_value=context))
+        self.addCleanup(setattr, urllib.request, "_opener", urllib.request._opener)
+        with mock.patch.dict(sys.modules, {"truststore": fake}):
+            portable.windows_certificates()
+        fake.SSLContext.assert_called_once_with(ssl.PROTOCOL_TLS_CLIENT)
+        self.assertIn(context, [getattr(h, "_context", None) for h in urllib.request._opener.handlers])
+        self.assertIsNot(ssl.SSLContext, fake.SSLContext)  # the Studio's own server keeps Python's
+        with mock.patch.dict(sys.modules, {"truststore": None}):
+            portable.windows_certificates()  # no package: nothing changes
 
     def test_tools_never_use_workspace_relative_search_folders(self):
         folders = r'C:\Windows\System32;;.;.\bin;C:tools;bin;\tools;"D:\Audio Tools";'

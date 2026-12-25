@@ -34,6 +34,21 @@ def windows_tool_path():
     os.environ["PATH"] = ";".join(p for p in entries if PureWindowsPath(p.strip('"')).is_absolute())
 
 
+def windows_certificates():
+    """Have Windows itself check the certificates of the sites urllib opens. Python reads only the root certificates a PC
+    has stored so far, and Windows fetches a missing one when it is first needed: on a new PC, Hugging Face's is not there.
+    Only outgoing requests: ssl itself is left alone, as the Studio's own server uses it."""
+    import ssl
+    import urllib.request
+
+    try:
+        import truststore
+    except ImportError:  # an environment without the editor's packages keeps Python's own check
+        return
+    context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    urllib.request.install_opener(urllib.request.build_opener(urllib.request.HTTPSHandler(context=context)))
+
+
 def env_python(folder) -> Path:
     return Path(folder) / ("Scripts/python.exe" if WINDOWS else "bin/python")
 

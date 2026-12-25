@@ -1,0 +1,6 @@
+# The same packages as locks/cuda.in without NVIDIA's, for a Linux PC with no NVIDIA GPU.
+faster-whisper==1.2.1
+ctranslate2>=4.5,<5
+numpy
+scipy
+soundfile

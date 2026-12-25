@@ -33,8 +33,8 @@ const computer = computed(() => {
     )
   if (m.where === 'cpu')
     return ui(
-      `No NVIDIA GPU was found. Models would run on the processor, very slowly, with about ${m.room_gb} of ${m.total_gb} GB of memory.`,
-      `未找到 NVIDIA 显卡。模型将在处理器上运行，速度很慢，内存 ${m.total_gb} GB，约可用 ${m.room_gb} GB。`,
+      `No NVIDIA GPU was found. Models run on the processor, which is slower, with about ${m.room_gb} of ${m.total_gb} GB of memory.`,
+      `未找到 NVIDIA 显卡。模型将在处理器上运行，速度较慢，内存 ${m.total_gb} GB，约可用 ${m.room_gb} GB。`,
     )
   return ui(
     `This Mac has ${m.total_gb} GB of memory, about ${m.room_gb} GB for models.`,

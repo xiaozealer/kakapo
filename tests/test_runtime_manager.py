@@ -1517,6 +1517,33 @@ def test_plugin_runtimes_use_their_plugins_own_locks_per_build(ws, monkeypatch):
     assert rm.stable_versions("transformers") == [] and not rm.available("transformers")
 
 
+@pytest.mark.parametrize("backends", [("cuda", "cpu"), ("cpu",)])
+def test_windows_says_transformers_comes_with_its_models(ws, monkeypatch, backends):
+    from kakapo.runtime import manifest_rules
+
+    monkeypatch.setattr(manifest_rules, "current_platform", lambda: "windows-x86_64")
+    monkeypatch.setattr(rm, "host_backends", lambda: backends)
+    monkeypatch.setattr(rm, "plugin_versions", lambda runtime: {"5.1.0": ["A voice"]} if runtime == "transformers" else {})
+    monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", "1")
+    row = {r["id"]: r for r in rm.view(models=[])["runtimes"]}
+    tf = row["transformers"]
+    assert (tf["available"], tf["manage"], tf["recommended"], tf["reason"]) == (True, False, None, rm.WITH_MODELS)
+    assert [(v["label"], v["models"][0]["label"], v["removable"]) for v in tf["versions"]] == [("5.1.0", "A voice", False)]
+    assert not rm.manageable("transformers")  # no channel installs a version of its own here
+    assert not row["mlx-audio"]["available"] and not row["mlx-lm"]["available"]
+    monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", "0")
+    assert not {r["id"]: r for r in rm.view(models=[])["runtimes"]}["transformers"]["available"]
+
+
+def test_an_environments_packages_are_found_on_every_system(tmp_path):
+    mac, windows = tmp_path / "mac/lib/python3.13/site-packages", tmp_path / "windows/Lib/site-packages"
+    for folder in (mac, windows):
+        folder.mkdir(parents=True)
+    assert rm._site_packages(tmp_path / "mac") == [mac]
+    assert [p.samefile(windows) for p in rm._site_packages(tmp_path / "windows")] == [True]
+    assert rm._site_packages(tmp_path / "none") == []
+
+
 def test_cuda_is_assumed_only_where_there_is_an_nvidia_gpu(monkeypatch):
     monkeypatch.delenv("KAKAPO_BACKEND", raising=False)
     monkeypatch.setattr(rm.config, "apple_silicon", lambda: False)

@@ -83,9 +83,20 @@ def _has(m, op, need) -> bool:
     return o.direction.get(need, "none") in ("native", "emulated")
 
 
+def _order(backend, platform) -> tuple:
+    """The backends whose builds to look for, best first: the backend's own, then the CPU's. On this computer with no
+    NVIDIA GPU, the CPU's first: a CUDA build is several GB larger there, and some do not run without the GPU."""
+    from kakapo import config
+    from kakapo.runtime.manifest import current_platform
+
+    if backend == "cuda" and platform and platform == current_platform() and config.host_backends()[0] != "cuda":
+        return "cpu", "cuda"
+    return backend, "cpu"
+
+
 def local_variant(m, backend, platform):
-    """The variant of a manifest that runs on this computer (the backend's own, else one for the CPU), or None."""
-    for b in (backend, "cpu"):
+    """The variant of a manifest that runs on this computer (_order), or None."""
+    for b in _order(backend, platform):
         for v in m.variants:
             if v.backend == b and b != "remote" and (platform is None or not v.platforms or platform in v.platforms):
                 return v
