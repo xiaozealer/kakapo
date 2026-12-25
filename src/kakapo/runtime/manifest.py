@@ -50,8 +50,9 @@ def parse(data: dict, file="plugin.toml", envs=None, trusted=True) -> Manifest:
     return _rules.parse(data, file, envs, trusted)
 
 
-def load(path, envs=None, trusted=True) -> Manifest:
-    """Read and check a plugin.toml (or the plugin.toml in a folder). trusted: as for parse()."""
+def load(path, envs=None, trusted=True, platform=None) -> Manifest:
+    """Read and check a plugin.toml (or the plugin.toml in a folder), as `platform` (default: this computer) has it
+    (Manifest.on). trusted: as for parse()."""
     path = Path(path)
     if path.is_dir():
         path = path / "plugin.toml"
@@ -64,4 +65,4 @@ def load(path, envs=None, trusted=True) -> Manifest:
         raise ManifestError(path, "the file", f"cannot be read ({e.strerror or e})") from None
     except tomllib.TOMLDecodeError as e:
         raise ManifestError(path, "the file", f"is not valid TOML ({e})") from None
-    return parse(data, path, envs, trusted)
+    return parse(data, path, envs, trusted).on(platform)

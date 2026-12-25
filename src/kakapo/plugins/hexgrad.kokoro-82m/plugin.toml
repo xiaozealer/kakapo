@@ -29,14 +29,11 @@ commercial_use = "yes"
 outputs = "unrestricted"
 verified = false
 
-[[variant]]
-name = "vulkan"
-backend = "cuda"
-platforms = ["linux-x86_64"]
+[variant_defaults]
+platforms = ["linux-x86_64", "windows-x86_64"]
 memory_gb = 2
 measured = false
-preview = true
-[[variant.weights]]
+[[variant_defaults.weights]]
 name = "main"
 source = "huggingface"
 repo = "audio-cpp/audio.cpp-gguf"
@@ -45,46 +42,13 @@ size_mb = 190
 only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
 
 [[variant]]
-name = "vulkan-windows"
+name = "vulkan"                # an NVIDIA GPU
 backend = "cuda"
-platforms = ["windows-x86_64"]
-memory_gb = 2
-measured = false
-[[variant.weights]]
-name = "main"
-source = "huggingface"
-repo = "audio-cpp/audio.cpp-gguf"
-revision = "b0cc520b36ebcf0434a97184224a670677379895"
-size_mb = 190
-only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
+preview = ["linux-x86_64"]     # until it has been heard there: until then an NVIDIA PC with Linux uses the CPU build
 
 [[variant]]
 name = "cpu"
 backend = "cpu"
-platforms = ["linux-x86_64"]
-memory_gb = 2
-measured = false
-[[variant.weights]]
-name = "main"
-source = "huggingface"
-repo = "audio-cpp/audio.cpp-gguf"
-revision = "b0cc520b36ebcf0434a97184224a670677379895"
-size_mb = 190
-only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
-
-[[variant]]
-name = "cpu-windows"
-backend = "cpu"
-platforms = ["windows-x86_64"]
-memory_gb = 2
-measured = false
-[[variant.weights]]
-name = "main"
-source = "huggingface"
-repo = "audio-cpp/audio.cpp-gguf"
-revision = "b0cc520b36ebcf0434a97184224a670677379895"
-size_mb = 190
-only = ["Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf"]
 
 [[op]]
 contract = "speak/1"

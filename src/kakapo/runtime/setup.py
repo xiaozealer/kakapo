@@ -58,7 +58,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from kakapo import config, models, portable
-from kakapo.runtime import runtime_plugins
+from kakapo.runtime import lockfiles, runtime_plugins
 from kakapo.storage import atomic_write
 
 DONE = models.DONE_MARK
@@ -107,7 +107,8 @@ _links = {}  # folder -> whether links can be made in it
 def lock_key(plugin) -> str | None:
     """What makes two variants' environments the same: the Python they name, the packages their locks pin and the ones
     they add without dependencies (`no_deps`), whatever the order and the comments. None when the lock has a line that
-    is not a plain pin (name==version, or name @ https://..., with its hashes), such as -r, -e or a path: that environment is the plugin's own."""
+    is not a plain pin (name==version, or name @ https://..., with its hashes), such as -r, -e or a path: that environment is the plugin's own.
+    A lock written for several systems counts as this computer's part of it."""
     v = plugin.variant
     if v is None or not v.lock:
         return None
@@ -123,7 +124,7 @@ def lock_key(plugin) -> str | None:
 
 @lru_cache(maxsize=128)
 def _lock_key(lock, inode, mtime, size, python, no_deps):
-    lines = [" ".join(x.split()) for x in _requirements(lock)]
+    lines = [" ".join(x.split()) for x in lockfiles.here("\n".join(_requirements(lock)), python=python).splitlines()]
     if not all(PIN.match(x) or PIN_AT.match(x) or x.rstrip("\\ ").startswith("--hash=") for x in lines):
         return None
     pins = sorted(x.rstrip("\\ ") for x in lines)

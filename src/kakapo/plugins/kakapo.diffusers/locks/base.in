@@ -1,0 +1,15 @@
+# What the diffusers runtime's environments are compiled from (kakapo plugins lock kakapo.diffusers): Hugging Face's
+# transformers and diffusers, with what their audio models read and write. Two locks are made from it, each for every
+# system its variant names: locks/cuda.txt for an NVIDIA GPU and locks/cpu.txt for a Mac (PyTorch uses Apple's GPU
+# there, MPS) or a PC without one. They differ only in which of PyTorch's builds they name. The transformers runtime
+# (kakapo.transformers) has the same pins, so one environment serves both: keep its .in files the same as these.
+transformers==5.27.0
+numpy
+scipy
+soundfile
+sentencepiece
+phonemizer-fork        # VITS models whose tokenizer turns words into phonemes
+espeakng-loader        # the espeak-ng library phonemizer drives, as a wheel: nothing to install on the system
+diffusers==0.43.0      # the diffusers runtime's music and sound-effect pipelines
+torchsde               # the sampler Stable Audio's scheduler draws its noise from
+msvc-runtime ; sys_platform == "win32"  # the Microsoft C++ libraries its packages load, which a new Windows does not have

@@ -1,15 +1,5 @@
-# What the transformers runtime's environments are compiled from (kakapo plugins lock kakapo.transformers):
-# PyTorch and Hugging Face's transformers, with what its audio models read and write. One file for both variants:
-# locks/cpu.txt for a Mac (PyTorch uses Apple's GPU there, MPS) and locks/cuda.txt for Linux with an NVIDIA GPU
-# (PyTorch's Linux wheels on PyPI are its CUDA build). The diffusers runtime (kakapo.diffusers) has the same
-# pins, so one environment serves both: keep its locks/cpu.in the same as this file.
-transformers==5.27.0
-torch==2.15.0
-numpy
-scipy
-soundfile
-sentencepiece
-phonemizer-fork        # VITS models whose tokenizer turns words into phonemes
-espeakng-loader        # the espeak-ng library phonemizer drives, as a wheel: nothing to install on the system
-diffusers==0.43.0      # the diffusers runtime's music and sound-effect pipelines
-torchsde               # the sampler Stable Audio's scheduler draws its noise from
+# base.in with PyTorch for no NVIDIA GPU: what PyPI has for a Mac and for Windows; for Linux PyPI's brings all of
+# NVIDIA's libraries, so PyTorch's own CPU wheel of the same version is named by its address.
+-r base.in
+torch==2.15.0 ; sys_platform != "linux"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; sys_platform == "linux"

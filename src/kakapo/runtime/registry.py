@@ -56,7 +56,7 @@ def task_of(op) -> str | None:
 
 
 def previews() -> bool:
-    """Whether builds still being tested (a variant with preview = true) are offered: only with KAKAPO_PREVIEW_BUILDS=1."""
+    """Whether builds still being tested (a variant's `preview`) are offered: only with KAKAPO_PREVIEW_BUILDS=1."""
     return os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() == "1"
 
 
@@ -322,7 +322,7 @@ class Registry:
                         self.problems.append(Problem(str(folder), why))
                         continue
                 try:
-                    m = mf.load(folder / "plugin.toml", self._envs, trusted=source == "bundled")
+                    m = mf.load(folder / "plugin.toml", self._envs, trusted=source == "bundled", platform=self.platform)
                 except mf.ManifestError as e:
                     self.problems.append(Problem(str(folder), str(e)))
                     continue
@@ -344,7 +344,7 @@ class Registry:
                     continue
                 every[m.id] = m.variants
                 if not previews() and any(v.preview for v in m.variants):
-                    m = replace(m, variants=tuple(v for v in m.variants if not v.preview))
+                    m = replace(m, variants=tuple(r for v in m.variants if (r := v.released())))
                     if not m.variants:
                         continue  # every build of it is still being tested
                 if source == "installed" and m.licence.verified:

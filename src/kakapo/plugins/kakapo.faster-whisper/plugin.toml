@@ -25,44 +25,23 @@ commercial_use = "yes"
 outputs = "unrestricted"
 verified = false               # faster-whisper and CTranslate2 are MIT, as PyPI gives them; not read further
 
-[[variant]]
-name = "cuda"
-backend = "cuda"
-platforms = ["linux-x86_64"]
+[variant_defaults]
 python = "3.13"
-lock = "locks/cuda.txt"
+platforms = ["linux-x86_64", "windows-x86_64"]
 entry = "worker.py"
 memory_gb = 0                  # the library alone; each model gives its own
 
 [[variant]]
-name = "cuda-windows"           # native Windows, with an NVIDIA GPU
+name = "cuda"                  # an NVIDIA GPU
 backend = "cuda"
-platforms = ["windows-x86_64"]
-preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
-python = "3.13"
-lock = "locks/cuda-windows.txt"
-entry = "worker.py"
-memory_gb = 0
+preview = ["windows-x86_64"]   # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+lock = "locks/cuda.txt"
 
 [[variant]]
-name = "cpu"                    # a Linux PC with no NVIDIA GPU
+name = "cpu"                   # a PC with no NVIDIA GPU
 backend = "cpu"
-platforms = ["linux-x86_64"]
-preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
-python = "3.13"
+preview = true
 lock = "locks/cpu.txt"
-entry = "worker.py"
-memory_gb = 0
-
-[[variant]]
-name = "cpu-windows"            # a Windows PC with no NVIDIA GPU
-backend = "cpu"
-platforms = ["windows-x86_64"]
-preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
-python = "3.13"
-lock = "locks/cpu-windows.txt"
-entry = "worker.py"
-memory_gb = 0
 
 [runtime]
 families = "families.toml"

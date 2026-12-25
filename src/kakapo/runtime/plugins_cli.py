@@ -52,9 +52,12 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 import time
+from dataclasses import replace
 from pathlib import Path
 
+from kakapo.runtime import lockfiles
 from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
 from kakapo.runtime import setup as su
@@ -633,13 +636,27 @@ TRIPLES = {"darwin-arm64": "aarch64-apple-darwin", "darwin-x86_64": "x86_64-appl
 MACOS_TARGET = "14.0"
 
 
-def lock_command(folder, variant, requirements, baseline=None, tool="uv") -> list:
+def lock_platforms(variants) -> tuple:
+    """Every platform the lock these variants share is written for, each once."""
+    return tuple(dict.fromkeys(p for v in variants for p in v.platforms))
+
+
+def shared_lock(variant) -> tuple:
+    """The platforms a variant's lock is written for together, when there are several; () for one of a single platform."""
+    named = tuple(p for p in variant.platforms if p in lockfiles.ENVIRONMENTS)
+    return named if len(named) > 1 else ()
+
+
+def lock_command(folder, variant, requirements, baseline=None, tool="uv", project=None) -> list:
     """The `uv pip compile` that writes a variant's lock: every package pinned with its hashes, for the Python and the
-    first platform the variant names; with the studio's baseline as constraints, so the big packages it shares with the
+    platform the variant names, or for all of them at once (shared_lock; `project` is then a folder whose pyproject.toml
+    says which, as uv takes that from nowhere else). An existing lock's versions are kept where they still fit; with the studio's baseline as constraints, so the big packages it shares with the
     studio's own models are the same files (and cost disk once)."""
     cmd = [tool, "pip", "compile", str(requirements), "--generate-hashes", "--python-version", variant.python,
            "-o", str(Path(folder) / variant.lock), "--custom-compile-command", f"kakapo plugins lock {Path(folder).name}"]
-    if variant.platforms and variant.platforms[0] in TRIPLES:
+    if shared_lock(variant):
+        cmd += ["--universal", *(["--project", str(project)] if project else [])]
+    elif variant.platforms and variant.platforms[0] in TRIPLES:
         cmd += ["--python-platform", TRIPLES[variant.platforms[0]]]
     if baseline is not None:
         cmd += ["-c", str(baseline)]
@@ -678,6 +695,11 @@ def cmd_lock(args, out=None, run=None) -> int:
         print(f"{m.name} has no variant {args.variant!r} with a lock file." if args.variant else f"{m.name} has no variant with a lock file.",
               file=sys.stderr)
         return 1
+    groups = {}
+    for v in m.variants:  # a lock several variants name is written once, for the platforms of all of them
+        groups.setdefault((v.lock, v.python), []).append(v)
+    seen = {(v.lock, v.python): v for v in reversed(variants)}
+    variants = [replace(v, platforms=lock_platforms(groups[key])) for key, v in reversed(seen.items())]
     from kakapo import models
     tool = models.uv() or "uv"
     kit = None if args.no_baseline else _conformance()
@@ -693,7 +715,10 @@ def cmd_lock(args, out=None, run=None) -> int:
             base = b if b.is_file() else None
         print(f"{v.name}: locking {req.relative_to(folder)} for Python {v.python}" + (f", against the studio's baseline ({base.name})" if base else ""), file=out, flush=True)
         try:
-            (run or su.run_command)(lock_command(folder, v, req, base, tool), env=lock_env(v))
+            with tempfile.TemporaryDirectory() as project:
+                (Path(project) / "pyproject.toml").write_text(
+                    f"[tool.uv]\nenvironments = {json.dumps([lockfiles.ENVIRONMENTS[x] for x in shared_lock(v)])}\n", encoding="utf-8")
+                (run or su.run_command)(lock_command(folder, v, req, base, tool, project), env=lock_env(v))
         except Exception as e:  # uv's own words: a version the baseline pins may not suit this model
             lines = [re.sub(r"^(cause|hint):\s*", "", x.strip()) for x in str(e).strip().splitlines() if x.strip()]
             why = [x for x in lines if x.lower().startswith(("because", "and because"))] or lines[-1:]  # its reasoning

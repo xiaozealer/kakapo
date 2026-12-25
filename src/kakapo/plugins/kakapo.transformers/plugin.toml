@@ -25,43 +25,24 @@ commercial_use = "yes"
 outputs = "unrestricted"
 verified = false
 
-[[variant]]
-name = "cuda"
-backend = "cuda"
-platforms = ["linux-x86_64"]
+[variant_defaults]
 python = "3.13"
-lock = "locks/cuda.txt"
 entry = "worker.py"
 memory_gb = 0                  # the library alone; each model gives its own
 
 [[variant]]
-name = "cuda-windows"          # native Windows: another lock, as PyPI's PyTorch for Windows has no CUDA
+name = "cuda"                  # an NVIDIA GPU
 backend = "cuda"
-platforms = ["windows-x86_64"]
-preview = true                 # until it has run on an NVIDIA GPU there: offered only with KAKAPO_PREVIEW_BUILDS=1
-python = "3.13"
-lock = "locks/cuda-windows.txt"
-entry = "worker.py"
-memory_gb = 0
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = ["windows-x86_64"]   # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+lock = "locks/cuda.txt"
 
 [[variant]]
-name = "cpu-windows"            # a Windows PC with no NVIDIA GPU: PyPI's PyTorch
+name = "cpu"                   # no NVIDIA GPU. On a Mac PyTorch uses its GPU (MPS), falling back to the CPU for what MPS lacks
 backend = "cpu"
-platforms = ["windows-x86_64"]
-preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
-python = "3.13"
-lock = "locks/cpu-windows.txt"
-entry = "worker.py"
-memory_gb = 0
-
-[[variant]]
-name = "cpu"                   # on a Mac PyTorch uses its GPU (MPS), falling back to the CPU for what MPS lacks
-backend = "cpu"
-platforms = ["darwin-arm64"]
-python = "3.13"
+platforms = ["darwin-arm64", "linux-x86_64", "windows-x86_64"]
+preview = ["linux-x86_64", "windows-x86_64"]
 lock = "locks/cpu.txt"
-entry = "worker.py"
-memory_gb = 0
 
 [runtime]
 families = "families.toml"

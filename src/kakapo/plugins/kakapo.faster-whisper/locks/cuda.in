@@ -1,5 +1,5 @@
 # What the faster-whisper runtime's environment is compiled from (kakapo plugins lock kakapo.faster-whisper),
-# for Linux x86-64 with an NVIDIA GPU: faster-whisper and CTranslate2 (its Linux wheels are built for CUDA 12 and
+# for Linux and Windows x86-64 with an NVIDIA GPU: faster-whisper and CTranslate2 (its Linux wheels are built for CUDA 12 and
 # cuDNN 9), NVIDIA's cuBLAS and cuDNN for CUDA 12 as wheels (the worker puts their folders on the library path, so
 # nothing is installed on the system but NVIDIA's driver), and what the worker reads recordings with.
 faster-whisper==1.2.1
@@ -9,3 +9,4 @@ nvidia-cudnn-cu12>=9,<10
 numpy
 scipy
 soundfile
+msvc-runtime ; sys_platform == "win32"  # the Microsoft C++ libraries its packages load, which a new Windows does not have
