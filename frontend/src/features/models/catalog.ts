@@ -1,7 +1,10 @@
+import { localImportRequest } from './reveal'
+import type { ExternalState, Snapshot } from './localModels'
 import { local, serverText, tr, type Localized } from '../../api/shared'
 import { downloadRequest, runtimeName } from './runtimes'
 import { progressParts, type SetupProgress } from './setupProgress'
 export interface Plugin {
+  external?: ExternalState
   id: string
   name: string
   source: string
@@ -165,6 +168,8 @@ declare function api(
 ): Promise<Models>
 declare function api(url: `/api/chat-hub/search?q=${string}`): Promise<string[]>
 export interface LocalModels {
+  snapshots?: Snapshot[]
+  problem?: string | null
   offline: boolean
   audio: { id: string; name: string; repo: string; paths: string[] }[]
   chat: { repo: string; folder: string; runtime: string }[]
@@ -243,7 +248,7 @@ declare function setupUseLlm(id: string): void
 declare function findModel(task: string, resume?: undefined, draft?: string, submit?: boolean): void
 declare function chooseNarrator(resume?: Resume): void
 declare function setupNarrator(id: string, resume?: Resume): Promise<void>
-declare function openSetup(task: null, section: 'library', plugin: string): Promise<void>
+declare function openSetup(task: null, section: 'library', plugin?: string): Promise<void>
 declare function findModel(
   task: string,
   resume: Resume | undefined,
@@ -267,6 +272,10 @@ export const commands = {
   narrators: () => api('/api/narrators'),
   chooseNarrator: () => chooseNarrator(),
   setupNarrator: (id: string, resume?: Resume) => setupNarrator(id, resume),
+  async showLocalFiles(repo = '') {
+    await openSetup(null, 'library')
+    localImportRequest.value = { repo }
+  },
   showPlugin: (id: string) => openSetup(null, 'library', id),
   moreNarrators: (resume?: Resume) => findModel('speech', resume, undefined, false, true),
   localModels: () => api('/api/models/local'),
@@ -402,6 +411,7 @@ function row(p: Plugin) {
     installed,
     runsHere: !!st.runs_here,
     server: st.local_server,
+    external: p.external,
     failed: job?.state === 'failed',
     note,
     progress,

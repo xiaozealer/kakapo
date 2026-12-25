@@ -48,6 +48,7 @@ xcuserdata/
 **/*.ckpt
 **/*.pt
 **/*.wav
+!/src/kakapo/studio/samples/local_test.wav
 **/*.flac
 **/*.m4a
 **/*.mp3

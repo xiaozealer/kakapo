@@ -4,10 +4,14 @@ import HardwareBadge from './HardwareBadge.vue'
 import { fitLookup } from './hardwareFit'
 import MetadataAdvice from './MetadataAdvice.vue'
 import { commands as api, type hub } from './catalog'
-import { tr } from '../../api/shared'
+import { tr, lang } from '../../api/shared'
 import ModelRow from './ModelRow.vue'
 import Icon from '../../components/Icon.vue'
 const props = defineProps<{ view: ReturnType<typeof hub> }>()
+function localFiles(repo: string) {
+  document.querySelector<HTMLDialogElement>('#hubsheet')?.close()
+  void api.showLocalFiles(repo)
+}
 const compatible = ref(props.view.compatible)
 watch(
   () => props.view.session,
@@ -110,6 +114,15 @@ const results = computed(() =>
                 ><span class="hint"><HardwareBadge :hardware="known(x)" :loading="checking(x)" /></span
                 ><span v-for="note in x.hints" :key="note" class="hint meta">{{ note }}</span></template
               >
+              <button
+                v-if="['vits', 'whisper'].includes(x.family ?? '')"
+                type="button"
+                class="linkbtn"
+                :disabled="view.busy || view.adding"
+                @click="localFiles(x.repo)"
+              >
+                {{ lang() === 'zh' ? '使用本地文件…' : 'Use local files…' }}
+              </button>
               <MetadataAdvice v-if="!x.runs && !x.family && !x.gated" :repo="x.repo" />
             </div>
             <div class="act">

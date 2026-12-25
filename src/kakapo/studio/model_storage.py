@@ -27,6 +27,9 @@ class Item:
     roles: tuple = ()
 
     def delete(self, workspace):
+        if self.blocked:
+            raise HTTPException(409, "This folder is managed outside Studio.")
+        models.require_removable(self.paths)
         if self.plugin:
             setup.remove(self.plugin, workspace, weights_only=True)
         elif self.kind == "leftovers":
@@ -94,6 +97,7 @@ def inventory(workspace, speech):
     assigned = saved.get("steps") or {}
     listed = set()
     rows, actions, total = [], {}, {}
+    can_remove = models.removal_check()
 
     def add(item):
         files = _measure(item.paths)
@@ -110,7 +114,7 @@ def inventory(workspace, speech):
                 roles.append("assistant")
             roles += [f"step/{key}" for key, pid in assigned.items() if pid == p.id]
         item.roles = tuple(roles)
-        if any(portable.is_link(p) or not p.resolve().is_relative_to(root.resolve()) or p.resolve() == root.resolve() for p in item.paths):
+        if not all(map(can_remove, item.paths)):
             item.blocked = "external"
         key = hashlib.sha256(repr((item.kind, item.name, paths, sorted(files.items()), roles)).encode()).hexdigest()
         total.update(files)
@@ -145,7 +149,7 @@ def inventory(workspace, speech):
             repo = path.name.removeprefix("models--").replace("--", "/")
             if re.fullmatch(chat_hub.REPO, repo) and models.cache_folder(repo) == path:
                 add(Item(repo, "cache", [path], "shared" if repo in repos else "", repo=repo))
-        unused = sorted(models.unused_blobs())
+        unused = sorted(models.unused_blobs(can_remove))
         if unused:
             add(Item("Hugging Face", "leftovers", unused))
 

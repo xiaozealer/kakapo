@@ -17,8 +17,10 @@ build that runs here. The listening models are the same on both; their environme
 The studio's Models sheet does the same through the plugins API (studio/plugins_api.py, /api/plugins).
 """
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -26,7 +28,7 @@ import tomllib
 from functools import partial
 from pathlib import Path
 
-from kakapo import config, portable
+from kakapo import config, portable, storage
 from kakapo.runtime import manifest_rules, text_modules
 
 REPO = config.PACKAGE_PARENT.parent  # the source folder (src/..): requirements/ lives there
@@ -234,6 +236,9 @@ def _take_over(src, dst) -> str:
     """Have what is at `src` (a file or folder of a shared cache) at `dst` too, leaving `src` as it is: on a Mac a copy
     that shares its disk space (APFS clone), elsewhere a link to it. Returns how, as the log says it: "cloned, no extra
     disk, from" or "linked to". Nothing is downloaded either way."""
+    from kakapo.runtime import external
+
+    external.guard(src, dst)
     dst.parent.mkdir(parents=True, exist_ok=True)
     if sys.platform == "darwin" and subprocess.run(["cp", "-cR", str(src), str(dst)], capture_output=True).returncode == 0:
         return "cloned, no extra disk, from"
@@ -249,7 +254,7 @@ def _mend_blobs(src, dst) -> int:
     nowhere from the copy. Each is replaced by the file itself (a copy that shares its disk space, on a Mac). Returns how many."""
     mended = 0
     blobs = dst / "blobs"
-    if dst.is_symlink() or not blobs.is_dir():
+    if portable.is_link(dst) or portable.is_link(blobs) or not blobs.is_dir() or not _unregistered(src, dst):
         return 0
     for link in blobs.iterdir():
         real = (src / "blobs" / link.name).resolve()
@@ -272,7 +277,7 @@ def centralize(log=print) -> list:
     root, w, got = config.models_dir(), config.workspace(), []
     for old, name, setting in LEGACY:
         src, dst = w / old, root / name
-        if (setting and os.environ.get(setting)) or src.is_symlink() or not src.is_dir():
+        if (setting and os.environ.get(setting)) or not src.is_dir() or not _inside(src, w) or not _inside(dst, root) or not _unregistered(src, dst):
             continue
         dst.mkdir(parents=True, exist_ok=True)
         for child in sorted(src.iterdir()):
@@ -286,7 +291,7 @@ def centralize(log=print) -> list:
     # Respect explicit removals even when another application still has a copy.
     excluded = set(_record().get("removed", []))
     hub, shared = config.hub_dir(), shared_hf_cache()
-    if hub != shared and shared.is_dir():
+    if _managed_hub() and shared.is_dir():
         repos = {r for b in ENV_HOMES for m in entries(b) if m["weights"][0] == "cache" for r in m["weights"][1]}
         for p in _bundled()[0].plugins():
             override = p.manifest.catalogue.get("repo_env")
@@ -298,6 +303,8 @@ def centralize(log=print) -> list:
             if not (src / "snapshots").is_dir() or any((src / "blobs").glob("*.incomplete")):
                 continue
             if os.path.lexists(dst):
+                if not _managed_path(dst):
+                    continue
                 _mend_blobs(src, dst)  # a copy made before the large files' own store was known of
                 continue
             try:
@@ -307,9 +314,10 @@ def centralize(log=print) -> list:
                 continue
             _mend_blobs(src, dst)
     torch_home, shared_torch = config.torch_dir(), Path(os.path.join(os.environ.get("XDG_CACHE_HOME") or "~/.cache", "torch")).expanduser()
-    if torch_home != shared_torch:
+    if torch_home != shared_torch and _inside(torch_home, root):
         for rel in sorted({"hub/" + f.path for m in entries() if m["weights"][0] == "files" for f in m["weights"][1]}):
-            if rel not in excluded and (shared_torch / rel).exists() and not os.path.lexists(torch_home / rel):
+            if (rel not in excluded and (shared_torch / rel).exists() and not os.path.lexists(torch_home / rel)
+                    and _inside(torch_home / rel, root) and _unregistered(shared_torch / rel, torch_home / rel)):
                 got.append(f"{rel.split('/')[-1]} ({_take_over(shared_torch / rel, torch_home / rel)} PyTorch's shared cache)")
     if got:  # models already on this computer, taken over without a download
         log(f"models: already on this computer, brought into {root}: " + ", ".join(got))
@@ -346,10 +354,19 @@ def _record() -> dict:
 
 
 def _save_record(r):
-    p = _record_path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w") as f:
-        json.dump(r, f, indent=1)
+    # A completed download is the only point where we can record a new cache inventory.
+    # Never claim a legacy repo merely because an unrelated record was saved.
+    previous = _record()
+    for repo in set(r.get("started", [])) - set(previous.get("started", [])):
+        if os.path.lexists(cache_folder(repo)):
+            # Downloading into a pre-existing repo does not give Kakapo ownership
+            # of whatever another tool already stored there.
+            r.setdefault("cache_receipts", {}).setdefault(repo, "pre-existing")
+    for repo in set(r.get("done", [])) - set(previous.get("done", [])):
+        stamp = _cache_stamp(cache_folder(repo))
+        if stamp:
+            r.setdefault("cache_receipts", {}).setdefault(repo, stamp)
+    storage.write_json(_record_path(), r)
 
 
 def weights_ready(model) -> bool:
@@ -562,15 +579,184 @@ def _forget(sources):
     record["removed"] = sorted(set(record.get("removed", [])) | set(sources))
     for key in ("started", "done"):
         record[key] = [r for r in record.get(key, []) if r not in sources]
+    for source in sources:
+        record.get("cache_receipts", {}).pop(source, None)
     _save_record(record)
 
 
-def remove_folder(folder):
-    """A linked model belongs to the other cache. Remove only the link."""
+def _inside(path, root):
+    """Require lexical containment as well as a real path with no redirected parent."""
+    path, root = Path(path).absolute(), Path(root).absolute()
+    if path == root or not path.is_relative_to(root) or ".." in path.parts:
+        return False
+    # The workspace may be reached through a system alias such as /tmp on macOS.
+    # From the workspace (or the configured external root) down, reject even
+    # links pointing back into the same tree, including Windows junctions.
+    base = config.workspace()
+    if not root.is_relative_to(base):
+        base = root
+    while path != base:
+        if portable.is_link(path):
+            return False
+        path = path.parent
+    return not portable.is_link(base)
+
+
+def _managed_hub():
+    hub = hf_cache().absolute()
+    return (hub == config.models_dir().absolute() / "hub" and _inside(hub, config.models_dir())
+            and hub.resolve() != shared_hf_cache().resolve())
+
+
+def _cache_stamp(folder):
+    """Bind an install receipt to this repository and its exact entries, without re-reading weights."""
+    if not _managed_hub() or folder.absolute().parent != hf_cache().absolute() or portable.is_link(folder) or not folder.is_dir():
+        return None
+    digest = hashlib.sha256(os.fsencode(folder.resolve()))
+    try:
+        pending = [folder]
+        while pending:
+            directory = pending.pop()
+            for path in sorted(directory.iterdir()):
+                st = path.lstat()
+                relative = path.relative_to(folder)
+                linked = portable.is_link(path)
+                if not linked and path.is_dir():
+                    pending.append(path)
+                    # HF adds negative lookups and updates refs while reading an installed model.
+                    # Keep every payload directory in the receipt, ignoring directory timestamps.
+                    if relative.parts[0] in (".no_exist", "refs"):
+                        continue
+                    identity = (st.st_dev, st.st_ino)
+                else:
+                    if not linked and path.is_file():
+                        if path.name == ".DS_Store" or (relative.parts[0] == ".no_exist" and not st.st_size):
+                            continue
+                        if relative.as_posix() == "refs/main" and st.st_size <= 42 and re.fullmatch(rb"[0-9a-f]{40}", path.read_bytes().strip()):
+                            continue
+                    identity = (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns)
+                digest.update(repr((str(relative), *identity)).encode("utf-8", "surrogatepass"))
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _unregistered(*paths):
+    from kakapo.runtime import external
+
+    try:
+        external.guard(*paths)
+    except OSError:
+        return False
+    return True
+
+
+def _adopted_link(path):
+    """Only the link created under our own Hub cache is removable, never its shared target."""
+    path = Path(path).absolute()
+    return (path.is_symlink() and path.parent == hf_cache().absolute() and path.name.startswith("models--")
+            and _managed_hub() and path.resolve() == (shared_hf_cache() / path.name).resolve())
+
+
+def _managed_path(path):
+    """One ownership policy for the storage inventory and destructive operations."""
+    path, hub = Path(path).absolute(), hf_cache().absolute()
+    if _adopted_link(path):
+        return True
+    if not _inside(path, config.models_dir()):
+        return False
+    if not path.is_relative_to(hub):
+        return True
+    if not _managed_hub() or path == hub:
+        return False
+    if path.parent != hub or not path.name.startswith("models--"):
+        return True
+    if any(portable.is_link(path / name) for name in ("blobs", "snapshots")):
+        return False
+    from kakapo import llm_providers
+
+    # Chat choices use plain paths. A role can point into a cached snapshot
+    # even when the enclosing repository is listed as an old, unused cache.
+    if any(choice and choice.resolve().is_relative_to(path.resolve()) for choice in (config.llm_chosen(), config.reviewer_chosen(), llm_providers.folder())):
+        return False
+    repo = path.name.removeprefix("models--").replace("--", "/")
+    receipt = _record().get("cache_receipts", {}).get(repo)
+    if receipt:
+        return receipt == _cache_stamp(path)
+    if (path / "snapshots").is_dir() and len(list((path / "snapshots").iterdir())) > 1:
+        return False  # never discard other revisions as a side effect of plugin uninstall
+    if path.is_dir() and any(p.name not in {"blobs", "snapshots", "refs", ".no_exist", ".DS_Store"} for p in path.iterdir()):
+        return False
+    # Older versions had no per-file receipt. Only the workspace's own default
+    # cache has the legacy uninstall contract, never a custom/shared model root.
+    return config.models_dir().absolute() == config.workspace() / "work/models"
+
+
+def removal_check():
+    """Snapshot protected files once per inventory. Deletion always checks the live registry again."""
+    from kakapo.runtime import external
+
+    try:
+        protected = external.protected()
+    except OSError:
+        return lambda path: False
+
+    def available(path):
+        try:
+            if not _managed_path(path):
+                return False
+            if not protected:
+                return True
+            real = Path(path).resolve()
+            return not any(external.within(real, p) or external.within(p, real) for p in protected)
+        except OSError:
+            return False
+
+    return available
+
+
+def require_removable(paths):
+    from kakapo.runtime import external
+
+    present = [p for p in paths if os.path.lexists(p)]
+    if present:
+        external.guard(*present)
+        if not all(map(_managed_path, present)):
+            raise OSError("These model files are shared, external or changed. Remove them in their original location.")
+
+
+def _check_workspace_files(paths, *, workspace=None):
+    """Some older bundled installers keep their own files elsewhere in this workspace."""
+    from kakapo.runtime import external
+
+    paths = [Path(p) for p in paths if os.path.lexists(p)]
+    if not paths:
+        return
+    external.guard(*paths)
+    for path in paths:
+        if path.absolute().is_relative_to(config.models_dir().absolute()) or path.absolute().is_relative_to(hf_cache().absolute()):
+            if not _managed_path(path):
+                raise OSError("Cannot remove shared, external or changed model files.")
+        elif workspace is not None and workspace != config.workspace():
+            # A CLI action may target a different workspace. Only its own plugin weights are eligible.
+            if not path.is_relative_to(workspace / "work/models/plugins") or not _inside(path, workspace):
+                raise OSError("Cannot remove files outside the selected workspace’s plugin weights.")
+        elif not _inside(path, config.workspace()):
+            raise OSError("Cannot remove files outside Kakapo storage or inside linked folders.")
+
+
+def remove_folder(folder, *, workspace=None):
+    """Check again at the filesystem boundary. No operation follows a linked parent."""
+    from kakapo.runtime import external
+
     folder = Path(folder)
     if folder.is_symlink():
+        if not _adopted_link(folder):
+            _check_workspace_files([folder.parent], workspace=workspace)
+        external.guard(folder)
         folder.unlink()
     elif folder.exists():
+        _check_workspace_files([folder], workspace=workspace)
         shutil.rmtree(folder)
 
 
@@ -583,10 +769,13 @@ def _shared_store():
     return _shared_blobs
 
 
-def unused_blobs():
+def unused_blobs(can_remove=None):
     """Require both a readable, unreferenced Hub manifest and no live repo link, even with a stale manifest."""
     hub = hf_cache()
     store = _shared_store()
+    # Only the default workspace cache is ours to sweep for unclaimed files.
+    if config.models_dir().absolute() != config.workspace() / "work/models" or not _managed_hub() or portable.is_link(hub / "blobs"):
+        return {}
     if not store or not store.is_shared_blobs_dir(hub / "blobs"):
         return {}
     unused = store.unreferenced_shared_blobs(hub)
@@ -594,11 +783,14 @@ def unused_blobs():
         for link in hub.glob("*--*/blobs/*"):
             if link.is_symlink():
                 unused.pop(link.resolve(), None)
-    return unused
+    can_remove = can_remove or removal_check()
+    return {path: data for path, data in unused.items() if can_remove(path) and not portable.is_link(path.with_suffix(".refs"))}
 
 
 def collect_blobs(paths):
     """Recheck the inventory, then let Hub validate references under the per-blob lock."""
+    paths = list(paths)
+    require_removable(paths)
     store = _shared_store()
     available = unused_blobs()
     for path in paths:
@@ -608,18 +800,32 @@ def collect_blobs(paths):
                 raise OSError(f"Could not delete {path}")
 
 
-def remove_cache(repo):
-    """Only collect store files referenced by this repo before its removal."""
+def _cache_targets(repo):
+    """Preflight both the repo directory and the shared objects it may release."""
     folder = cache_folder(repo)
+    if folder.parent != hf_cache():
+        raise OSError("Invalid repository folder.")
+    require_removable([folder])
+    if _adopted_link(folder):
+        return set()
     targets = set()
-    if not folder.is_symlink() and folder.is_dir() and (folder.parent / "blobs/.huggingface-shared-blobs").exists():
+    if folder.is_dir() and (folder.parent / "blobs/.huggingface-shared-blobs").exists():
+        if portable.is_link(folder.parent / "blobs"):
+            raise OSError("Cannot collect shared weights in a linked store.")
         store = _shared_store()
         if not store or not store.is_shared_blobs_dir(folder.parent / "blobs"):
             raise OSError("Cannot verify shared weights. Check the Hugging Face cache and library version.")
         for link in (folder / "blobs").glob("*"):
             if target := store.shared_blob_target(link, folder.parent):
                 targets.add(target)
-    remove_folder(folder)
+    require_removable(targets)
+    return targets
+
+
+def remove_cache(repo):
+    """Only collect store files referenced by this repo before its removal."""
+    targets = _cache_targets(repo)
+    remove_folder(cache_folder(repo))
     _forget([repo])
     if targets:
         collect_blobs(targets)
@@ -630,22 +836,41 @@ def remove(model):
     kind = model["weights"][0]
     if kind == "dir":
         folder, *shared = directories(model)
-        remove_folder(folder)
+        if folder.exists() and not folder.absolute().is_relative_to(config.models_dir().absolute()):
+            # Custom bundled installers may provide their own workspace location.
+            # User overrides are never proof that a model belongs to this install.
+            overrides = ("KAKAPO_SPEECH_WEIGHTS", "KAKAPO_CUDA_WEIGHTS")
+            if any(os.getenv(k) and folder.is_relative_to(Path(os.environ[k]).expanduser()) for k in overrides) or not (folder / DONE_MARK).is_file():
+                raise OSError("Cannot remove weights from a user-supplied model directory.")
+        paths = [folder]
         for path in shared:
             users = (directories(m) for m in entries() if m.get("shared"))
-            if not any(path in others and other.exists() for other, *others in users):
-                remove_folder(path)
+            if not any(path in others and other != folder and other.exists() for other, *others in users):
+                paths.append(path)
+        _check_workspace_files(paths)
+        for path in paths:
+            remove_folder(path)
     elif kind == "cache":
+        if len(model["weights"][1]) > 1:
+            for repo in model["weights"][1]:
+                _cache_targets(repo)
         for r in model["weights"][1]:
             remove_cache(r)
     elif kind == "files":  # its own files only, never the rest of the folder (PyTorch's hub cache keeps others' too)
         from kakapo.runtime import files
 
-        for p in files.targets(model["weights"][2](), model["weights"][1]):
+        hub = model["weights"][2]()
+        paths = files.targets(hub, model["weights"][1])
+        _check_workspace_files(paths)
+        if paths and not Path(hub).is_relative_to(config.models_dir()) and not all(files._noted(hub, f) for f in model["weights"][1]):
+            raise OSError("Cannot remove unverified files from a shared PyTorch cache.")
+        for p in paths:
             shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.unlink(p)
         _forget(["hub/" + f.path for f in model["weights"][1]])
     else:
-        for f in config.separator_dir().glob(Path(model["weights"][1]).stem + ".*"):
+        matches = list(config.separator_dir().glob(Path(model["weights"][1]).stem + ".*"))
+        require_removable(matches)
+        for f in matches:
             f.unlink()
 
 

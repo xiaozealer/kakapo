@@ -197,3 +197,15 @@ test('the chooser is in Chinese and fits a narrow window', async ({ page }) => {
   await expect(dialog.getByRole('button', { name: '暂不' })).toBeInViewport()
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
+
+test('opening local files from the narrator chooser does not select or download anything', async ({
+  page,
+}) => {
+  const { calls, dialog } = await firstRun(page)
+  await dialog.getByRole('button', { name: /Already downloaded/ }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('#setupsheet .import-local').getByLabel('Model folder')).toBeVisible()
+  expect(calls.setups).toEqual([])
+  expect(calls.switches).toEqual([])
+  expect(calls.searches).toBe(0)
+})

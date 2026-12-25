@@ -93,7 +93,8 @@ OP_KEYS = ("contract", "languages", "sample_rate", "max_chars", "batch", "self_g
 COMMERCIAL = ("yes", "conditional", "no")
 OUTPUTS = ("unrestricted", "non-commercial", "conditional", "attribution")
 VOICE_MODES = ("clone", "design", "designed", "preset")
-SOURCES = ("huggingface", "script", "library", "url")
+SOURCES = ("huggingface", "script", "library", "url", "external")
+CONTENT = re.compile(r"^sha256:[0-9a-f]{64}$")  # the revision of source = "external": the digest of the files that were added
 STORES = ("dir", "cache", "separator", "torch_hub")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 WEB = re.compile(r"^(https://[^/\s]+|http://(localhost|127\.0\.0\.1)(:[0-9]+)?)/\S*$")  # where a weights file may be fetched from
@@ -591,6 +592,11 @@ def _weights(r, data, where):
             r.fail(f"{at} downloader", "must name a bundled worker module for a scripted directory download with a repo")
         if shared and (not downloader or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", shared)):
             r.fail(f"{at} shared", "must name a sibling cache directory for a downloader")
+        if source == "external":  # a folder the user chose here: only Kakapo writes this, and it names no place to look
+            if not r.trusted:
+                r.fail(f"{at} source", "cannot be external: only the user adds a folder of this computer, in Kakapo")
+            if set(w) - {"name", "source", "revision", "size_mb"} or not CONTENT.match(str(w.get("revision"))):
+                r.fail(at, 'takes only a name, a size and revision = "sha256:..." for source = "external"')
         files = _files(r, w, at, source, store, platforms)
         size = r.num(w, "size_mb", at, required=not files)
         out.append(Weights(name=r.str(w, "name", at, required=False, default="main"), source=source,

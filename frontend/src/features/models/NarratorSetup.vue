@@ -127,6 +127,10 @@ async function go() {
   if (o.way === 'server' || o.setting_up) await api.showPlugin(o.plugin)
   else await api.setupNarrator(o.plugin, props.resume)
 }
+function localFiles() {
+  dialog.value?.close()
+  void api.showLocalFiles()
+}
 function more() {
   dialog.value?.close()
   api.moreNarrators(props.resume)
@@ -199,6 +203,9 @@ onMounted(() => {
           </span>
         </label>
       </div>
+      <button type="button" class="linkbtn more" :disabled="busy" @click="localFiles">
+        {{ ui('Already downloaded a model? Use local files…', '已有模型？使用本地文件…') }}
+      </button>
       <button type="button" class="linkbtn more" @click="more">
         {{ ui('Find other compatible speech models…', '查找其他兼容的语音模型…') }}
       </button>

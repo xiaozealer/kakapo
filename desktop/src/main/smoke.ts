@@ -76,6 +76,7 @@ export async function smokeTest(win: BrowserWindow, origin: string, scratch: str
   writeFileSync(join(scratch, 'range.wav'), '0123456789')
   const ok = await page.executeJavaScript(`(async () => {
     if (window.require || window.process || window.kakapoSetup || !window.isSecureContext) return false
+    if (typeof window.kakapoDesktop?.pickModelFolder !== 'function') throw Error('No model folder picker')
     const state = await fetch('/api/desktop/state')
     const info = await fetch('/api/info')
     const range = await fetch('/audio?path=range.wav', { headers: { Range: 'bytes=3-5' } })

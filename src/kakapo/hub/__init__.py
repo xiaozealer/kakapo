@@ -999,13 +999,18 @@ def manifest(f: dict) -> str:
     else:
         what = "Speaks " + ("in a voice cloned from a clip" if clone else "in its own voices only")
         what_zh = ("用从录音片段克隆的声音" if clone else "只用它自带的声音") + "朗读"
-    about_en = f"{what}. A model from Hugging Face ({ref}), run by {f['runtime']}." + ("" if f["tried"] else " Not tried with the studio.")
-    about_zh = f"{what_zh}。来自 Hugging Face 的模型（{ref}），由 {f['runtime']} 运行。" + ("" if f["tried"] else "尚未在工作室里试过。")
+    local = f.get("external")  # a folder of this computer, used in place (runtime/external.py): its path is never written here
+    if local:
+        about_en = f"{what}. Uses local files with {f['runtime']}."
+        about_zh = f"{what_zh}。使用 {f['runtime']} 直接加载本地文件。"
+    else:
+        about_en = f"{what}. A model from Hugging Face ({ref}), run by {f['runtime']}." + ("" if f["tried"] else " Not tried with the studio.")
+        about_zh = f"{what_zh}。来自 Hugging Face 的模型（{ref}），由 {f['runtime']} 运行。" + ("" if f["tried"] else "尚未在工作室里试过。")
     family = f.get("ref") and f.get("licence_from") != "repo"  # the licence is its family's, as the runtime's docs give it
-    said = ("what its runtime's families file says of it (a licence summary, from the runtime's own docs)" if family
+    said = ("the model's own configuration" if local else "what its runtime's families file says of it (a licence summary, from the runtime's own docs)" if family
             else "what the repository says of itself")
     lines = [
-        f"# {ref} from Hugging Face, added by the studio ({f['read_on']}): data only, run by the runtime",
+        f"# {ref} {'on this computer' if local else 'from Hugging Face'}, added by the studio ({f['read_on']}): data only, run by the runtime",
         f"# {f['runtime_id']} ({f['runtime']}) as its family \"{f['family']}\"; model.json has what its worker runs it by.",
         f"# Written by a program from {said}; nobody checked the licence.",
         *([f"# What its family takes was read from the installed {f['runtime']} itself (its registry and signatures)."]
@@ -1029,7 +1034,7 @@ def manifest(f: dict) -> str:
         *([f"convert = {_q(f['convert'])}               # its weights are published in another layout: converted at set-up"] if f.get("convert") else []),
         "",
         "[licence]",
-        f"weights = {_q(f['licence'] or 'not stated on the repository')}",
+        f"weights = {_q(f['licence'] or ('unknown' if local else 'not stated on the repository'))}",
         f"url = {_q(f.get('licence_url') or page)}",
         f"commercial_use = {_q(lic['commercial_use'])}",
         f"outputs = {_q(lic['outputs'])}",
@@ -1048,8 +1053,8 @@ def manifest(f: dict) -> str:
             "measured = false",
             "[[variant.weights]]",
             'name = "main"',
-            'source = "huggingface"',
-            f"repo = {_q(f['repo'])}",
+            *(['source = "external"               # external folder: read, never written, moved or deleted'] if local else
+              ['source = "huggingface"', f"repo = {_q(f['repo'])}"]),
         ]
         if f["revision"]:
             lines.append(f"revision = {_q(f['revision'])}")
@@ -1083,7 +1088,7 @@ def manifest(f: dict) -> str:
                   "refs = {min = 1, max = 1}"]
         return "\n".join(lines) + "\n"
     if hears:
-        lines += ["", "[[op]]", f"contract = {_q(f['contract'])}", langs, "batch = 1",
+        lines += ["", "[[op]]", f"contract = {_q(f['contract'])}", *(["auto = false"] if local else []), langs, "batch = 1",
                   "untimed = true                   # times = false: the words only, segments [] and the flag \"untimed\"",
                   "own_text = true                  # text in every answer: the model's own"]
         return "\n".join(lines) + "\n"
@@ -1091,7 +1096,7 @@ def manifest(f: dict) -> str:
         "",
         "[[op]]",
         f"contract = {_q(f['contract'])}",
-        *(["auto = false"] if _task_recipe(f) else []),
+        *(["auto = false"] if local or _task_recipe(f) else []),
         langs,
         f"sample_rate = {f['sample_rate']}               # the worker writes this rate whatever the model makes",
         "batch = 1",
@@ -1114,6 +1119,10 @@ def manifest(f: dict) -> str:
 
 
 def readme(f: dict) -> str:
+    if f.get("external"):
+        return (f"# {f['name']}\n\nA model on this computer, added on {f['read_on']} and used where it is.\n\n"
+                f"- Run by the runtime `{f['runtime_id']}` ({f['runtime']}) as its family `{f['family']}`.\n"
+                "- Its files belong to you. Removing it from Kakapo leaves them as they are.\n")
     ref, page = f.get("ref") or f["repo"], f.get("page") or f"{HF}/{f['repo']}"
     return (f"# {f['name']}\n\n"
             f"[{ref}]({page}) from Hugging Face, added by Kakapo on {f['read_on']}.\n\n"

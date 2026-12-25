@@ -403,7 +403,8 @@ async function hubAdd(i) {
 }
 async function plugRemove(id, check) {  // a model bundled with the studio loses its weights and stays listed; a plugin you added goes
   const x = plugGet(id); if (!x) return;
-  const said = x.source === "installed" ? t("Its folder, its environment and its downloaded weights are deleted from this computer.")
+  const said = x.source === "external" ? t("Remove it from Kakapo. The original files stay in their folder.")
+    : x.source === "installed" ? t("Its folder, its environment and its downloaded weights are deleted from this computer.")
     : t("Its {size} of weights are deleted from this computer. You can download it again later.", {size: gb((x.variant || {}).download_mb || 0)});
   if (!await ask(t("Remove {name}?", {name: x.name || id}), said, t("Remove"), true)) return;
   if (check) await check();

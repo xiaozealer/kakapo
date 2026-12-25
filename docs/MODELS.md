@@ -61,13 +61,18 @@ For audio, Studio reads public file metadata and small configuration files to es
 
 #### Reuse a model you already have
 
-Choose **Models → Add model → Use local files** (or **Use local files or server**). Select a role or audio model, then choose a detected Hugging Face snapshot or paste the absolute path to its folder. In WSL2, use a Linux path such as `/mnt/c/Models/my-model`.
+Choose **Models → Add model → Use local files** (or **Use local files or server**). Leave **Use in place** selected. Choose a cached Hugging Face snapshot or select the folder containing the model's config and weights. In a browser, paste the full path on the computer running Kakapo. Examples include `D:\Models\Whisper` on native Windows and `/Volumes/Studio/Whisper` on a Mac. Only use a WSL path like `/mnt/d/Models/Whisper` when the server runs inside WSL.
 
-- **Chat models** run from the selected folder. Kakapo checks the model locally before assigning it. Leave the original files in place.
-- **Audio models** must match the selected plugin's checkpoint. For supported single-repository downloads, **Verify and copy** checks file hashes against Hugging Face metadata and copies the verified files into an empty destination. This step requires internet access. Kakapo won't overwrite a partial install or fetch missing weights to complete the import. Runtime installation can require a separate download.
-- **Already running Drama 3 on NVIDIA?** [Connect its local server](#local-speech-server) and keep your existing checkpoint where it is.
+1. **Check folder** reads local files without contacting Hugging Face. Check the detected task, runtime and memory estimate. If a file is missing, finish downloading that checkpoint outside Kakapo and check again.
+2. **Chat** — Choose a role, then **Use this folder**. Kakapo validates the local model before changing the selection. This works with supported chat folders containing a configuration, tokenizer and Safetensors weights. An existing local server remains an option for chat GGUF.
+3. **Speech and transcription** — For Transformers VITS and Whisper Safetensors folders, choose **Add to library**. Kakapo reads the files to calculate their hashes. This can take a while on a slow disk. The original folder stays in place. A VITS checkpoint speaks in its own voice.
+4. In **My models**, install the runtime if needed, then choose **Test model**. Runtime setup can require a separate internet download. Adding the model leaves existing assignments alone. Choose **Use for narration** for a tested voice or **Use for transcription** for a tested Whisper model. **Restore default transcription** clears only that transcription choice.
 
-**Uninstall** removes that model's local weights after confirmation. Studio shows the affected roles and keeps
+Keep the original drive available. A cleanup in another tool can remove a cached snapshot. **Locate folder** reconnects identical files at another location. If timestamps change, **Recheck files** can confirm the contents. For different weights or a changed tokenizer, add a new version. **Remove from Kakapo** forgets an external audio model and keeps its files. Switch any roles using the model before removing it.
+
+**Other audio checkpoints** — Under **Use files for**, select a listed plugin to **Verify and copy** instead. This option checks hashes against Hugging Face online and requires the exact checkpoint for a supported single-repository plugin. Kakapo won't overwrite a partial install or fetch missing weights to complete the import. For Drama 3 on NVIDIA, [connect a local server](#local-speech-server).
+
+**Uninstall** removes managed weights after confirmation. Kakapo protects shared caches and blocks whole-folder removal when it cannot verify ownership of all revisions. For older downloads in a custom models folder, you may need to remove the files yourself. Studio shows the affected roles and keeps
 your projects, plugins and runtimes. Wait for running jobs to finish. A removed recommendation is still available
 under **Add model**. For chat downloads with a source receipt, **Download again** opens the original repository
 for inspection in the Hugging Face search panel.

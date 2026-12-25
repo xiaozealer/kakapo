@@ -29,6 +29,37 @@ def model_folder(argv) -> Path:
     raise SystemExit("transformers runs a model of its own: start it with --model <the model's folder>.")
 
 
+def only_its_folder():
+    """For a model the user keeps elsewhere (runtime/external.py starts its worker with KAKAPO_IN_PLACE): from its load
+    on, nothing here connects to anything or writes into the model's folder, whichever library asks. It keeps an honest
+    library from going to the network or leaving files there. It is no sandbox."""
+    folders = set()
+    changes = {"os.remove": 1, "os.rmdir": 1, "os.mkdir": 1, "os.chmod": 1, "os.chown": 1, "os.truncate": 1, "os.utime": 1, "os.rename": 2, "os.link": 2, "os.symlink": 2}
+
+    def inside(p):
+        if not isinstance(p, (str, bytes, os.PathLike)):
+            return False
+        p = os.path.normcase(os.path.realpath(os.fsdecode(p)))
+        return any(p == f or p.startswith(f + os.sep) for f in folders)
+
+    def hook(event, args):
+        if event in ("socket.connect", "socket.sendto", "socket.getaddrinfo", "socket.gethostbyname"):
+            if event == "socket.connect" and isinstance(args[1], (str, bytes)):  # a socket of this computer's own, by its file
+                return
+            raise PermissionError("This model is used offline: a connection was refused.")
+        if event == "open" and folders:
+            mode, flags = args[1], args[2]
+            writes = any(c in mode for c in "wax+") if isinstance(mode, str) else bool((flags or 0) & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC))
+            if writes and inside(args[0]):
+                raise PermissionError("The model's folder is only read: a change to it was refused.")
+        elif event in changes and folders and any(inside(p) for p in args[:changes[event]]):
+            raise PermissionError("The model's folder is only read: a change to it was refused.")
+
+    sys.addaudithook(hook)
+    return folders
+
+
+IN_PLACE = only_its_folder() if os.environ.get("KAKAPO_IN_PLACE") == "1" else None
 FACTS = json.loads((model_folder(sys.argv) / "model.json").read_text(encoding="utf-8"))
 CONTRACT = FACTS.get("contract") or "speak/1"
 TASK = {"transcribe/1": "automatic-speech-recognition", "speak/1": "text-to-speech", "music/1": "text-to-audio"}
@@ -61,6 +92,11 @@ class Transformers(Worker):
         # a repo's pytorch_model.bin is a pickle: torch.load takes tensors only, even where a caller asks for more
         os.environ.pop("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", None)
         os.environ["TORCH_FORCE_WEIGHTS_ONLY_LOAD"] = "1"
+        only = {}
+        if IN_PLACE is not None:  # the user's own folder: its files alone, as data
+            folder = self.weights_dir("main")
+            IN_PLACE.update(os.path.normcase(p) for p in (os.path.abspath(folder), os.path.realpath(folder)))
+            only = {"trust_remote_code": False, "model_kwargs": {"use_safetensors": True}}
         espeak()
         progress(0.05, "loading")
         try:
@@ -78,7 +114,7 @@ class Transformers(Worker):
                 self.proc = AutoProcessor.from_pretrained(self.weights_dir("main"))
                 self.model = AutoModelForSpeechSeq2Seq.from_pretrained(self.weights_dir("main"), dtype=dtype).to(self.where).eval()
             else:
-                self.pipe = pipeline(TASK[CONTRACT], model=self.weights_dir("main"), device=self.where, dtype=dtype)
+                self.pipe = pipeline(TASK[CONTRACT], model=self.weights_dir("main"), device=self.where, dtype=dtype, **only)
         except ImportError as e:
             raise WorkerError("failed", f"This model needs a package its environment does not have ({e.name or e}).") from None
         return {"family": FACTS["family"], "device": self.where}

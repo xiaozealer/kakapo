@@ -312,6 +312,12 @@ def _serving(op, registry, executor):
     return [p for p in registry.serving(op) if p.manifest.protocol == 1]
 
 
+def _offered(p, op) -> bool:
+    """Whether a person can choose the plugin for `op` in a task's model menu: one Kakapo may choose itself, or a model
+    they added from their own folder (runtime/external.py), which is only ever used when chosen."""
+    return p.manifest.op(op).auto or p.source == "external"
+
+
 def view(intent, registry=None, executor=None) -> dict:
     """An intent as the page sees it (CONTRACTS.md section 9.3), with available and missing."""
     missing = None
@@ -323,7 +329,7 @@ def view(intent, registry=None, executor=None) -> dict:
         ready = executor.ready() if executor is not None and hasattr(executor, "ready") else None
         for step in intent["steps"] if missing is None else []:
             op, named = step["op"], step.get("plugin")
-            serving = [p for p in _serving(op, reg, executor) if (p.id == named if named else p.manifest.op(op).auto)]
+            serving = [p for p in _serving(op, reg, executor) if (p.id == named if named else _offered(p, op))]
             if not serving or (ready is not None and not any(p.id in ready for p in serving)):  # served, but by none set up here
                 missing = missing_words(op)
                 break
@@ -354,8 +360,8 @@ def _models(intent, executor, project, ready):
     if not _selectable_step(intent):
         return []
     op = intent["steps"][0]["op"]
-    candidates = [p for p in executor.candidates(op) if p.id in ready and p.manifest.op(op).auto]
-    if len(candidates) < 2:
+    candidates = [p for p in executor.candidates(op) if p.id in ready and _offered(p, op)]
+    if len(candidates) < 2 and not any(p.source == "external" for p in candidates):
         return []
     return [{"id": p.id, "name": p.name} for p in candidates
             if executor.local_proposal(op, [], ready, project, requested=p.id)]
@@ -533,7 +539,7 @@ def plan(intent_id, project, clip_id, params, executor, intents=None, track=None
         op = step["op"]
         candidate = executor.registry.get(model)
         ready = executor.ready()
-        if (model not in ready or not candidate or not candidate.manifest.serves(op) or not candidate.manifest.op(op).auto
+        if (model not in ready or not candidate or not candidate.manifest.serves(op) or not _offered(candidate, op)
                 or not executor.local_proposal(op, executor.binding(op).needs(step, p), ready, p, requested=model)):
             raise RecipeError("This model is unavailable for these settings. Choose another model or Auto.")
         step["plugin"] = model

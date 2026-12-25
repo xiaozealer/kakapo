@@ -9,6 +9,7 @@ import { progressFraction, progressParts } from './setupProgress'
 import { runtimeCommands, runtimeFocus, type Offer } from './runtimeManager'
 import { settingsSection } from './preferences'
 import { messages } from '../../locales/messages'
+import { localImportRequest } from './reveal'
 import { tr, serverText } from '../../api/shared'
 
 const props = defineProps<{
@@ -350,6 +351,15 @@ const useLabel = computed(() => role.value && words.value.hubUse.replace('{role}
           <a :href="'https://huggingface.co/' + row.repo" target="_blank" rel="noopener"
             >{{ row.repo }} <ExternalLink :size="12"
           /></a>
+          <button
+            v-if="row.snapshot && !row.snapshot.folder"
+            type="button"
+            class="linkbtn"
+            :disabled="disabled"
+            @click="localImportRequest = { repo: row.repo, role }"
+          >
+            {{ lang === 'zh' ? '使用本地文件…' : 'Use local files…' }}
+          </button>
           <div v-if="row.snapshot" class="small" :title="row.snapshot.revision">
             {{ modelSize(row.snapshot.size) }} · {{ runtimeName(runtimeOf(row)) }} ·
             {{ row.snapshot.licence || words.hubUnknown }}

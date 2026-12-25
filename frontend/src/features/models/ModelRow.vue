@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import ExternalModel from './ExternalModel.vue'
 import ModelFiles from './ModelFiles.vue'
 import LocalServer from './LocalServer.vue'
 import type { Storage } from './modelStorage'
@@ -27,7 +28,9 @@ const emit = defineEmits<{
 }>()
 const lang = () => props.storage?.lang ?? language()
 const ui = (en: string, zh: string) => (lang() === 'zh' ? zh : en)
-const file = computed(() => props.storage?.index.plugins.get(props.row.id))
+const file = computed(() =>
+  props.row.external ? undefined : props.storage?.index.plugins.get(props.row.id),
+)
 const open = ref(false)
 const el = ref<HTMLElement>()
 const selecting = ref(false)
@@ -139,6 +142,14 @@ async function narrate(speech: string) {
           '已连接。需要切换时，请点击“用于旁白”。',
         )
       }}</span>
+      <ExternalModel
+        v-if="row.external"
+        :key="row.id"
+        :id="row.id"
+        :state="row.external"
+        :lang="lang()"
+        :busy="busy || !!storage?.locked || row.running"
+      />
       <SpeechPreview
         v-if="(!file || open) && row.speech && row.action === 'current'"
         :plugin="row.id"
@@ -157,7 +168,11 @@ async function narrate(speech: string) {
     <div v-else-if="!file || open || row.running || row.action === 'setup'" class="act">
       <button v-if="row.action === 'stop'" class="btn" @click="api.stop(row.id)">{{ tr('Stop') }}</button>
       <button
-        v-else-if="row.action === 'narrate' && row.speech"
+        v-else-if="
+          row.action === 'narrate' &&
+          row.speech &&
+          (!row.external || (row.external.tested && row.external.state === 'ready'))
+        "
         class="btn"
         :class="{ primary: connected }"
         :disabled="selecting"
@@ -167,21 +182,23 @@ async function narrate(speech: string) {
       </button>
       <button v-else-if="row.action === 'use'" class="btn" @click="api.use(row.id)">{{ tr('Use') }}</button>
       <button
-        v-else-if="row.action === 'setup'"
+        v-else-if="row.action === 'setup' && (!row.external || row.external.state === 'needs_runtime')"
         class="btn"
         :class="{ primary: row.primary }"
         :disabled="busy"
         @click="api.setup(row.id)"
       >
-        {{ tr(row.fetches ? 'Download' : 'Set Up') }}
+        {{ row.external ? ui('Install runtime', '安装运行环境') : tr(row.fetches ? 'Download' : 'Set Up') }}
       </button>
-      <span v-else-if="row.action" class="ok"
+      <span
+        v-else-if="row.action && (!row.external || (row.external.tested && row.external.state === 'ready'))"
+        class="ok"
         ><Icon name="check" />{{
           tr(row.action === 'current' ? 'In use' : row.model ? 'Installed' : 'Ready')
         }}</span
       >
       <button
-        v-if="storage?.report && row.added && row.removable && !file"
+        v-if="!row.external && storage?.report && row.added && row.removable && !file"
         class="ib sm"
         :aria-label="tr('Remove {name}', { name: row.name })"
         :title="tr('Remove this plugin')"

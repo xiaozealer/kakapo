@@ -7,7 +7,7 @@
                                            the kinds of work Hugging Face can be searched for (the runtimes')
     GET    /api/plugins/{id}/licence       the licence text to read (nothing is accepted), and what Hugging Face asks first
     POST   /api/plugins/{id}/setup         starts setting it up in the background; answers {job}
-    GET    /api/plugins/jobs/{job}         {job, plugin, state, frac, stage, progress, error, said, describe}; progress is
+    GET    /api/plugins/jobs/{job}         {job, plugin, state, frac, stage, progress, error, said, describe, result}; progress is
                                            runtime/progress.snapshot's dict: measured bytes while weights download,
                                            else the stage alone (source "unknown"); frac and stage are kept for older pages
     POST   /api/plugins/jobs/{job}/cancel  stops it (an environment it was making is deleted)
@@ -91,22 +91,50 @@ class Jobs:
         self.jobs = {}
         self.lock = threading.Lock()
 
+    def _new(self, plugin_id, name) -> dict:
+        from kakapo.runtime.progress import snapshot
+
+        with self.lock:
+            if self.busy(plugin_id):
+                raise HTTPException(409, f"{name} is already being set up.")
+            job = {"job": uuid.uuid4().hex[:12], "plugin": plugin_id, "state": "running", "frac": 0.0, "stage": "starting",
+                   "progress": snapshot("starting"), "error": None, "said": None, "describe": None, "result": None, "_stop": threading.Event()}
+            self.jobs[job["job"]] = job
+            return job
+
+    def start_task(self, plugin_id, name, work) -> str:
+        """Another long action on a model as a job: work(progress(frac, stage), should_stop) -> its `result`, a dict. It
+        raises setup.Stopped or InterruptedError when it was stopped, and any other error's words are the job's."""
+        from kakapo.runtime.progress import snapshot
+
+        job = self._new(plugin_id, name)
+
+        def progress(frac, stage):
+            job["frac"] = round(float(frac), 3)
+            if job["stage"] != stage:
+                job["stage"], job["progress"] = stage, snapshot(stage)
+
+        def go():
+            try:
+                end = {"state": "done", "stage": "ready", "frac": 1.0, "result": work(progress, job["_stop"].is_set)}
+            except (su.Stopped, InterruptedError):
+                end = {"state": "stopped", "stage": "stopped"}
+            except OSError as ex:  # its text would name the user's folder
+                end = {"state": "failed", "stage": "failed", "error": f"A file could not be used ({ex.strerror or type(ex).__name__})."}
+            except Exception as ex:
+                end = {"state": "failed", "stage": "failed", "error": str(ex) or type(ex).__name__}
+            job.update(end, progress=snapshot(end["stage"]))
+
+        threading.Thread(target=go, daemon=True).start()
+        return job["job"]
+
     def start(self, plugin, local_folder=None, prepare_narration=None) -> str:
         """Reserve a narrator choice only after accepting the job. Apply it before reporting success."""
-        with self.lock:
-            busy = next((j for j in self.jobs.values() if j["plugin"] == plugin.id and j["state"] == "running"), None)
-            if busy:
-                raise HTTPException(409, f"{plugin.name} is already being set up.")
-            jid = uuid.uuid4().hex[:12]
-            from kakapo.runtime.progress import snapshot
-
-            job = {"job": jid, "plugin": plugin.id, "state": "running", "frac": 0.0, "stage": "starting",
-                   "progress": snapshot("starting"), "error": None, "said": None, "describe": None, "_stop": threading.Event()}
-            self.jobs[jid] = job
+        job = self._new(plugin.id, plugin.name)
         # Storage actions take the selection lock before the jobs lock. Never nest them in reverse order.
         after = prepare_narration() if prepare_narration else None
         threading.Thread(target=self._go, args=(job, plugin, local_folder, after), daemon=True).start()
-        return jid
+        return job["job"]
 
     def _go(self, job, plugin, local_folder, after=None):
         from kakapo.runtime.progress import snapshot
@@ -160,6 +188,15 @@ class Jobs:
 
 
 def entry(p, workspace, jobs=None) -> dict:
+    row = _entry(p, workspace, jobs)
+    if p.source == "external":  # used where the user keeps it: its folder is told only by GET /api/models/local
+        from kakapo.studio import local_models_api
+
+        row["external"] = local_models_api.state(p, workspace)
+    return row
+
+
+def _entry(p, workspace, jobs=None) -> dict:
     """One plugin as GET /api/plugins lists it. Its place in the Models sheet: `task` (the group: its [catalogue] task,
     else what its first operation is for; None for an operation the studio's own models do not do), `order` within the
     group, `short` (the id `kakapo models install` and the page's steps know it by), `default` (the one to start
@@ -325,6 +362,14 @@ def discovery_view(reg, workspace, op=None) -> dict:
 NEED_OPS = {"speech": "speak", "music": "music", "sfx": "sfx"}  # a kind of model a piece of work needs -> its operation
 
 
+def _counts(p, kind) -> bool:
+    """A model used in place answers a need only once the user chose it for that work: nothing chooses it for them."""
+    from kakapo import config
+    from kakapo.services import speak
+
+    return p.source != "external" or kind == "speech" and speak.model_id(p) == config.speech_model()
+
+
 def needs_view(reg, workspace, kinds, budget=None, quick=False) -> list:
     """What a piece of work needs of the models here (a template, Generate All, Make All), so the page can offer the one
     set-up that is missing instead of the whole list: for each kind in `kinds` ("speech", "music", "sfx"; others are left
@@ -359,7 +404,7 @@ def needs_view(reg, workspace, kinds, budget=None, quick=False) -> list:
         op = NEED_OPS.get(kind)
         if op is None:
             continue
-        have = speak.narrators(reg) if kind == "speech" else reg.serving(op)
+        have = [p for p in (speak.narrators(reg) if kind == "speech" else reg.serving(op)) if _counts(p, kind)]
         row = {"kind": kind, "ready": any(ready(p) for p in have), "id": None, "short": None, "name": None, "download_mb": None}
         if not row["ready"]:
             p = None
@@ -381,7 +426,7 @@ def needs_view(reg, workspace, kinds, budget=None, quick=False) -> list:
 
 
 def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_use=None, before_setup=None, prepare_narration=None, access=None,
-                licence_fetch=None, hub_fetch=None) -> APIRouter:
+                licence_fetch=None, hub_fetch=None, test_pool=None) -> APIRouter:
     """registry: a fixed Registry (default: read again on each request). run, fetch: the command runner and downloader
     set-up uses (runtime/setup.py's by default). budget: GB free for models in /api/capabilities (default memory.budget_gb).
     in_use(plugin) -> a sentence when the plugin is a model the studio is using now and so cannot be removed, else None.
@@ -389,7 +434,7 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
     prepare_narration(): return a callback for applying the chosen narrator once the download finishes.
     access(repo), licence_fetch(plugin, ws): whether a gated Hugging Face repo can be read, and reading a licence from a
     repo (setup.hf_access and setup.fetch_licence by default). hub_fetch(url) -> JSON: how the hub asks Hugging Face
-    (kakapo/hub's own by default)."""
+    (kakapo/hub's own by default). test_pool(): the worker pool a model used in place is tested in (the studio's)."""
     ws = Path(workspace).resolve()
     jobs = Jobs(ws, run=run, fetch=fetch, access=access)
     router = APIRouter()
@@ -447,7 +492,11 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
                         if snap.resolve().is_relative_to(cache.resolve()):
                             paths.append(str(snap))
                 audio.append(dict(id=p.id, name=p.name, repo=w.repo, paths=paths))
-        return {"audio": audio, "chat": chat_hub.cached_models(caches), "offline": local_weights.offline()}
+        return {"audio": audio, "chat": chat_hub.cached_models(caches), "offline": local_weights.offline(), **router.local_listing(caches)}
+
+    from kakapo.studio import local_models_api
+
+    local_models_api.mount(router, ws, jobs, reg, require_local=require_local, in_use=in_use, pool=test_pool, budget=budget)
 
     @router.get("/api/plugins/jobs/{jid}")
     def job(jid: str):
@@ -514,8 +563,12 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         return {"job": jobs.start(p, folder, **options) if folder is not None else jobs.start(p, **options)}
 
     @router.delete("/api/plugins/{pid}")
-    def delete(pid: str):
+    def delete(pid: str, request: Request):
         p = plugin(pid)
+        if p.source == "external":
+            require_local(request)
+            router.detach_local(pid)
+            return {"removed": p.id, "deleted": [], "kept": "external"}
         if jobs.busy(p.id):
             raise HTTPException(409, f"{p.name} is being set up; stop that first.")
         why = in_use(p) if in_use is not None else None

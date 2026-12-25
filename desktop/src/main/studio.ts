@@ -41,6 +41,19 @@ export function createStudio({ origin, fingerprint }: Endpoint, token: string, z
       "object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ] } })
   })
+  let choosingModel = false
+  page.ipc.handle('studio:pick-model-folder', async event => {
+    const frame = event.senderFrame
+    const editor = () => trusted() && frame === page.mainFrame && frame.url === origin + '/'
+    if (choosingModel || !editor() || !win.isVisible()) return null
+    choosingModel = true
+    try {
+      const result = await dialog.showOpenDialog(win, {
+        title: zh ? '选择模型目录' : 'Choose a model folder', properties: ['openDirectory']
+      })
+      return !result.canceled && editor() ? result.filePaths[0] ?? null : null
+    } finally { choosingModel = false }
+  })
   page.on('will-frame-navigate', event => event.preventDefault())
   page.on('will-redirect', event => event.preventDefault())
   page.setWindowOpenHandler(({ url }) => {

@@ -79,7 +79,7 @@ def designer(registry, workspace=None, prefer=None, ready=None):
                 return bool(setup.state(p, workspace)["ready"])
             except Exception:
                 return False
-    have = sorted((p for p in registry.plugins() if makes(p) and ready(p)),
+    have = sorted((p for p in registry.plugins() if makes(p) and (p.source != "external" or p.id == prefer) and ready(p)),
                   key=lambda p: (p.id != prefer, not speak.narrates(p), not designs(p), *_order(p)))
     return have[0] if have else None
 
@@ -90,7 +90,7 @@ def offer(registry):
     that designs. None when none runs here."""
     from kakapo.services import speak
 
-    can = sorted((p for p in registry.plugins() if makes(p)),
+    can = sorted((p for p in registry.plugins() if makes(p) and p.source != "external"),
                  key=lambda p: (not speak.narrates(p), not designs(p), p.variant.size_mb, *_order(p)))
     return can[0] if can else None
 
