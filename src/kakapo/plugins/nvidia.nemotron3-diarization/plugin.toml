@@ -55,7 +55,8 @@ size_mb = 199
 [[variant]]
 name = "cuda"
 backend = "cuda"
-platforms = ["linux-x86_64"]
+platforms = ["linux-x86_64", "windows-x86_64"]
+preview = ["windows-x86_64"]   # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
 memory_gb = 2
 [[variant.weights]]
 name = "diarizer"

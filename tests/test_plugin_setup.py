@@ -706,7 +706,7 @@ class Commands(SetupCase):
         self.assertEqual(cmd[cmd.index("-o") + 1], str(src / "locks" / "cpu-py313.txt"))
         self.assertEqual(cmd[cmd.index("--python-version") + 1], "3.13")
         self.assertIn("--universal", cmd)  # one lock for every platform it names
-        self.assertEqual(named[0], [lockfiles.ENVIRONMENTS[p] for p in mf.load(src).variants[0].platforms])
+        self.assertEqual([x.partition(" and ")[2] for x in named[0]], [lockfiles.ENVIRONMENTS[p] for p in mf.load(src).variants[0].platforms])
         self.assertTrue(cmd[cmd.index("-c") + 1].endswith("baseline/mlx-py313.txt"))
         self.assertNotIn("-c", asked[1])
 

@@ -716,8 +716,7 @@ def cmd_lock(args, out=None, run=None) -> int:
         print(f"{v.name}: locking {req.relative_to(folder)} for Python {v.python}" + (f", against the studio's baseline ({base.name})" if base else ""), file=out, flush=True)
         try:
             with tempfile.TemporaryDirectory() as project:
-                (Path(project) / "pyproject.toml").write_text(
-                    f"[tool.uv]\nenvironments = {json.dumps([lockfiles.ENVIRONMENTS[x] for x in shared_lock(v)])}\n", encoding="utf-8")
+                (Path(project) / "pyproject.toml").write_text(lockfiles.project(shared_lock(v), v.python), encoding="utf-8")
                 (run or su.run_command)(lock_command(folder, v, req, base, tool, project), env=lock_env(v))
         except Exception as e:  # uv's own words: a version the baseline pins may not suit this model
             lines = [re.sub(r"^(cause|hint):\s*", "", x.strip()) for x in str(e).strip().splitlines() if x.strip()]
@@ -726,6 +725,9 @@ def cmd_lock(args, out=None, run=None) -> int:
             if base:
                 print("If a package must be another version than the studio's own, run again with --no-baseline.", file=sys.stderr)
             return 1
+        lock = folder / v.lock
+        if shared_lock(v) and lock.is_file():
+            lock.write_text(lockfiles.tidy(lock.read_text(encoding="utf-8"), shared_lock(v), v.python), encoding="utf-8")
         print(f"{v.name}: wrote {v.lock}", file=out)
     return 0
 

@@ -36,6 +36,16 @@ def test_each_system_gets_its_own_lines_without_the_markers():
     assert lockfiles.here(windows, WINDOWS, "3.13") == windows     # a lock for one system is left as it is
 
 
+def test_a_marker_is_written_only_where_the_systems_differ():
+    short = lockfiles.tidy(SHARED, (LINUX, WINDOWS), "3.13")
+    assert names(short) == ["numpy==2.4.6", "msvc-runtime==14.5 ; sys_platform == 'win32'", "torch==2.15.0 ; sys_platform == 'linux'",
+                            "torch @ https://example.org/torch-win_amd64.whl ; sys_platform == 'win32'"]
+    for system in (LINUX, WINDOWS):
+        assert lockfiles.here(short, system, "3.13") == lockfiles.here(SHARED, system, "3.13")
+    both = lockfiles.tidy(SHARED, (LINUX, "linux-aarch64", WINDOWS), "3.13")
+    assert "platform_machine == 'x86_64'" in both  # one of Linux's two chips: only uv's own words say that
+
+
 def test_a_shared_lock_makes_the_same_environment_as_one_for_this_system_alone(tmp_path):
     def key(text, here):
         (tmp_path / "lock.txt").write_text(text)
