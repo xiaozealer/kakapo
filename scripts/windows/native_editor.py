@@ -51,6 +51,16 @@ def env_python(env) -> Path:
     return Path(env) / ("Scripts/python.exe" if WINDOWS else "bin/python")
 
 
+def set_apart(site, folder):
+    """Move Kakapo's own packages from site-packages to a folder of their own, which a .pth file there names. A model's
+    worker is given the folder Kakapo is in (config.child_env): with the editor's packages in it, they would be used in
+    place of the versions the model is locked to."""
+    folder.mkdir()
+    for name in ("kakapo", "kakapo_plugin", "vs_conformance"):
+        shutil.move(site / name, folder / name)
+    (site / "kakapo.pth").write_text(os.path.relpath(folder, site) + "\n", encoding="utf-8")
+
+
 # ---------------- setup
 class SetupError(RuntimeError):
     pass
@@ -187,6 +197,7 @@ def setup(into, uv, source=SOURCE, run=subprocess.run):
             do(uv, "build", "--wheel", "--managed-python", "--python", PYTHON, "--out-dir", built, copy)
             wheel, = Path(built).glob("kakapo-*.whl")
             do(uv, "pip", "install", "--python", env_python(staged), "--no-deps", wheel)
+            set_apart(staged / ("Lib/site-packages" if WINDOWS else "lib/python3.13/site-packages"), staged / "app")
             what = dict(python=PYTHON, lock=LOCK, lock_sha256=hashlib.sha256(pins.read_bytes()).hexdigest(),
                         wheel=wheel.name, wheel_sha256=hashlib.sha256(wheel.read_bytes()).hexdigest())
         print("Checking installation", flush=True)

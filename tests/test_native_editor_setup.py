@@ -52,9 +52,28 @@ class Uv:
             python = ne.env_python(argv[-1])
             python.parent.mkdir(parents=True)
             python.write_text(self.version)
+        elif word == "install" and str(argv[-1]).endswith(".whl"):
+            site = Path(argv[argv.index("--python") + 1]).parents[1]
+            site /= "Lib/site-packages" if os.name == "nt" else "lib/python3.13/site-packages"
+            for name in ("kakapo", "kakapo_plugin", "vs_conformance", "numpy"):
+                (site / name).mkdir(parents=True)
         elif word == "build":
             Path(argv[argv.index("--out-dir") + 1], "kakapo-1-py3-none-any.whl").write_bytes(b"wheel")
         return SimpleNamespace(returncode=0, stdout=str(Path(argv[0]).parent / "server.py") + "\n" if "-c" in argv else "")
+
+
+class SetApartTest(unittest.TestCase):
+    def test_a_worker_is_given_kakapo_without_the_editors_packages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            site, app = Path(tmp).resolve() / "lib/site-packages", Path(tmp).resolve() / "app"
+            for name in ("kakapo", "kakapo_plugin", "vs_conformance", "numpy"):
+                (site / name).mkdir(parents=True)
+                (site / name / "__init__.py").write_text("")
+            ne.set_apart(site, app)
+            self.assertEqual(sorted(p.name for p in app.iterdir()), ["kakapo", "kakapo_plugin", "vs_conformance"])
+            code = "import site, sys; site.addsitedir(sys.argv[1]); import kakapo, numpy; print(kakapo.__file__); print(numpy.__file__)"
+            said = subprocess.check_output([sys.executable, "-I", "-S", "-c", code, str(site)], text=True).splitlines()
+            self.assertEqual([Path(p).parents[1] for p in said], [app, site])
 
 
 class SetupTest(unittest.TestCase):
