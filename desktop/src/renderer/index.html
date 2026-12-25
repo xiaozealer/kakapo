@@ -18,6 +18,8 @@
   button:hover { border-color:#b8e78a }
   button[type=submit] { background:#b8e78a; color:#101a10; font-weight:600; width:100%; margin-top:10px }
   .row { display:flex; gap:8px }
+  #migration { margin-bottom:16px; border-left:3px solid #b8e78a; padding-left:12px }
+  #location { display:block; margin-top:5px; overflow-wrap:anywhere; color:#b8e78a; user-select:text }
   #error { color:#ffbaa2; overflow-wrap:anywhere; margin:12px 0 }
   progress { width:100%; accent-color:#b8e78a }
   [hidden] { display:none }
@@ -27,6 +29,7 @@
 <p id="hint"></p>
 <progress hidden></progress>
 <form hidden>
+  <aside id="migration" hidden><span id="migrationText"></span><code id="location"></code></aside>
   <select id="mode" hidden></select>
   <label id="custom"><span id="install"></span><div class="row"><input required name="installation"><button type="button">…</button></div></label>
   <label><span id="folder"></span><div class="row"><input required name="workspace"><button type="button">…</button></div></label>
