@@ -5,9 +5,10 @@ sheet does, and then uses that.
     python -X utf8 scripts/runtimes_check.py --into <a new empty folder>
 
 It says a line with each speaking model, has each listening runtime write it down, and with --music makes a few seconds of music (a download of
-several GB). --studio adds Studio's own larger models for an NVIDIA GPU (12 GB of downloads): VoxCPM2 speaks a line in the
-first model's voice, and Qwen3-ASR and the speaker detector listen to it. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a computer without an
-NVIDIA GPU. report.json has what was recommended, the times and the results. Exit status 0 only when every check passed."""
+several GB). --studio adds Studio's own larger models for an NVIDIA GPU (27 GB of downloads): VoxCPM2 speaks a line in the
+first model's voice, Qwen3-ASR and the speaker detector listen to it, one model takes the voice out of it, one changes a
+word of it and one translates it. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a
+computer without an NVIDIA GPU. report.json has what was recommended, the times and the results. Exit status 0 only when every check passed."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +28,8 @@ HEARS = ("openai/whisper-tiny.en",             # Apache-2.0, the same Whisper in
          "Systran/faster-whisper-tiny.en",     # MIT
          "handy-computer/whisper-tiny.en-gguf")  # Apache-2.0
 ELSEWHERE = {"Systran/faster-whisper-tiny.en": "darwin-arm64"}  # where no runtime runs it, and the user is told what to choose
-STUDIO = ("openbmb.voxcpm2", "qwen.qwen3-asr", "nvidia.nemotron3-diarization")
+STUDIO = ("openbmb.voxcpm2", "qwen.qwen3-asr", "nvidia.nemotron3-diarization", "kimberleyjensen.mel-band-roformer",
+          "dots.tts-edit", "qwen.qwen3.5-translate")
 
 
 def main(argv=None) -> int:
@@ -126,6 +128,10 @@ def main(argv=None) -> int:
         rate = error_rate(LINE, words, "en")
         return [f"heard {rate:.0%} wrong: {words!r}"] if rate > 0.15 else []
 
+    def chinese(r):
+        said = report["models"][-1]["heard"] = " ".join(s["text"] for s in r["segments"])
+        return [] if sum("\u4e00" <= c <= "\u9fff" for c in said) >= 10 else [f"not a Chinese sentence: {said!r}"]
+
     print(f"{here}, backends {', '.join(report['backends'])}, GPUs {report['gpus'] or 'none'}", flush=True)
     music = out / "music.wav"
     try:
@@ -147,6 +153,18 @@ def main(argv=None) -> int:
             if STUDIO[2] in studio:
                 use("speakers", STUDIO[2], "diarize/1", {"key": "who", "audio": one, "max_speakers": None},
                     lambda r: [] if len(r["speakers"]) == 1 and r["turns"] else [f"one voice was heard as {r['speakers']}"])
+            if STUDIO[3] in studio:
+                stems = {x: str(out / f"{x}.wav") for x in ("speech", "music")}
+                use("separating", STUDIO[3], "separate/1", {"key": "stems", "audio": one, "stems": list(stems), "out": stems},
+                    lambda r: faults(look(Path(stems["speech"])), LINE, "en"))
+            if STUDIO[4] in studio:
+                old, new, edited = "lighthouse", "station", out / "edited.wav"
+                at = LINE.index(old)
+                use("editing", STUDIO[4], "edit_speech/1", {"key": "edited", "audio": one, "text": LINE, "seed": 1, "out": str(edited),
+                                                           "edits": [{"kind": "replace", "start": at, "end": at + len(old), "text": new}]},
+                    lambda r: faults(look(edited), LINE.replace(old, new), "en"))
+            if STUDIO[5] in studio:
+                use("translating", STUDIO[5], "translate/1", {"key": "line", "from": "en", "to": "zh", "segments": [{"id": "s1", "text": LINE}]}, chinese)
         if a.music:
             use("music", a.music, "music/1", {"key": "music", "prompt": "calm solo piano, slow and warm", "lyrics": None, "dur_s": 8.0, "seed": 0,
                                               "out": str(music)}, lambda r: faults(look(music)))

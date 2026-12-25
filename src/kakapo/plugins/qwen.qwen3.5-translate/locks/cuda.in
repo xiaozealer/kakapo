@@ -1,3 +1,6 @@
-# The packages of the cuda variant's environment (Python 3.11, Linux with an NVIDIA GPU); `kakapo plugins lock` writes cuda.txt.
-torch
+# The packages of the cuda variant's environment (Python 3.13, an NVIDIA GPU); `kakapo plugins lock` writes cuda.txt.
+# PyPI's PyTorch for Windows runs on the CPU only, so PyTorch's own CUDA wheel of the same version is named by its address.
+torch==2.8.0 ; sys_platform == "linux"
+torch @ https://download.pytorch.org/whl/cu128/torch-2.8.0%2Bcu128-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
 transformers
+msvc-runtime ; sys_platform == "win32"
