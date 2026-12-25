@@ -104,7 +104,7 @@ import wave
 from urllib.parse import unquote, urlparse
 
 PROTOCOL = 1
-SHIM_VERSION = 6  # this file's version; 1 was the shim before it said so; 3: read_audio(silent_ok=False); 4: progress(text=); 5: progress.units(); 6: Windows stdin
+SHIM_VERSION = 6  # this file's version; 1 was the shim before it said so; 3: read_audio(silent_ok=False); 4: progress(text=); 5: progress.units(); 6: Windows stdin and C++ libraries
 SILENT = 1e-4  # read_audio(silent_ok=False): a part none of whose samples reaches this (of full scale, -80 dBFS) is silent
 CODES = ("cancelled", "out_of_memory", "invalid", "unsupported", "failed")
 # how a failed allocation reads in MLX, PyTorch (CUDA, MPS) and C libraries
@@ -759,6 +759,8 @@ class Worker:
         """Answer requests until `shutdown` or stdin closes, then exit the process. Does not return."""
         os.environ.setdefault("TQDM_DISABLE", "1")  # no progress bars in the worker's log
         self._take_stdout()
+        if os.name == "nt":  # an environment brings the Microsoft C++ libraries its packages load (msvc-runtime) in its own folder
+            os.add_dll_directory(sys.prefix)
         if threading.current_thread() is threading.main_thread():
             try:
                 signal.signal(signal.SIGINT, self._on_sigint)

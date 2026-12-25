@@ -31,7 +31,7 @@ def model_folder(argv) -> Path:
 
 FACTS = json.loads((model_folder(sys.argv) / "model.json").read_text(encoding="utf-8"))
 HEARS_AT = 16000  # what Whisper hears
-NOT_ON_A_MAC = ("faster-whisper runs on Linux with an NVIDIA GPU only. On a Mac, add an MLX or PyTorch copy of this "
+NOT_ON_A_MAC = ("faster-whisper does not run on a Mac. There, add an MLX or PyTorch copy of this "
                 "Whisper model instead: mlx-audio and transformers run it on the Mac's GPU.")
 LIBS = ("cublas", "cudnn", "cuda_nvrtc")  # the nvidia/<name>/lib folders CTranslate2's CUDA build loads from
 
@@ -43,16 +43,19 @@ class FasterWhisper(Worker):
         if sys.platform == "darwin":
             raise WorkerError("failed", NOT_ON_A_MAC)
         progress(0.05, "loading")
+        where = "cpu" if self.variant.startswith("cpu") else "cuda"  # the build it was set up as: a GPU that fails is said, never swapped for the CPU
+        if os.name == "nt" and where == "cuda":
+            windows_libraries()
         try:
             from faster_whisper import WhisperModel
         except ImportError as e:
             raise WorkerError("failed", f"This model needs a package its environment does not have ({e.name or e}).") from None
         try:
             # "default": the precision the model was converted at (Systran's: float16; an int8 copy stays int8)
-            self.model = WhisperModel(self.weights_dir("main"), device="cuda", compute_type="default")
+            self.model = WhisperModel(self.weights_dir("main"), device=where, compute_type="default")
         except (RuntimeError, ValueError, OSError) as e:
-            raise WorkerError("failed", f"faster-whisper could not load the model on the NVIDIA GPU: {str(e).strip()[:300]}") from None
-        return {"family": FACTS.get("family", "whisper"), "device": "cuda"}
+            raise WorkerError("failed", f"faster-whisper could not load the model on the {'NVIDIA GPU' if where == 'cuda' else 'CPU'}: {str(e).strip()[:300]}") from None
+        return {"family": FACTS.get("family", "whisper"), "device": where}
 
     def run_item(self, op, item, options, progress):
         return self.transcribe(item, progress)
@@ -111,6 +114,18 @@ def cuda_library_path(env=None, paths=None) -> str | None:
     if not found or all(d in have for d in found):
         return None
     return os.pathsep.join(found + [x for x in have if x not in found])
+
+
+def windows_libraries(paths=None):
+    """On Windows, NVIDIA's wheels keep their libraries in nvidia/<lib>/bin. CTranslate2 opens them by name, which looks on
+    PATH; and they open one another."""
+    found = [d for base in (sys.path if paths is None else paths) for name in LIBS
+             for d in sorted(glob.glob(os.path.join(base, "nvidia", name, "bin"))) if os.path.isdir(d)]
+    found = list(dict.fromkeys(found))
+    os.environ["PATH"] = os.pathsep.join([*found, os.environ.get("PATH", "")])
+    for d in found:
+        os.add_dll_directory(d)
+    return found
 
 
 if __name__ == "__main__":

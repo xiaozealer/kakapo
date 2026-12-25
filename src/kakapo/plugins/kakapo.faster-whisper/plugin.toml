@@ -15,8 +15,8 @@ homepage = "https://github.com/SYSTRAN/faster-whisper"
 code_licence = "Apache-2.0"
 
 [about]
-en = "Runs Whisper models converted for CTranslate2 (faster-whisper) from Hugging Face, on an NVIDIA GPU."
-zh = "运行 Hugging Face 上为 CTranslate2 转换的 Whisper 模型（faster-whisper），使用 NVIDIA GPU。"
+en = "Runs Whisper models converted for CTranslate2 (faster-whisper) from Hugging Face, on an NVIDIA GPU where there is one."
+zh = "运行 Hugging Face 上为 CTranslate2 转换的 Whisper 模型（faster-whisper），有 NVIDIA GPU 时使用它。"
 
 [licence]
 weights = "none: each model it runs has its own licence"
@@ -33,6 +33,36 @@ python = "3.13"
 lock = "locks/cuda.txt"
 entry = "worker.py"
 memory_gb = 0                  # the library alone; each model gives its own
+
+[[variant]]
+name = "cuda-windows"           # native Windows, with an NVIDIA GPU
+backend = "cuda"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/cuda-windows.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[[variant]]
+name = "cpu"                    # a Linux PC with no NVIDIA GPU
+backend = "cpu"
+platforms = ["linux-x86_64"]
+preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/cpu.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[[variant]]
+name = "cpu-windows"            # a Windows PC with no NVIDIA GPU
+backend = "cpu"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/cpu-windows.txt"
+entry = "worker.py"
+memory_gb = 0
 
 [runtime]
 families = "families.toml"

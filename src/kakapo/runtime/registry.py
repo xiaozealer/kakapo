@@ -39,6 +39,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kakapo.runtime import manifest as mf
+from kakapo.runtime import select
 
 BUNDLED = Path(__file__).resolve().parents[1] / "plugins"
 # the kind of work each operation is: the group of the Models sheet its models are in, and the kind of model a task asks
@@ -344,7 +345,7 @@ class Registry:
                 if source == "installed" and m.licence.verified:
                     # verified is the registry maintainer's to set, never the plugin's
                     m = _replace_licence(m, verified=False)
-                self._plugins[m.id] = Plugin(m, m.variant_for(self.backend, self.platform), source, str(folder), linked)
+                self._plugins[m.id] = Plugin(m, select.variant_for(m, self.backend, self.platform, remote=True), source, str(folder), linked)
         for p in [p for p in self._plugins.values() if p.manifest.model is not None]:
             try:
                 self._plugins[p.id] = self._with_runtime(p)
@@ -377,7 +378,7 @@ class Registry:
             variants += _built(v, _runtime_builds(rt, v), spec.locks, lock_of, rt.id)
         m = replace(m, variants=tuple(variants), protocol=rt.manifest.protocol,
                     model=replace(want, program=spec.convert if want.convert else ""))
-        return replace(p, manifest=m, variant=m.variant_for(self.backend, self.platform), code=rt.folder)
+        return replace(p, manifest=m, variant=select.variant_for(m, self.backend, self.platform, remote=True), code=rt.folder)
     def _with_variant_runtimes(self, p):
         """A plugin whose variants may name a runtime: each such variant with its runtime's code (as _with_runtime gives
         a model of one), the runtime's folder in Variant.code. A variant that cannot be run so is left out, with a
@@ -399,7 +400,7 @@ class Registry:
             del self._plugins[p.id]
             return
         m = replace(m, variants=tuple(kept))
-        self._plugins[p.id] = replace(p, manifest=m, variant=m.variant_for(self.backend, self.platform))
+        self._plugins[p.id] = replace(p, manifest=m, variant=select.variant_for(m, self.backend, self.platform, remote=True))
 
     def _runtime_variant_problem(self, p, v) -> str:
         """Why the variant `v` of `p` cannot be run by its runtime, as the end of a sentence; "" when it can."""

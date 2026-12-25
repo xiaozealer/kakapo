@@ -45,6 +45,16 @@ entry = "worker.py"
 memory_gb = 0
 
 [[variant]]
+name = "cpu-windows"            # a Windows PC with no NVIDIA GPU: PyPI's PyTorch
+backend = "cpu"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/cpu-windows.txt"
+entry = "worker.py"
+memory_gb = 0
+
+[[variant]]
 name = "cpu"                   # on a Mac PyTorch uses its GPU (MPS), falling back to the CPU for what MPS lacks
 backend = "cpu"
 platforms = ["darwin-arm64"]

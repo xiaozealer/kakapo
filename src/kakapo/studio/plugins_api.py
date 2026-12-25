@@ -230,7 +230,7 @@ def add_preview(root, workspace, reg) -> dict:
     if m is None:
         return out
     m = rg._replace_licence(m, verified=False)  # verified is the registry maintainer's to set, never the plugin's
-    p = rg.Plugin(m, m.variant_for(reg.backend, reg.platform), "installed", str(root))
+    p = rg.Plugin(m, select.variant_for(m, reg.backend, reg.platform, remote=True), "installed", str(root))
     lic, v = m.licence, p.variant
     out.update(id=m.id, name=m.name, version=m.version, about={"en": m.about.en, "zh": m.about.zh}, operations=p.ops,
                tasks=tasks_of(p),

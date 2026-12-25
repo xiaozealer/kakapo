@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from kakapo import hub
+from kakapo import config, hub
 from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
 from kakapo.runtime import setup as su
@@ -204,6 +204,7 @@ class TransformersRuntime(unittest.TestCase):
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock) for v in m.variants],
                          [("cuda", "cuda", ("linux-x86_64",), "locks/cuda.txt"),
                           ("cuda-windows", "cuda", ("windows-x86_64",), "locks/cuda-windows.txt"),
+                          ("cpu-windows", "cpu", ("windows-x86_64",), "locks/cpu-windows.txt"),
                           ("cpu", "cpu", ("darwin-arm64",), "locks/cpu.txt")])
         self.assertIn("*.bin", m.runtime.skip)
         self.assertIn("music", hub.findable(self.bundled))
@@ -249,6 +250,18 @@ class TransformersRuntime(unittest.TestCase):
         f = self.facts(MMS, "speech")
         hub.make(f, self.tmp / "plugins" / f["id"])
         self.assertIsNone(self.on(windows).get(f["id"]).variant)
+
+    def test_the_build_follows_the_hardware_and_not_only_the_system(self):
+        want = {("linux-x86_64", True): ("cuda", "cuda", "vulkan"), ("linux-x86_64", False): ("cuda", "cpu", "vulkan"),
+                ("windows-x86_64", True): ("cuda-windows", "cuda-windows", "vulkan-windows"),
+                ("windows-x86_64", False): ("cpu-windows", "cpu-windows", "vulkan-windows")}
+        gpu = ({"name": "GPU", "vram_gb": 24.0, "driver": "1"},)
+        for (platform, has_gpu), names in want.items():
+            with self.subTest(platform=platform, gpu=has_gpu), mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "1", "KAKAPO_BACKEND": ""}), \
+                    mock.patch.object(config, "nvidia_gpus", return_value=gpu if has_gpu else ()), mock.patch.object(config, "apple_silicon", return_value=False), \
+                    mock.patch.object(mf, "current_platform", return_value=platform):
+                reg = rg.load(installed=False)
+                self.assertEqual(tuple(reg.get(f"kakapo.{x}").variant.name for x in ("transformers", "faster-whisper", "transcribe-cpp")), names)
 
     def test_a_build_named_for_two_systems_takes_each_ones_own_lock(self):
         windows, linux, both = "windows-x86_64", "linux-x86_64", ["linux-x86_64", "windows-x86_64"]

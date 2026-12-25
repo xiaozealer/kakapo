@@ -44,6 +44,16 @@ lock = "locks/vulkan.txt"
 entry = "worker.py"
 memory_gb = 0
 
+[[variant]]
+name = "vulkan-windows"         # the same for native Windows (the CPU and Vulkan)
+backend = "cuda"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has run there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/vulkan-windows.txt"
+entry = "worker.py"
+memory_gb = 0
+
 [runtime]
 families = "families.toml"
 
