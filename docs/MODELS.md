@@ -2,7 +2,8 @@
 
 IndexTTS entries below apply only after you enable its [external worker](OPTIONAL-WORKERS.md). A standard install omits it.
 
-Every model runs on your own machine: a Mac with Apple silicon, or Linux with an NVIDIA GPU ([below](#nvidia-gpus)).
+Every model runs on your own machine: a Mac with Apple silicon, or [Windows or Linux](#windows-and-linux), where an
+[NVIDIA GPU](#nvidia-gpus) makes the large ones much faster.
 The one exception is a speech service you set up yourself, with your own key
 ([USAGE.md](USAGE.md#a-hosted-model-with-your-own-key)).
 Download them in the studio under **Models → Manage Models…**, or from the command line:
@@ -269,10 +270,26 @@ SGLANG_OMNI_STARTUP_TIMEOUT=1200 sgl-omni serve \
 
 This limits each request to 512 generated tokens. Keep lines short to avoid cutting off longer takes. Leave room for the server before loading other models on the same GPU.
 
+## Windows and Linux
+
+The experimental [desktop app](USAGE.md#packaged-previews) for x86-64 Windows and Linux offers the same built-in models on
+both, from the same builds. Kakapo decides what to offer from what a build needs, such as an NVIDIA GPU or Apple's MLX.
+
+| What you add | Windows and Linux |
+|---|---|
+| A built-in model | The same on both. [IndexTTS](OPTIONAL-WORKERS.md) is an optional package for Mac and Linux only. |
+| A model from Hugging Face | Any model type Kakapo's runtimes support: Transformers, Diffusers, audio.cpp, faster-whisper and transcribe.cpp. **Compatible only** shows these. |
+| Another kind of model | Write a [plugin](PLUGINS.md#quick-start) for it. |
+| A model built on Apple's MLX | Needs a Mac. Look for a PyTorch or GGUF version of the same model. |
+
+- **Experimental** marks a build not fully tested on your system. It may be slow or fail. Kakapo picks a tested build first.
+- **Without an NVIDIA GPU**, small models such as Kokoro run on the processor. Large ones can too, but slowly.
+- **Tested so far:** 18 models on Windows with an NVIDIA Tesla T4. GeForce cards are untested on Windows. [Results](VERIFIED.md#one-set-of-builds-for-linux-and-windows-2026-12-25)
+
 ## NVIDIA GPUs
 
-On Linux (x86_64) with an NVIDIA GPU, the speech and editing models are their makers' own PyTorch code and weights,
-not the MLX ports: the official [index-tts](https://github.com/index-tts/index-tts) code with IndexTeam's checkpoints,
+On Linux or Windows (x86-64) with an NVIDIA GPU, the speech and editing models are their makers' own PyTorch code and weights,
+not the MLX ports: the official [index-tts](https://github.com/index-tts/index-tts) code with IndexTeam's checkpoints (Linux only),
 OpenBMB's [voxcpm](https://github.com/OpenBMB/VoxCPM) package, and the [dots.tts](https://github.com/studio-dots-ai/dots.tts)
 runtime. The listening models are the same as on a Mac and run on the GPU through PyTorch. `kakapo models` and the
 Models sheet show these builds automatically (`KAKAPO_BACKEND=cuda` forces them; `mlx` forces the Mac ones).
@@ -280,8 +297,7 @@ Models sheet show these builds automatically (`KAKAPO_BACKEND=cuda` forces them;
 Needs: the NVIDIA driver 580 or newer (the main environment's PyTorch is a CUDA 13 build; the speech, editing and
 VoxCPM2 environments use PyTorch 2.8 with CUDA 12.8), a GPU of the RTX 20 series or newer with 12 GB or more (24 GB to keep speech and editing loaded together), and
 disk: 6 GB for the main environment, 8 GB for the speech environment (the others share most of its files), plus the
-models. On native Windows, VoxCPM2, Qwen3-ASR and speaker detection are experimental. For the others, run Kakapo
-inside WSL2.
+models. The disk sizes are for a source install on Linux.
 
 | Id | Build | Download | VRAM | Speed (RTX 3090) | Licence |
 |---|---|---|---|---|---|
