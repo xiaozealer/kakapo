@@ -132,9 +132,9 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## 快速开始
 
-在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 下载 macOS、Windows 或 Linux 预览版安装包，其中包括无需 WSL2 和 NVIDIA 显卡的 Windows 与 Linux 桌面应用（实验版）。首次启动和校验下载文件的步骤见[安装指南](docs/USAGE.md#packaged-previews)。如果想从源码安装，请按以下步骤操作。
+在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 下载 macOS、Windows 或 Linux 预览版安装包，其中包括无需 WSL2 和 NVIDIA 显卡的 Windows 与 Linux 桌面应用（实验版）。首次启动和校验下载文件的步骤见[安装指南](docs/USAGE.md#packaged-previews)。
 
-需要 Apple 芯片的 Mac，或配有 NVIDIA 显卡的 x86-64 Linux 或 WSL2。Linux 和 WSL2 仍处于实验阶段。[环境要求](docs/USAGE.md#requirements)
+如果想从源码安装，需要 Apple 芯片的 Mac，或配有 NVIDIA 显卡的 x86-64 Linux 或 WSL2。Linux 和 WSL2 仍处于实验阶段。[环境要求](docs/USAGE.md#requirements)
 
 在 Linux 或 WSL2 中，请先安装系统工具：
 
@@ -175,6 +175,8 @@ bash scripts/launch.sh start
 ## 接入自己的音频模型
 
 **模型 → 添加模型 → 搜索 Hugging Face**。选择任务，粘贴模型 ID，检查兼容性。更换音乐模型时可以保留原来的旁白。[查看运行环境和内存要求](docs/MODELS.md)。
+
+Transformers、Diffusers、audio.cpp 等运行环境各自支持多种模型。Windows 和 Linux 提供相同的内置模型，尚未在你的系统上完整测试的会标为**实验性**。没有 NVIDIA 显卡时，大模型运行较慢。基于 Apple MLX 的模型只能在 Mac 上运行。[各系统支持的模型](docs/MODELS.md#windows-and-linux)
 
 每个[角色](docs/ASSISTANT_MODELS.md#choose-local-models-by-role)都能独立选模型。全新的架构可以通过[插件](docs/PLUGINS.md#quick-start)接入。
 

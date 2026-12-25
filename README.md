@@ -132,9 +132,9 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## Quick start
 
-[Download a preview installer](https://github.com/xiaozealer/kakapo/releases) for macOS, Windows or Linux. See the [installation guide](docs/USAGE.md#packaged-previews) for first launch and download verification. To build from source, follow the steps below.
+[Download a preview installer](https://github.com/xiaozealer/kakapo/releases) for macOS, Windows or Linux. The desktop app for Windows and Linux is experimental and needs neither WSL2 nor an NVIDIA GPU. See the [installation guide](docs/USAGE.md#packaged-previews) for first launch and download verification.
 
-You need a Mac with Apple silicon, or x86-64 Linux or WSL2 with an NVIDIA GPU. Linux and WSL2 are experimental. So is the desktop app for Windows and Linux, which needs neither WSL2 nor an NVIDIA GPU. [Requirements](docs/USAGE.md#requirements)
+To build from source instead, you need a Mac with Apple silicon, or x86-64 Linux or WSL2 with an NVIDIA GPU. Linux and WSL2 are experimental. [Requirements](docs/USAGE.md#requirements)
 
 On Linux or inside WSL2, install the system tools first:
 
@@ -175,6 +175,8 @@ Already have models? Choose **Models → Add model → Use local files** (or **U
 ## Bring your own audio model
 
 **Models → Add model → Search Hugging Face.** Choose a task, paste a model ID and check compatibility. Swap the music model without changing the narrator. [Compare runtimes and memory](docs/MODELS.md).
+
+Runtimes such as Transformers, Diffusers and audio.cpp each load many kinds of model. Windows and Linux are offered the same built-in models, and those not fully tested on your system are marked **Experimental**. Large models are slow without an NVIDIA GPU. Models built on Apple's MLX need a Mac. [What runs where](docs/MODELS.md#windows-and-linux)
 
 Choose each [role](docs/ASSISTANT_MODELS.md#choose-local-models-by-role) independently. A new architecture can use a [plugin](docs/PLUGINS.md#quick-start).
 
