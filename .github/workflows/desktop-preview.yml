@@ -65,6 +65,12 @@ jobs:
 
           runtime = Path(os.environ["KAKAPO_TEST_RESOURCES"]) / "runtime"
           python = runtime / ("python.exe" if os.name == "nt" else "bin/python3.13")
+          os.environ.pop("PYTHONPATH", None)
+          probe = "from tests.test_http_speech_plugin import PLUGIN; print((PLUGIN / 'worker.py').resolve(strict=True))"
+          worker = Path(subprocess.check_output([str(python), "-B", "-X", "utf8", "-c", probe], encoding="utf8").strip())
+          if not worker.is_relative_to(runtime.resolve()):
+              raise RuntimeError(f"Expected a packaged speech worker, got {worker}")
+          print(f"Testing {worker}", flush=True)
           subprocess.run([str(python), "-B", "-X", "utf8", "-m", "unittest", "-v",
                           "tests.test_worker_client.V1Test", "tests.test_worker_client.ProtocolTest",
                           "tests.test_http_speech_plugin.WorkerTest"], check=True)

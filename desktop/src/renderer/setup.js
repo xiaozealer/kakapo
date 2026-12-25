@@ -33,6 +33,15 @@ bridge.onStatus(({ busy, error, previous, defaultWorkspace }) => {
     mode.add(new Option(t('Custom installation', '自定义安装'), 'native'))
     mode.hidden = mode.length === 1
     if ([...mode.options].some(option => option.value === previous?.mode)) mode.value = previous.mode
+    if (bridge.windows && previous?.mode === 'wsl') {
+      get('migrationText').textContent = t(
+        'Your projects are still in WSL. To bring one here, export it as a .vsproj file in your previous Studio, then open the file in Windows.',
+        '原项目仍保存在 WSL 中。请在旧版工作室中将项目导出为 .vsproj 文件，再在 Windows 中打开该文件。'
+      )
+      get('location').textContent = [previous.distro, previous.workspace]
+        .filter(value => typeof value === 'string' && value.trim()).join(' · ')
+      get('migration').hidden = false
+    }
     // Ignore saved paths from unavailable modes, including older preview installations.
     function resetFields() {
       for (const input of fields.querySelectorAll('input')) {

@@ -57,4 +57,6 @@ To save UI screenshots locally, set `KAKAPO_SMOKE_SCREENSHOTS` to an absolute ou
 
 On an Apple silicon Mac, [vm_testing/vm.sh](../vm_testing/vm.sh) tests the installed `.deb` on Ubuntu 24.04 and the unpacked x64 app on Windows 11. It copies working edits to Git-tracked files into disposable local VMs. Stage new source files first to include them. Both tests require the editor to confirm a save. GitHub Actions also tests the Windows installer.
 
+If a fresh Windows VM stalls at disk selection, check the setup screen with `limactl screenshot kakapo-windows-clean -o setup.png`. Lima can look for storage drivers on the wrong drive when Windows assigns the two installation discs different letters. In Windows Setup, choose **Load driver** and browse the VirtIO disc for the Arm64 storage driver. This affects VM creation only.
+
 The packaged Mac build is only a test harness. Keep using the Swift DMG on macOS.
