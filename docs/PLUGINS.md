@@ -1468,6 +1468,10 @@ torch==2.15.0 ; sys_platform != "win32"
 torch @ https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
 ```
 
+When a library pins a package you must replace (its own PyTorch, or one that is not published), put your line in
+`locks/<name>.override` beside the lock. It stands in for what every package asks for, and the lock is then installed exactly as
+written. ACE-Step 1.5 and Stable Audio 3 do this.
+
 Tell Windows apart by `sys_platform` only. On an Arm PC its Python reports the Arm chip, so a marker with
 `platform_machine` leaves the package out there.
 
@@ -1585,7 +1589,7 @@ VITS (Meta's MMS-TTS, in 1,100 languages), Bark and FastSpeech2, each in its own
 singing and up to 30 s. Its `families.toml` is written by `scripts/hub_families_transformers.py` from transformers' own
 tables of which model_type loads as which kind of model; the families it knows but whose pipeline needs more (prompts,
 chat templates, a vocoder of their own) are written with `unsupported`, so the picker says so rather than offering a
-download that would not run. It has two builds: `cuda` (Linux with an NVIDIA GPU, locks/cuda.txt) and `cpu` (a Mac,
+download that would not run. It has two builds: `cuda` (Linux and Windows, locks/cuda.txt) and `cpu` (a Mac,
 locks/cpu.txt, where PyTorch runs on the GPU through MPS and falls back to the CPU for what MPS lacks); a model of it
 is written with a variant for each, and takes the platforms of the runtime's variant of its name. Its [runtime.match]
 `weights` are in order of preference: a repo's `.safetensors`, else its `pytorch_model*.bin` (older repos such as

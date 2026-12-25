@@ -99,6 +99,8 @@ def main(argv=None):
     from kakapo import config
 
     config.use_models_dir()  # before a command's libraries are imported: they read where to download when they load
+    if argv[0] in ("models", "plugins"):
+        config.ensure_ffmpeg()  # some libraries refuse to download a model where there is none; the studio does this itself
     name = COMMANDS[argv[0]][0]
     module = importlib.import_module(name)
     sys.argv = [f"kakapo {argv[0]}"] + argv[1:]  # so argparse prints the right program name

@@ -143,6 +143,7 @@ def main(argv=None) -> int:
         report["models"][-1]["heard"] = r["text"]
         return [] if "lighthouse" in json.loads(r["text"])["building"].lower() else [f"answered {r['text']!r}"]
 
+    config.ensure_ffmpeg()  # as the studio does when it starts
     spoke = {"ok": False}
     print(f"{here}, backends {', '.join(report['backends'])}, GPUs {report['gpus'] or 'none'}", flush=True)
     try:

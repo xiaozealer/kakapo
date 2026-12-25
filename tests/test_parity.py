@@ -94,6 +94,18 @@ def test_every_named_runtime_has_packages_for_both_systems():
         assert not any(x.startswith(("nvidia-", "triton")) for x in here[WINDOWS].splitlines()), name
 
 
+@pytest.mark.parametrize("command,wants", (("models", True), ("plugins", True), ("render", False)))
+def test_the_commands_that_set_models_up_have_an_ffmpeg(monkeypatch, command, wants):
+    from types import SimpleNamespace
+
+    from kakapo import cli
+
+    asked = []
+    monkeypatch.setattr(config, "ensure_ffmpeg", lambda: asked.append(True))
+    monkeypatch.setattr(cli.importlib, "import_module", lambda name: SimpleNamespace(main=lambda argv: 0))
+    assert command in cli.COMMANDS and cli.main([command]) == 0 and bool(asked) == wants
+
+
 def test_a_lock_written_with_overrides_is_installed_as_it_is():
     """What a library pins for itself (another PyTorch) is not what its lock has: uv must not weigh the two again."""
     from types import SimpleNamespace
