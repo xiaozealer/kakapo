@@ -16,6 +16,7 @@ from unittest import mock
 
 import numpy as np
 import soundfile as sf
+from kakapo_plugin import _vs_worker
 
 from kakapo import cli, config, exports, models, portable
 from kakapo.project.artifacts import ArtifactStore
@@ -51,9 +52,13 @@ class WithoutUnixTest(WorkspaceCase):
 
 class PlatformNameTest(unittest.TestCase):
     def test_windows_machine_names_become_the_ones_manifests_use(self):
-        for raw, want in (("AMD64", "windows-x86_64"), ("x86_64", "windows-x86_64"), ("ARM64", "windows-aarch64")):
-            with mock.patch.object(sys, "platform", "win32"), mock.patch("platform.machine", return_value=raw):
+        # what the Python is built for, not the chip: Windows on ARM runs the x86_64 app, and its builds
+        for chip, built, want in (("AMD64", "win-amd64", "windows-x86_64"), ("ARM64", "win-amd64", "windows-x86_64"),
+                                  ("ARM64", "win-arm64", "windows-aarch64")):
+            with mock.patch.object(sys, "platform", "win32"), mock.patch("platform.machine", return_value=chip), \
+                    mock.patch("sysconfig.get_platform", return_value=built):
                 self.assertEqual(manifest_rules.current_platform(), want)
+                self.assertEqual(_vs_worker.this_platform(), want)
 
     def test_the_name_can_be_locked_for(self):
         from kakapo.runtime.plugins_cli import TRIPLES

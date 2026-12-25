@@ -12,6 +12,7 @@ import shutil
 import signal
 import subprocess  # noqa: F401
 import sys
+import sysconfig
 import zoneinfo  # noqa: F401
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,6 +51,7 @@ def become_windows():
     sf._sys = SimpleNamespace(**{k: getattr(sys, k) for k in dir(sys)})  # its library is still this computer's build
     sys.platform = "win32"
     platform.machine = lambda: "AMD64"
+    sysconfig.get_platform = lambda: "win-amd64"
     from kakapo import portable
     portable.WINDOWS = True
     portable.memory_bytes = lambda: 16 * 2 ** 30

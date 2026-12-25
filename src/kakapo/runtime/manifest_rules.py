@@ -1174,9 +1174,12 @@ def current_platform() -> str:
     """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-x86_64, ..."""
     import platform
     import sys
+    import sysconfig
 
     system = {"darwin": "darwin", "linux": "linux", "win32": "windows"}.get(sys.platform, sys.platform)
     machine = platform.machine().lower()
+    if system == "windows":  # what this Python is built for: Windows on ARM runs x86_64 programs, and names its own chip
+        machine = sysconfig.get_platform().removeprefix("win-")
     if machine in ("arm64", "aarch64"):
         machine = "arm64" if system == "darwin" else "aarch64"
     elif machine in ("amd64", "x64"):  # what Windows calls x86_64
