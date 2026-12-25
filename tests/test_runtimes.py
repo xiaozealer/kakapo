@@ -566,6 +566,29 @@ class DiffusersRuntime(unittest.TestCase):
             hub.inspect(comfy["id"], get=Hub(comfy), platform=MAC, task="music", registry=self.bundled)
 
 
+class TransformersWorker(unittest.TestCase):
+    def test_an_english_only_whisper_is_not_told_the_language(self):
+        import importlib.util
+        from types import SimpleNamespace
+
+        folder, tmp = rg.BUNDLED / "kakapo.transformers", Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        (tmp / "model.json").write_text(json.dumps({"family": "whisper", "contract": "transcribe/1", "takes": {"lang": True, "words": True}}))
+        with mock.patch.object(sys, "argv", ["worker.py", "--model", str(tmp)]), mock.patch.object(sys, "path", [str(folder), *sys.path]):
+            spec = importlib.util.spec_from_file_location("_transformers_worker", folder / "worker.py")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        (tmp / "a.wav").write_bytes(b"")
+        for multilingual, lang, told in ((False, "en", None), (True, "en", "en"), (False, "zh", "zh"), (None, "en", "en")):
+            with self.subTest(multilingual=multilingual, lang=lang), mock.patch.object(module, "read_mono", return_value=([0.0] * 16000, 16000)):
+                x = next(v for v in vars(module).values() if isinstance(v, type) and v.__module__ == module.__name__ and hasattr(v, "transcribe"))()
+                config = SimpleNamespace(**({} if multilingual is None else {"is_multilingual": multilingual}))
+                x.pipe = mock.Mock(return_value={"text": "hello", "chunks": []}, feature_extractor=SimpleNamespace(sampling_rate=16000),
+                                   model=SimpleNamespace(generation_config=config))
+                x.transcribe({"audio": str(tmp / "a.wav"), "lang": lang}, lambda *a, **k: None)
+                self.assertEqual(x.pipe.call_args.kwargs.get("generate_kwargs", {}).get("language"), told)
+
+
 class DiffusersWorker(unittest.TestCase):
     """The diffusers worker's arguments for each family, with a pipeline that only records them."""
 

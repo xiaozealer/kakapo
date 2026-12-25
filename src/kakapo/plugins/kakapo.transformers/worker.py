@@ -114,7 +114,9 @@ class Transformers(Worker):
             return self.prompted(item, audio, times, words, progress)
         samples, rate = read_mono(audio, int(getattr(self.pipe.feature_extractor, "sampling_rate", 16000) or 16000))
         kw, flags = {"chunk_length_s": 30}, []
-        if item.get("lang") and FACTS["takes"].get("lang"):
+        # an English-only Whisper refuses to be told any language, English too
+        english_only = getattr(getattr(self.pipe.model, "generation_config", None), "is_multilingual", None) is False
+        if item.get("lang") and FACTS["takes"].get("lang") and not (english_only and item["lang"] == "en"):
             kw["generate_kwargs"] = {"language": item["lang"]}
         progress(0.1, "transcribing")
         # word times, else the pipeline's own pieces, else none: a family that cannot time words says so by refusing
