@@ -297,7 +297,7 @@ from kakapo import config, models, portable
 from kakapo.runtime import manifest_rules, registry, sandbox
 out = dict(platform=manifest_rules.current_platform(), utf8=sys.flags.utf8_mode, version=sys.version.split()[0],
            sandbox=sandbox.available()[0], memory=portable.memory_bytes(), models=[m["id"] for m in models.entries()],
-           builds=sorted({v.variant.backend for v in registry.load(platform=manifest_rules.current_platform()).plugins() if v.variant}))
+           builds=sorted(v.id for v in registry.load(platform=manifest_rules.current_platform()).plugins() if v.variant and v.variant.backend != "remote"))
 with tempfile.TemporaryDirectory() as d:
     d = Path(d).resolve()
     (d / "outside").mkdir(); (d / "plugin").mkdir(); (d / "outside/secret").write_text("x")
@@ -326,6 +326,9 @@ def silent_fixture(seconds=1.0, rate=48000) -> bytes:
     return out.getvalue()
 
 
+VERIFIED = {"hexgrad.kokoro-82m"}  # the local models tested on Windows: offered there without KAKAPO_PREVIEW_BUILDS=1
+
+
 def smoke(python, report=None, keep=False) -> int:
     python = Path(python).absolute()
     rows, seen = [], {}
@@ -348,7 +351,7 @@ def smoke(python, report=None, keep=False) -> int:
 
     def interpreter():
         env = {**os.environ, "KAKAPO_WORKSPACE": str(workspace), "HF_HOME": str(root / "none"), "PYTHONUTF8": "1"}
-        for k in ("PYTHONPATH", "PYTHONHOME", "KAKAPO_BACKEND"):
+        for k in ("PYTHONPATH", "PYTHONHOME", "KAKAPO_BACKEND", "KAKAPO_PREVIEW_BUILDS"):
             env.pop(k, None)
         r = subprocess.run([str(python), "-X", "utf8", "-c", IN_PLACE], cwd=root, env=env, capture_output=True, text=True, encoding="utf-8", timeout=120)
         assert r.returncode == 0, r.stderr[-1500:]
@@ -361,15 +364,15 @@ def smoke(python, report=None, keep=False) -> int:
         assert seen["link"] != "opened", "a link was opened as a recording"
         if WINDOWS:
             assert not seen["sandbox"], "model-written code must stay off: Windows has no verified sandbox"
-            assert not seen["models"] and set(seen["builds"]) <= {"remote"}, f"unverified builds are offered: {seen['models']} {seen['builds']}"
+            assert not seen["models"] and set(seen["builds"]) == VERIFIED, f"unverified builds are offered: {seen['models']} {seen['builds']}"
             return f"symbolic link: {seen['link']}"
         return "the Windows limits were not checked on this system"
 
     def catalogue():
         rows_ = studio.json("GET", "/api/plugins")["plugins"]
-        builds = {p["variant"]["backend"] for p in rows_ if p.get("variant")}
+        builds = {p["id"] for p in rows_ if p.get("variant") and p["variant"]["backend"] != "remote"}
         studio.json("GET", "/api/setup")
-        assert not WINDOWS or builds <= {"remote"}, f"unverified builds are offered: {builds}"
+        assert not WINDOWS or builds == VERIFIED, f"unverified builds are offered: {builds}"
         return f"builds offered: {', '.join(sorted(builds)) or 'none'}"
 
     def project():
