@@ -50,12 +50,12 @@ def test_reject_arbitrary_destinations_and_remote_clients(studio, tmp_path):
 
 def test_host_filters_platform_limited_cpu_builds(monkeypatch):
     monkeypatch.delenv("KAKAPO_BACKEND", raising=False)
-    monkeypatch.setattr(manifest, "current_platform", lambda: "linux-x86_64")
+    monkeypatch.setattr(manifest, "current_platform", lambda: "linux-aarch64")
     runtime = registry.load(installed=False).get("kakapo.audio-cpp")
     assert runtime.variant is None
     reason = manifest.unavailable(runtime.name, runtime.manifest.variants)
     assert "MLX" not in reason["en"]
-    assert "linux-x86_64" in reason["en"] and "Apple" in reason["zh"]
+    assert "linux-aarch64" in reason["en"] and "Apple" in reason["zh"]
 
 
 def test_unconnected_server_is_never_the_startup_choice(tmp_path, monkeypatch):

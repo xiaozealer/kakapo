@@ -1041,13 +1041,13 @@ Every key, with its default:
 | | `name` | the backend | another name when two variants share a backend |
 | | `platforms` | by backend | mlx: `darwin-arm64`; cuda: `linux-x86_64`; cpu and remote: any |
 | | `python` | required | the Python its environment is made with; not for `remote` or `env` |
-| | `lock` | `locks/<name>.txt` | when that file, `locks/<name>.in` or `requirements.in` is in the folder; with none, the environment is Python alone (no lock file needed without packages) |
+| | `lock` | `locks/<name>.txt` | one file for every platform the variant names; when that file, `locks/<name>.in` or `requirements.in` is in the folder; with none, the environment is Python alone (no lock file needed without packages) |
 | | `entry` | `worker.py` | started as `<the variant's python> <plugin folder>/<entry>` (a list adds arguments) |
 | | `memory_gb` | required | peak; the studio corrects it with what your worker reports. Not for `remote` |
 | | `no_deps` | optional | packages installed after the lock without their dependencies (below) |
 | | `network` | `install` | `install`, `never` or `run`; read by nothing today |
 | | `env` | optional | one of the studio's own environments (`main`, `speech`, `voxcpm`, `edit`, `separate`), for bundled plugins |
-| | `preview` | false | a build still being tested on its platform: offered only when the studio runs with `KAKAPO_PREVIEW_BUILDS=1` |
+| | `preview` | false | a build still being tested: true, or the list of the variant's platforms it is so on. Studio marks it **Experimental** and picks a tested build before it. `KAKAPO_PREVIEW_BUILDS=0` hides such builds; `1` picks the fastest whatever its state |
 | | `args`, `load_s`, `measured`, `measured_on`, `stack` | optional | facts for a reader |
 | `[[variant.weights]]` | `source` | required | `huggingface` (with `repo`), `url` (with `[[variant.weights.files]]`), `script`, `library` (with `file`) |
 | | `name` | `main` | the key of `load`'s `weights`, and of `self.weights_dir(name)` |
@@ -1174,6 +1174,9 @@ A file that is already at its path with no note from set-up (a library such as t
 against its SHA-256 and, when it matches, the plugin is ready with nothing fetched; when it does not, the plugin is not
 ready and says why. The note `.<name>.sha256` beside it records the check, so it is not hashed again (in a folder the
 studio cannot write, the answer is kept for the run instead).
+
+A file that differs between systems names the ones it is for, `platforms = ["windows-x86_64"]`; give one such entry for
+each, with the same `path`. One without `platforms` is for all of them. Each platform of the variant needs a file.
 
 For an `unpack` entry the SHA-256 pins what the archive unpacks to, not the archive's bytes, so an archive GitHub makes
 again of the same tag still matches, and a folder a library unpacked itself is recognised. The **tree hash** of a folder
@@ -1455,6 +1458,18 @@ disk space (`--no-baseline` when your model needs other versions; `--variant NAM
 for macOS 14 and later, the oldest macOS the studio's torch has wheels for (uv would assume macOS 13); set
 `MACOSX_DEPLOYMENT_TARGET` yourself to resolve for another. A worker that needs no packages needs no lock file.
 
+**One lock for several systems.** A variant that names more than one platform gets one lock with the same versions for
+all of them; only the lines that differ carry a marker (`; sys_platform == 'win32'`). Two variants may name the same
+`lock`. PyTorch for NVIDIA needs one line of its own for Windows, where PyPI has only the CPU build:
+
+```
+torch==2.15.0 ; sys_platform != "win32"
+torch @ https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp313-cp313-win_amd64.whl ; sys_platform == "win32"
+```
+
+Tell Windows apart by `sys_platform` only. On an Arm PC its Python reports the Arm chip, so a marker with
+`platform_machine` leaves the package out there.
+
 ### Installing a plugin
 
 A plugin is installed by adding its folder; nothing in the studio's own code changes.
@@ -1624,7 +1639,7 @@ ACE-Step stays refused: diffusers 0.43 has no single-file loader for it. Its loc
 same packages as the transformers runtime's (with diffusers and torchsde added to both), so the two share one
 environment.
 
-The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal; preview builds for Linux and Windows use an NVIDIA GPU through Vulkan, or the CPU) runs the
+The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal; experimental builds for Linux and Windows use an NVIDIA GPU through Vulkan, or the CPU) runs the
 GGUF models audio.cpp knows: 65 speech families (Kokoro, XTTS-v2, F5-TTS, CosyVoice3, VoxCPM2, ...), 40 transcription
 families (Parakeet, Canary, Qwen3-ASR, ...), 8 music families (ACE-Step 1.5, HeartMuLa, Stable Audio 3, YuE2, ...) and 2
 sound effect families (MOSS-SoundEffect v2, Stable Audio 3). audio.cpp says itself which files on Hugging Face make each
@@ -1649,7 +1664,7 @@ own weights entry (`program`, the release's tar.gz pinned by the tree hash of wh
 its models and kept once, in the runtime's folder, whichever model is set up first. The worker starts the program's
 server for its model on a Unix socket in a folder of its own (nothing listens on the network), sends it each item, and
 stops it on a cancel (it starts again for the next item); it writes the rate the model's manifest names.
-Kokoro 82M comes with Studio as a model of this runtime for Linux and Windows (`hexgrad.kokoro-82m`, preview builds only),
+Kokoro 82M comes with Studio as a model of this runtime for Linux and Windows (`hexgrad.kokoro-82m`),
 so a computer the larger narrators have no build for is offered one on the first run.
 
 The transcribe.cpp runtime (`kakapo.transcribe-cpp`, transcribe.cpp 0.6.0, MIT) runs the transcription models

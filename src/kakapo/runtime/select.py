@@ -95,12 +95,20 @@ def _order(backend, platform) -> tuple:
 
 
 def local_variant(m, backend, platform):
-    """The variant of a manifest that runs on this computer (_order), or None."""
-    for b in _order(backend, platform):
-        for v in m.variants:
-            if v.backend == b and b != "remote" and (platform is None or not v.platforms or platform in v.platforms):
-                return v
-    return None
+    """The variant of a manifest that runs on this computer (_order), or None. One that was tested on this platform comes
+    before one still being tested there, such as the CPU's before an untested GPU build, and an untested CUDA build is not
+    taken where there is no NVIDIA GPU. KAKAPO_PREVIEW_BUILDS=1, for testing, takes the best one whatever its state."""
+    import os
+
+    order = _order(backend, platform)
+    here = [v for b in order for v in m.variants
+            if v.backend == b and b != "remote" and (platform is None or not v.platforms or platform in v.platforms)]
+    if os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() != "1":
+        no_gpu = order[0] == "cpu"
+        here = [v for v in here if not (no_gpu and v.backend == "cuda" and v.previewed(platform))]
+        if here and here[0].previewed(platform):
+            return next((v for v in here if v.backend in (order[0], "cpu") and not v.previewed(platform)), here[0])
+    return here[0] if here else None
 
 
 def remote_variant(m):

@@ -70,7 +70,7 @@ platforms = ["darwin-arm64"]
 name = "vulkan"                # an NVIDIA GPU through Vulkan: the driver has all it needs
 backend = "cuda"
 platforms = ["linux-x86_64", "windows-x86_64"]
-preview = true                 # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+preview = true                 # until it has been heard there: marked experimental
 
 [[variant]]
 name = "cpu"                   # the same program where there is no NVIDIA GPU

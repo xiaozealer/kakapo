@@ -51,7 +51,7 @@ def _bundled(backend=None) -> tuple:
     # The "cuda" builds are Linux ones. Native Windows is offered only what a manifest lists for it. A backend that was
     # asked for by name is still read in full, as registry.load does.
     here = manifest_rules.current_platform() if portable.WINDOWS and backend is None and not os.environ.get("KAKAPO_BACKEND") else None
-    key = (b, here, str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
+    key = (b, here, rg.previews(), str(rg.BUNDLED), tuple(name for name in PACKAGES if worker_package(name) and package_available(name)))
     if key not in _REGISTRIES:
         reg = rg.Registry(backend=b, platform=here, installed=False)
         entries = reg.catalogue_entries(b)

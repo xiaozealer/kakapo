@@ -54,7 +54,7 @@ store = "cache"
 name = "cuda"
 backend = "cuda"
 platforms = ["linux-x86_64", "windows-x86_64"]
-preview = ["windows-x86_64"]   # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+preview = ["windows-x86_64"]   # until it has been heard there: marked experimental
 env = "voxcpm"
 entry = "worker.py"         # OpenBMB's own package (worker.py, _CudaModel)
 memory_gb = 7

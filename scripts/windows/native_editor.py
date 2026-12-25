@@ -297,7 +297,8 @@ from kakapo import config, models, portable
 from kakapo.runtime import manifest_rules, registry, sandbox
 out = dict(platform=manifest_rules.current_platform(), utf8=sys.flags.utf8_mode, version=sys.version.split()[0],
            sandbox=sandbox.available()[0], memory=portable.memory_bytes(), models=[m["id"] for m in models.entries()],
-           builds=sorted(v.id for v in registry.load(platform=manifest_rules.current_platform()).plugins() if v.variant and v.variant.backend != "remote"))
+           builds=sorted(v.id for v in registry.load(platform=manifest_rules.current_platform()).plugins()
+                         if v.variant and v.variant.backend != "remote" and not registry.experimental(v.variant)))
 with tempfile.TemporaryDirectory() as d:
     d = Path(d).resolve()
     (d / "outside").mkdir(); (d / "plugin").mkdir(); (d / "outside/secret").write_text("x")
@@ -326,7 +327,7 @@ def silent_fixture(seconds=1.0, rate=48000) -> bytes:
     return out.getvalue()
 
 
-VERIFIED = {"hexgrad.kokoro-82m"}  # the local models tested on Windows: offered there without KAKAPO_PREVIEW_BUILDS=1
+VERIFIED = {"hexgrad.kokoro-82m"}  # the local models tested on Windows: every other one offered there is marked experimental
 
 
 def smoke(python, report=None, keep=False) -> int:
@@ -364,16 +365,16 @@ def smoke(python, report=None, keep=False) -> int:
         assert seen["link"] != "opened", "a link was opened as a recording"
         if WINDOWS:
             assert not seen["sandbox"], "model-written code must stay off: Windows has no verified sandbox"
-            assert not seen["models"] and set(seen["builds"]) == VERIFIED, f"unverified builds are offered: {seen['models']} {seen['builds']}"
+            assert set(seen["builds"]) == VERIFIED, f"builds not marked experimental: {seen['builds']}"
             return f"symbolic link: {seen['link']}"
         return "the Windows limits were not checked on this system"
 
     def catalogue():
         rows_ = studio.json("GET", "/api/plugins")["plugins"]
-        builds = {p["id"] for p in rows_ if p.get("variant") and p["variant"]["backend"] != "remote"}
+        builds = {p["id"] for p in rows_ if p.get("variant") and p["variant"]["backend"] != "remote" and not p["variant"]["experimental"]}
         studio.json("GET", "/api/setup")
-        assert not WINDOWS or builds == VERIFIED, f"unverified builds are offered: {builds}"
-        return f"builds offered: {', '.join(sorted(builds)) or 'none'}"
+        assert not WINDOWS or builds == VERIFIED, f"builds not marked experimental: {builds}"
+        return f"tested builds: {', '.join(sorted(builds)) or 'none'}"
 
     def project():
         return studio.json("GET", f"/api/projects/{seen['project']}")

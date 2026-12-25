@@ -239,8 +239,8 @@ class Variant:
     family: str = ""                 # ... loaded as this family of the runtime's
     adapter: str = ""                # ... with this file of the plugin's folder loaded by the runtime's worker
     code: str = ""                   # set by the registry, never written: the folder of the runtime that runs it
-    preview: bool | tuple = False    # not offered until it is verified there: the registry leaves it out unless asked
-                                     # (previews). A tuple names the platforms it is so on
+    preview: bool | tuple = False    # still being tested there: the studio marks it experimental and picks a tested build
+                                     # before it. A tuple names the platforms it is so on
 
     @property
     def size_mb(self) -> float:

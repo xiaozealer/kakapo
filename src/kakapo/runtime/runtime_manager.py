@@ -83,7 +83,15 @@ def available(runtime):
 
     if current_platform() not in runtime_spec(runtime).get("platforms", ()):
         return False
-    return not is_plugin_runtime(runtime) or bool(plugin_builds(runtime))
+    return not is_plugin_runtime(runtime) or bool(tested_builds(runtime))
+
+
+def tested_builds(runtime):
+    """The builds of a plugin runtime whose versions are managed here: not those still being tested on this system, which
+    come with each model (set_up_with_models)."""
+    from kakapo.runtime import manifest_rules
+
+    return [v for v in plugin_builds(runtime) if not v.previewed(manifest_rules.current_platform())]
 
 
 def set_up_with_models(runtime):
@@ -286,7 +294,7 @@ def _read_stable(runtime):
     spec, out = runtime_spec(runtime), []
     if spec.get("uses") == "plugins":
         folder = _provider(spec["plugin"])[0] if spec.get("plugin") else None
-        for v in plugin_builds(runtime):
+        for v in tested_builds(runtime):
             path = folder / v.lock
             entry = parse_lock(lock_here(path)).get(norm(spec["package"]))
             if entry is None:
@@ -1595,7 +1603,8 @@ def view(models=None):
                  "uses": spec["uses"], "available": is_on, "manage": bool(spec.get("manage")) and is_on and not by_model,
                  "reason": WITH_MODELS if by_model else spec.get("reason"), "active": active, "default": default_version(runtime, state, found=found) if is_on else None,
                  "notice": state["notices"].get(runtime), "updates": None, "stable": [], "versions": [],
-                 "builds": [{"variant": v.name, "backend": v.backend} for v in plugin_builds(runtime)] if is_on else []}
+                 "builds": [{"variant": v.name, "backend": v.backend, "experimental": v.previewed(current_platform())}
+                            for v in plugin_builds(runtime)] if is_on else []}
         mine = (models if spec["uses"] == "chat" else manager._models_of(runtime)) if entry["manage"] else []
         if entry["manage"]:
             for item in stable_versions(runtime):

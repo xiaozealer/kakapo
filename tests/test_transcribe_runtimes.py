@@ -342,7 +342,7 @@ class FasterWhisperRuntime(unittest.TestCase):
         self.assertIn("does not run on a Mac", j["why"]["en"])
         self.assertIn("mlx-audio and transformers", j["why"]["en"])
         self.assertIn("mlx-audio", j["why"]["zh"])
-        elsewhere = hub.judge(SYSTRAN, self.rt, platform="windows-x86_64", task="listening")["why"]["en"]
+        elsewhere = hub.judge(SYSTRAN, self.rt, platform="linux-aarch64", task="listening")["why"]["en"]
         self.assertIn("Available builds", elsewhere)  # what a Mac should use instead is no help there
         self.assertNotIn("mlx-audio", elsewhere)
         rows = hub.search("whisper", task="listening", get=Hub(SYSTRAN, WHISPER), platform=MAC, registry=self.bundled)
@@ -364,7 +364,7 @@ class FasterWhisperRuntime(unittest.TestCase):
         self.assertEqual((f["runtime_id"], f["family"], f["takes"], f["size_mb"]), (FW, "whisper", {"lang": True, "words": True}, 480))
         folder = hub.make(f, self.tmp / "plugins" / f["id"])
         m = mf.load(folder)
-        self.assertEqual([(v.name, v.backend) for v in m.variants], [("cuda", "cuda")])
+        self.assertEqual([(v.name, v.backend) for v in m.variants], [("cuda", "cuda"), ("cpu", "cpu")])
         self.assertIn("with the time of each word", m.about.en)
         p = rg.Registry(backend="cuda", platform=LINUX, installed=self.tmp / "plugins").get(f["id"])
         self.assertEqual((p.variant.name, p.variant.lock), ("cuda", "locks/cuda.txt"))

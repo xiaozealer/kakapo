@@ -185,6 +185,9 @@ onMounted(() => {
           <span class="glabel">
             <b>{{ o.name }}</b>
             <span class="state">{{ state(o) }}</span>
+            <span v-if="o.experimental" class="hint" data-experimental>{{
+              ui('Experimental: not fully tested on this system yet.', '实验性：尚未在此系统上完整测试。')
+            }}</span>
             <span class="hint"
               ><HardwareBadge :hardware="o" :server="o.way === 'server'" plain /> {{ detail(o) }}</span
             >

@@ -41,7 +41,7 @@ platforms = ["darwin-arm64"]
 name = "vulkan"                # an NVIDIA GPU through Vulkan, which its driver provides, and the CPU. The CUDA build
 backend = "cuda"               # (transcribe-cpp-native-cu12) is on its GitHub release only, not on PyPI, so it is not locked here
 platforms = ["linux-x86_64", "windows-x86_64"]
-preview = ["windows-x86_64"]   # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+preview = ["windows-x86_64"]   # until it has been heard there: marked experimental
 
 [runtime]
 families = "families.toml"

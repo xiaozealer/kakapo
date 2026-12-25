@@ -56,8 +56,14 @@ def task_of(op) -> str | None:
 
 
 def previews() -> bool:
-    """Whether builds still being tested (a variant's `preview`) are offered: only with KAKAPO_PREVIEW_BUILDS=1."""
-    return os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() == "1"
+    """Whether builds still being tested on this system (a variant's `preview`) are offered, marked experimental. They
+    are, unless KAKAPO_PREVIEW_BUILDS=0."""
+    return os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() != "0"
+
+
+def experimental(v, platform=None) -> bool:
+    """Whether the build `v` is still being tested on this system: what the studio marks so."""
+    return v is not None and v.previewed(platform or mf.current_platform())
 
 
 def _runtime_builds(rt, v) -> list:
@@ -75,11 +81,14 @@ def _runtime_builds(rt, v) -> list:
     return [(rv, tuple(platforms)) for rv, platforms in found.values()]
 
 
-def _built(v, builds, locks, lock_of, owner, **more) -> list:
-    """The variant `v` with the code, environment and lock of each of the runtime's `builds`: one variant for each."""
+def _built(v, builds, locks, lock_of, owner, own_word=True, **more) -> list:
+    """The variant `v` with the code, environment and lock of each of the runtime's `builds`: one variant for each.
+    own_word: the studio's own model says itself where it is a preview; any other is one wherever its runtime's build is."""
     out = []
     for i, (rv, platforms) in enumerate(builds):
         own = tuple(replace(w, owner=owner) for w in rv.weights if w.name not in {x.name for x in v.weights})  # its program
+        if not own_word:
+            more["preview"] = tuple(p for p in platforms if rv.previewed(p)) or (rv.preview is True and not platforms)
         out.append(replace(v, name=rv.name if i else v.name, python=rv.python, lock=locks.get(lock_of, rv.lock), no_deps=rv.no_deps,
                            entry=rv.entry, args=rv.args, env=rv.env, network=rv.network, stack=rv.stack, platforms=platforms,
                            weights=v.weights + own, **more))
@@ -386,7 +395,7 @@ class Registry:
         for v in m.variants:
             if not any(x.backend == v.backend for x in rt.manifest.variants):
                 raise mf.ManifestError(m.file, f"[[variant]] {v.name!r}", f"is for {v.backend}, which the runtime {rt.name} has no build for")
-            variants += _built(v, _runtime_builds(rt, v), spec.locks, lock_of, rt.id)
+            variants += _built(v, _runtime_builds(rt, v), spec.locks, lock_of, rt.id, own_word=p.source == "bundled")
         m = replace(m, variants=tuple(variants), protocol=rt.manifest.protocol,
                     model=replace(want, program=spec.convert if want.convert else ""))
         mine = select.variant_for(m, self.backend, self.platform, remote=True)
@@ -411,7 +420,7 @@ class Registry:
                 continue
             rt = self._plugins[v.runtime]
             spec = rt.manifest.runtime
-            kept += _built(v, _runtime_builds(rt, v), spec.locks, v.family, rt.id, code=rt.folder)
+            kept += _built(v, _runtime_builds(rt, v), spec.locks, v.family, rt.id, own_word=p.source == "bundled", code=rt.folder)
         if wrong and not kept:
             del self._plugins[p.id]
             return
