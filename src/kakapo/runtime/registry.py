@@ -90,7 +90,7 @@ def _built(v, builds, locks, lock_of, owner, own_word=True, **more) -> list:
         if not own_word:
             more["preview"] = tuple(p for p in platforms if rv.previewed(p)) or (rv.preview is True and not platforms)
         out.append(replace(v, name=rv.name if i else v.name, python=rv.python, lock=locks.get(lock_of, rv.lock), no_deps=rv.no_deps,
-                           entry=rv.entry, args=rv.args, env=rv.env, network=rv.network, stack=rv.stack, platforms=platforms,
+                           entry=rv.entry, args=rv.args, env=rv.env, network=rv.network, stack=rv.stack, platforms=platforms, needs_gpu=rv.needs_gpu,
                            weights=v.weights + own, **more))
     return out
 

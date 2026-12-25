@@ -319,6 +319,14 @@ def pipeline_python() -> str:
     return os.path.expanduser(_env("KAKAPO_PIPELINE_PYTHON", str(default) if default.exists() else sys.executable))
 
 
+def listening_python() -> str:
+    """Python of the director, Paraformer, emotion and quality models with PyTorch: the pipeline environment where the
+    installer made one (or KAKAPO_PIPELINE_PYTHON names one), else, as with the desktop app, a runtime of their own."""
+    if os.environ.get("KAKAPO_PIPELINE_PYTHON") or portable.env_python(workspace() / ".venv").exists():
+        return pipeline_python()
+    return worker_python("pipeline", "cuda")
+
+
 def separate_python() -> str:
     return worker_python("separate")
 

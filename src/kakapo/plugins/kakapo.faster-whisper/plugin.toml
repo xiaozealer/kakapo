@@ -35,6 +35,7 @@ memory_gb = 0                  # the library alone; each model gives its own
 name = "cuda"                  # an NVIDIA GPU
 backend = "cuda"
 preview = ["windows-x86_64"]   # until it has been heard there: marked experimental
+needs_gpu = true               # its library does not fall back to the processor; the cpu build is for that
 lock = "locks/cuda.txt"
 
 [[variant]]

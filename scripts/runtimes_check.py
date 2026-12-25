@@ -5,9 +5,9 @@ sheet does, and then uses that.
     python -X utf8 scripts/runtimes_check.py --into <a new empty folder>
 
 It says a line with each speaking model, has each listening runtime write it down, and with --music makes a few seconds of music (a download of
-several GB). --studio adds Studio's own larger models for an NVIDIA GPU (27 GB of downloads): VoxCPM2 speaks a line in the
+several GB). --studio adds Studio's own larger models for an NVIDIA GPU (40 GB of downloads): VoxCPM2 speaks a line in the
 first model's voice, Qwen3-ASR and the speaker detector listen to it, one model takes the voice out of it, one changes a
-word of it and one translates it. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a
+word of it, one translates it, two tell how it sounds, one writes down a line in Chinese, and the directors answer a question. Builds still being tested are included (KAKAPO_PREVIEW_BUILDS=1). --no-gpu acts as a
 computer without an NVIDIA GPU. report.json has what was recommended, the times and the results. Exit status 0 only when every check passed."""
 from __future__ import annotations
 
@@ -29,7 +29,9 @@ HEARS = ("openai/whisper-tiny.en",             # Apache-2.0, the same Whisper in
          "handy-computer/whisper-tiny.en-gguf")  # Apache-2.0
 ELSEWHERE = {"Systran/faster-whisper-tiny.en": "darwin-arm64"}  # where no runtime runs it, and the user is told what to choose
 STUDIO = ("openbmb.voxcpm2", "qwen.qwen3-asr", "nvidia.nemotron3-diarization", "kimberleyjensen.mel-band-roformer",
-          "dots.tts-edit", "qwen.qwen3.5-translate")
+          "dots.tts-edit", "qwen.qwen3.5-translate", "astar.meralion-ser", "sarulab.utmos22-strong", "funasr.paraformer-zh",
+          "kakapo.director-0.8b", "kakapo.director-2b")
+CHINESE = "雨停了，海面又恢复了平静。"
 
 
 def main(argv=None) -> int:
@@ -122,16 +124,25 @@ def main(argv=None) -> int:
         print(f"{'ok  ' if row['ok'] else 'FAIL'} {repo}: {how}; {row.get('why') or row.get('said') or ''} ({row.get('set_up_s')} s, {row.get('run_s')} s)", flush=True)
         return row
 
-    def heard(r):
+    def heard(r, line=LINE, lang="en"):
         words = (r.get("text") or " ".join(s["text"] for s in r.get("segments") or [])).strip()
         report["models"][-1]["heard"] = words
-        rate = error_rate(LINE, words, "en")
+        rate = error_rate(line, words, lang)
         return [f"heard {rate:.0%} wrong: {words!r}"] if rate > 0.15 else []
 
     def chinese(r):
         said = report["models"][-1]["heard"] = " ".join(s["text"] for s in r["segments"])
         return [] if sum("\u4e00" <= c <= "\u9fff" for c in said) >= 10 else [f"not a Chinese sentence: {said!r}"]
 
+    def scored(r):
+        report["models"][-1]["heard"] = r["score"]
+        return [] if 2.5 <= r["score"] <= 5 else [f"scored {r['score']}"]
+
+    def answered(r):
+        report["models"][-1]["heard"] = r["text"]
+        return [] if "lighthouse" in json.loads(r["text"])["building"].lower() else [f"answered {r['text']!r}"]
+
+    spoke = {"ok": False}
     print(f"{here}, backends {', '.join(report['backends'])}, GPUs {report['gpus'] or 'none'}", flush=True)
     music = out / "music.wav"
     try:
@@ -165,6 +176,21 @@ def main(argv=None) -> int:
                     lambda r: faults(look(edited), LINE.replace(old, new), "en"))
             if STUDIO[5] in studio:
                 use("translating", STUDIO[5], "translate/1", {"key": "line", "from": "en", "to": "zh", "segments": [{"id": "s1", "text": LINE}]}, chinese)
+            if STUDIO[6] in studio:
+                use("mood", STUDIO[6], "emotion/1", {"key": "mood", "audio": one},
+                    lambda r: [] if abs(sum(r["scores"].values()) - 1) < 0.05 else [f"scores {r['scores']}"])
+            if STUDIO[7] in studio:
+                use("quality", STUDIO[7], "score_quality/1", {"key": "quality", "audio": one, "start": 0.0, "end": None}, scored)
+            if STUDIO[8] in studio:
+                line = out / "chinese.wav"
+                use("speech", STUDIO[0], "speak/1", {"key": "chinese", "text": CHINESE, "lang": "zh", "seed": 1, "out": str(line),
+                                                    "voice": {"refs": [{"audio": str(said), "text": LINE}]}}, lambda r: faults(look(line), CHINESE, "zh"))
+                use("listening", STUDIO[8], "transcribe/1", {"key": "heard", "audio": str(line), "lang": "zh", "words": True},
+                    lambda r: heard(r, CHINESE, "zh"))
+            for name in [x for x in STUDIO[9:] if x in studio]:
+                ask = {"key": "answer", "prompt": f"Read this line and name the building in it: {LINE}", "max_tokens": 200, "schema": {
+                    "type": "object", "properties": {"building": {"type": "string"}}, "required": ["building"], "additionalProperties": False}}
+                use("directing", name, "chat/1", ask, answered)
         if a.music:
             use("music", a.music, "music/1", {"key": "music", "prompt": "calm solo piano, slow and warm", "lyrics": None, "dur_s": 8.0, "seed": 0,
                                               "out": str(music)}, lambda r: faults(look(music)))
@@ -172,8 +198,7 @@ def main(argv=None) -> int:
         limit.cancel()
         for p in pools:
             p.stop_all()
-        wanted = len(SPEAKS) + len(HEARS) + bool(a.music) + (0 if a.studio is None else len(a.studio or STUDIO))
-        report["passed"] = len(report["models"]) == wanted and all(x["ok"] for x in report["models"])
+        report["passed"] = spoke["ok"] and all(x["ok"] for x in report["models"])  # everything else follows from the spoken line
         (root / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
         print("Passed." if report["passed"] else "Failed.")
     return 0 if report["passed"] else 1

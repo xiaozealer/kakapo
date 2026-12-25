@@ -20,8 +20,8 @@ Defaults, so that a manifest says only what is its own (expand() writes them in;
 - [variant_defaults]: a table of keys every [[variant]] inherits, each of which a variant may give again to override
   it (weights included: a variant's own `weights` list replaces the inherited one whole). Its name is a table of its
   own because `[variant.defaults]` is not legal TOML beside an array of [[variant]] tables.
-- a variant's `name` is its `backend`; its `platforms` follow the backend (mlx: darwin-arm64, cuda: linux-x86_64,
-  cpu and remote: any); `entry = "worker.py"`; `lock` is locks/<name>.txt when that file (or locks/<name>.in, or a
+- a variant's `name` is its `backend`; its `platforms` follow the backend (mlx: darwin-arm64, cuda: linux-x86_64
+  and, as a preview, windows-x86_64, cpu and remote: any); `entry = "worker.py"`; `lock` is locks/<name>.txt when that file (or locks/<name>.in, or a
   requirements.in, to make it from) is in the folder, and a variant with none of them gets an empty environment:
   a plugin that needs no packages needs no lock file.
 - one variant may serve several systems (`platforms = ["linux-x86_64", "windows-x86_64"]`): its lock is then made for all
@@ -104,7 +104,8 @@ FOLDER_FUNCTIONS = ("speech_weights_dir", "cuda_weights_dir", "drama3_weights_di
 # the defaults (module docstring)
 PROTOCOL = 1
 VARIANT_DEFAULTS = "variant_defaults"  # the table every [[variant]] inherits
-PLATFORMS = {"mlx": ("darwin-arm64",), "cuda": ("linux-x86_64",)}  # a backend's platforms when a variant names none; cpu, remote: any
+PLATFORMS = {"mlx": ("darwin-arm64",), "cuda": ("linux-x86_64", "windows-x86_64")}  # a backend's platforms when a variant names none; cpu, remote: any
+UNTRIED = {"cuda": ["windows-x86_64"]}  # ... and the ones it is then a preview on: its author did not say it runs there
 ENTRY = "worker.py"
 WEIGHTS_NAME = "main"
 # what an operation's [[op]] must say beyond its contract: a vector or a score means nothing without its space or its
@@ -241,6 +242,7 @@ class Variant:
     code: str = ""                   # set by the registry, never written: the folder of the runtime that runs it
     preview: bool | tuple = False    # still being tested there: the studio marks it experimental and picks a tested build
                                      # before it. A tuple names the platforms it is so on
+    needs_gpu: bool = False          # it cannot fall back to the processor: not offered without its backend's GPU
 
     @property
     def size_mb(self) -> float:
@@ -744,7 +746,8 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
         measured=r.bool(v, "measured", where, required=False) or r.bool(memory, "measured", f"{where} memory", required=False),
         measured_on=r.str(v, "measured_on", where, required=False) or r.str(memory, "on", f"{where} memory", required=False),
         load_s=r.num(v, "load_s", where, required=False), network=network,
-        stack=r.str(v, "stack", where, required=False), weights=weights, preview=_preview(r, v, where, r.strs(v, "platforms", where)))
+        stack=r.str(v, "stack", where, required=False), weights=weights, preview=_preview(r, v, where, r.strs(v, "platforms", where)),
+        needs_gpu=r.bool(v, "needs_gpu", where, required=False))
 
 
 def _runtime_variant(r, v, where, name, backend):
@@ -991,6 +994,8 @@ def _with_defaults(v, base, protocol, folder, borrowed=False):
         v["name"] = backend
     if "platforms" not in v and backend in PLATFORMS:
         v["platforms"] = list(PLATFORMS[backend])
+        if backend in UNTRIED:
+            v.setdefault("preview", list(UNTRIED[backend]))
     if borrowed or "runtime" in v:
         borrowed = True  # its code and environment are its runtime's: no entry or lock of its own
     elif protocol != 0 and "entry" not in v:

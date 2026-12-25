@@ -18,10 +18,17 @@ from .manifest_rules import Manifest, ManifestError, current_platform
 
 
 def unavailable(name, variants, here=None):
-    """Explain the builds a plugin actually ships, including platform-limited CPU builds."""
+    """Why none of a plugin's builds can be used on `here`: the GPU or the library it cannot do without, else the builds
+    it does ship, including platform-limited CPU builds."""
     here = here or current_platform()
+    local = [v for v in variants if v.backend != "remote"]
+    if any(v.needs_gpu and (not v.platforms or here in v.platforms) for v in local):
+        return {"en": f"{name} needs an NVIDIA GPU, and none was found on this computer.", "zh": f"{name} 需要 NVIDIA 显卡，这台电脑上没有找到。"}
+    if local and all(v.backend == "mlx" for v in local):
+        return {"en": f"{name} is built on MLX, which runs only on Apple-silicon Macs. It has no build for {here} yet.",
+                "zh": f"{name} 基于 MLX，只能在 Apple 芯片的 Mac 上运行，还没有适合 {here} 的版本。"}
     labels = {"darwin-arm64": ("Apple-silicon Mac", "Apple 芯片 Mac"),
-              "linux-x86_64": ("Linux x86-64 / WSL2", "Linux x86-64 / WSL2"),
+              "linux-x86_64": ("Linux x86-64", "Linux x86-64"),
               "windows-x86_64": ("Windows x86-64", "Windows x86-64")}
 
     def builds(index):
