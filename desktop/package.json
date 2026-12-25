@@ -36,6 +36,12 @@
       "category": "AudioVideo",
       "icon": "../docs/media/icon.png",
       "syncDesktopName": true
+    },
+    "deb": {
+      "fpm": [
+        "--depends=libgomp1",
+        "--depends=libvulkan1"
+      ]
     }
   },
   "devDependencies": {

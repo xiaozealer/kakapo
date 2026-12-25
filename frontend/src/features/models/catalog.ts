@@ -324,9 +324,10 @@ function row(p: Plugin) {
     lic = p.licence ?? {}
   const { model, added, installed, running, progress, measured, action, removable, fetches, showNext } =
     modelStatus(p, job, INFO?.speech)
-  const cuda = SETUP.data?.backend === 'cuda' && v?.backend !== 'cpu',
-    card = SETUP.data?.gpus?.[0]
-  const restricted = cuda && !!card && !!v && v.memory_gb > card.vram_gb
+  // Without a card, or with a CPU build, a model takes the computer's own memory.
+  const card = v?.backend === 'cpu' ? undefined : SETUP.data?.gpus?.[0]
+  const cuda = SETUP.data?.backend === 'cuda' && !!card
+  const restricted = cuda && !!v && v.memory_gb > card.vram_gb
   const labels: Record<string, string> = {
     yes: tr('commercial use allowed'),
     conditional: tr('commercial use under conditions'),
@@ -350,7 +351,7 @@ function row(p: Plugin) {
     details = cuda
       ? [
           tr('{size} download', { size: gb(v.download_mb) }),
-          restricted ? tr("{mem}: more than this GPU's {vram} GB", { mem, vram: card!.vram_gb }) : mem,
+          restricted ? tr("{mem}: more than this GPU's {vram} GB", { mem, vram: card.vram_gb }) : mem,
         ].join(' · ')
       : tr('{size} download · about {gb} GB memory', { size: gb(v.download_mb), gb: v.memory_gb })
   }

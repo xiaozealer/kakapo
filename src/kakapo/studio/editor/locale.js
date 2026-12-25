@@ -84,6 +84,7 @@ const SRV = [
   srv("([\\d.]+) min of audio", "{1} min of audio"), srv("(\\d+) speaker\\(s\\)", "{1} speaker(s)"),
   srv("(.+) \\((\\d+) of (\\d+)\\)", "{1} ({2} of {3})"),
   srv("(.+) could not start here: choose another speech model under Models", "{1} could not start here: choose another speech model under Models"),
+  srv("(.+) needs (\\S+), a system library: install it \\(on Ubuntu or Debian: (sudo apt install \\S+)\\), then restart Kakapo", "{1} needs {2}, a system library: install it (on Ubuntu or Debian: {3}), then restart Kakapo"),
   srv("casting (.+)", "casting {1}"), srv("(\\d+) lines to generate", "{1} lines to generate"),
   // a bank build's step that stopped (pipeline/buildbank.py): its label, and the step's own sentence (below) inside
   srv("(.+?): (\\S+) stopped with exit code (-?\\d+): (.*)", "{1}: {2} stopped with exit code {3}: {4}"),

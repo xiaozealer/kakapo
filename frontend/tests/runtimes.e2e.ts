@@ -483,3 +483,33 @@ test('on Windows, Runtimes says what comes with a model and what is for other co
   await expect(group('For other computers')).toContainText('MLX-LM')
   await expect(group('For other computers')).toContainText('Does not run on this computer.')
 })
+
+for (const [gpus, words] of [
+  [[], '5.0 GB download · about 7 GB memory'],
+  [[{ name: 'RTX 4090', vram_gb: 24, driver: '1' }], '5.0 GB download · 7 GB of GPU memory (VRAM)'],
+] as const)
+  test(`a model's memory is ${gpus.length ? 'the graphics card’s' : 'the computer’s when it has no NVIDIA GPU'}`, async ({
+    page,
+  }) => {
+    const id = 'indexteam.indextts2'
+    const catalog = await (await page.request.get('/api/plugins')).json()
+    const model = catalog.plugins.find((p: { id: string }) => p.id === id)
+    model.variant = { name: 'cuda', backend: 'cuda', memory_gb: 7, measured: true, download_mb: 5000 }
+    model.state = {
+      runs_here: true,
+      environment: { makes: true },
+      weights: [{ present: false }],
+      download_mb: 5000,
+    }
+    await page.route('**/api/plugins', (route) => route.fulfill({ json: catalog }))
+    const setup = await (await page.request.get('/api/setup')).json()
+    await page.route('**/api/setup', (route) =>
+      route.fulfill({ json: { ...setup, backend: 'cuda', gpus } }),
+    )
+    await page.goto('/')
+    await page.locator('#studio-shortcuts').getByText('Models').click()
+    const sheet = page.locator('#setupsheet')
+    await sheet.getByRole('button', { name: 'Add model', exact: true }).click()
+    await sheet.getByRole('searchbox', { name: /Filter this library/ }).fill('indextts')
+    await expect(sheet.locator(`[data-plugin="${id}"]`)).toContainText(words)
+  })

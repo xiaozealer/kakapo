@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 import soundfile as sf
 
@@ -173,8 +174,12 @@ def choices(registry, workspace=None) -> list:
     return out
 
 
-def cannot(name) -> str:
-    """The user's sentence for the lines a speech model cannot make here (the page translates it: index.html)."""
+def cannot(name, why="") -> str:
+    """The user's sentence for the lines a speech model cannot make here (the page translates it: index.html). why: what
+    its worker said; a Linux library its program lacks is named, since another model of that runtime lacks it too."""
+    lib = re.search(r"error while loading shared libraries: (lib[\w+-]+)\.so\.(\d+)", why or "")
+    if lib:
+        return f"{name} needs {lib[1]}{lib[2]}, a system library: install it (on Ubuntu or Debian: sudo apt install {lib[1]}{lib[2]}), then restart Kakapo"
     return f"{name} could not start here: choose another speech model under Models"
 
 
@@ -225,7 +230,7 @@ class SpeakService:
         when there is none, or its worker could not start here (until refresh())."""
         p = self.find(version)
         if p is None or p.manifest.protocol != 1 or p.variant is None or not p.manifest.serves(OP) or p.id in self.unavailable:
-            raise PluginUnavailable(cannot(p.name if p is not None else self.engine.version if version is None else version))
+            raise PluginUnavailable(cannot(p.name, self.unavailable.get(p.id)) if p is not None else cannot(self.engine.version if version is None else version))
         return p
 
     def find(self, version=None):
@@ -251,7 +256,7 @@ class SpeakService:
         self.unavailable[plugin.id] = why
         print(f"{plugin.name}: its plugin's worker cannot start here ({why}); its lines fail until it is set up again "
               "or another speech model is chosen", flush=True)
-        raise PluginUnavailable(cannot(plugin.name))
+        raise PluginUnavailable(cannot(plugin.name, why))
 
     # ---------------- a line as a neutral request
     def _speaker(self, voice):
