@@ -19,6 +19,7 @@
 !/scripts/
 !/ios/
 !/sdk/
+!/vm_testing/
 # Optional workers live outside this checkout.
 /external/
 
@@ -64,3 +65,8 @@ xcuserdata/
 
 # Keep review-only recordings and demo sources outside repository history.
 /docs/media/showcase/
+
+!/desktop/
+/desktop/node_modules/
+/desktop/out/
+/desktop/dist/

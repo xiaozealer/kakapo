@@ -46,7 +46,7 @@ import threading
 import time
 import traceback
 
-from kakapo import book_memory, book_project, ebook
+from kakapo import book_memory, book_project, ebook, portable
 from kakapo.storage import write_json
 
 KINDS_READ = {"body"}
@@ -148,7 +148,7 @@ class Shelf:
                 "file": os.path.basename(filename), "sha256": h.hexdigest(), "added": time.time(), "traditional": bool(book.get("traditional")),
                 "simplify": bool(book.get("traditional")), "cover": cover, "chapters": chapters, "characters": {}}
         write_json(os.path.join(tmp, "book.json"), meta)
-        os.replace(tmp, d)
+        portable.replace(tmp, d)
         return meta
 
     def get(self, bid):

@@ -23,6 +23,7 @@ HAVE_WEB = bool(importlib.util.find_spec("fastapi") and importlib.util.find_spec
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = read_page()
 VOX, BREEZE, DRAMA = "openbmb.voxcpm2", "breezeblue.breeze-tts2", "fishaudio.drama3"
+KOKORO = "hexgrad.kokoro-82m"
 
 
 def tone(path, hz, seconds=5.0, sr=24000):
@@ -185,6 +186,60 @@ class MakeTest(WorkspaceCase):
         self.assertEqual(self.engine.narrator(), "NARRATOR")
         self.assertEqual(len(r["voices"]), 3)
         self.assertEqual(self.make(Designer(by_sex))["voices"], [])
+
+
+class OwnVoicesTest(WorkspaceCase):
+    """A model that only speaks in voices of its own (Kokoro) also gives a newcomer the three voices, with no recording."""
+
+    def setUp(self):
+        super().setUp()
+        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "1"}):
+            self.reg = rg.load(backend="cpu", platform="windows-x86_64", installed=False)
+        self.engine, self.plugin = speech_engine(self), self.reg.get(KOKORO)
+        self.sent = []
+
+    def run_items(self, plugin, items):
+        self.sent += items
+        for it in items:
+            tone(it["out"], 230.0)  # one pitch for all: the voice's sex is the model's word, not measured
+        return [{"ok": True, "key": it["key"], "audio": {"dur": 5.0}} for it in items]
+
+    def test_it_is_the_model_offered_where_none_designs(self):
+        self.assertEqual(starter.offer(self.reg).id, KOKORO)
+        self.assertEqual(starter.designer(self.reg, ready=lambda p: p.id == KOKORO).id, KOKORO)
+        self.assertFalse(starter.designs(self.plugin))
+
+    def test_a_model_that_designs_comes_before_one_of_its_own_voices(self):
+        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": "1"}):
+            reg = rg.load(backend="cuda", platform="linux-x86_64", installed=False)
+        self.assertEqual(starter.offer(reg).id, VOX)
+        both = lambda p: p.id in (VOX, KOKORO)  # noqa: E731
+        self.assertEqual(starter.designer(reg, ready=both).id, VOX)
+        self.assertEqual(starter.designer(reg, ready=both, prefer=KOKORO).id, KOKORO)  # the one in use
+
+    def test_each_voice_is_one_of_the_models_and_its_lines_keep_it(self):
+        op = self.plugin.manifest.op("speak/1")
+        for lang, names in (("en", ["Narrator", "Emma", "James"]), ("zh", ["旁白", "小雅", "小林"])):
+            with self.subTest(lang=lang):
+                self.sent.clear()
+                r = starter.make(self.engine, self.plugin, self.run_items, lang=lang, log=lambda m: None)
+                self.assertEqual([(v["name"], v["flag"]) for v in r["voices"]], [(n, None) for n in names])
+                self.assertEqual(len(self.sent), 3)  # one take each
+                by_id = {p.id: p for p in op.voice.presets}
+                chosen = [by_id[i["voice"]["preset"]] for i in self.sent]
+                self.assertEqual([p.gender for p in chosen], ["male", "female", "male"])
+                self.assertEqual({p.lang for p in chosen}, {lang})
+                self.assertEqual(len({p.id for p in chosen}), 3)
+                spoken = self.engine.presets(self.plugin.id, op.voice.presets, op.voice.default_preset, lang)
+                self.assertEqual([spoken[n] for n in names], [p.id for p in chosen])  # what was heard is what reads the lines
+
+    def test_the_speech_service_sends_it_as_speech(self):
+        service = self.engine.speech
+        with mock.patch.object(service, "_worker_run", return_value={"items": [{"ok": True}]}) as run:
+            service.design(self.plugin, [{"key": "a"}])
+            self.assertEqual(run.call_args.args[1], "speak/1")
+            service.design(rg.load(backend="mlx", platform="darwin-arm64", installed=False).get(VOX), [{"key": "a"}])
+            self.assertEqual(run.call_args.args[1], "design_voice/1")
 
 
 class NeedsTest(unittest.TestCase):

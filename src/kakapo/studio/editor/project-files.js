@@ -153,7 +153,10 @@ async function chOpenCopy() {
     : t("Opened a copy in the timeline."), r.skipped ? 6000 : 3000);
 }
 $("projaddbtn").onclick = () => {  // New Project… (a server with projects), Open a Book…, New Chapter (a studio that keeps them)
-  $("new-proj").hidden = PJ.list == null; $("new-own").hidden = !OWNS; openPop($("newmenu"), $("projaddbtn"), "right");
+  $("new-proj").hidden = PJ.list == null; $("new-own").hidden = !OWNS;
+  $("draft-export").hidden = !ownLocal();
+  $("draft-import").hidden = !OWNS;
+  openPop($("newmenu"), $("projaddbtn"), "right");
 };
 $("newprojform").onsubmit = newProject;
 $("newprojcancel").onclick = () => $("newprojsheet").close();

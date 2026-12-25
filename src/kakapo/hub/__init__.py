@@ -80,12 +80,29 @@ class Runtime:
         # what to say on a computer it does not run on, when "does not run on this computer" is not enough (its
         # families file's [not_here] {en, zh}: faster-whisper on a Mac, where other runtimes run the same models)
         nh = self.table.get("not_here")
-        self.not_here = nh if isinstance(nh, dict) and nh.get("en") and nh.get("zh") else None
+        self._not_here = nh if isinstance(nh, dict) and nh.get("en") and nh.get("zh") else None
         self.label = f"{self.table.get('runtime', plugin.name)} {self.native_version or self.table.get('version', plugin.manifest.version)}"
         variants = plugin.manifest.variants
         self.platforms = sorted({x for v in variants for x in v.platforms}) if all(v.platforms for v in variants) else []
         tried = Path(plugin.folder) / "tried.toml"  # the families a maintainer verified (runtime/verify.py ship)
         self.tried = tomllib.loads(tried.read_text(encoding="utf-8")) if tried.is_file() else {}
+
+    def not_here(self, here) -> dict:
+        """Why it does not run on the platform `here`: its own sentence for that platform, else the builds there are."""
+        from kakapo.runtime import manifest as mf
+
+        own = self._not_here
+        if own and here in own.get("platforms", [here]):
+            return {"en": own["en"], "zh": own["zh"]}
+        return mf.unavailable(self.label, self.plugin.manifest.variants, here)
+
+    def variants(self) -> list:
+        """What a model of it says of each of its builds: (name, backend), and the platforms when they are not the
+        ones a manifest takes for that backend."""
+        from kakapo.runtime.manifest_rules import PLATFORMS
+
+        return [(v.name, v.backend, *([list(v.platforms)] if v.preview and v.platforms != PLATFORMS.get(v.backend, ()) else []))
+                for v in self.plugin.manifest.variants]
 
     def rule(self, task):
         """Its [[runtime.search]] for a kind of work, or None."""
@@ -322,9 +339,7 @@ def judge(x, rt, config=None, platform=None, task="speech", native=False) -> dic
     if x.get("private"):
         return no("It is a private repository.", "这是一个私有仓库。")
     if rt.platforms and here not in rt.platforms:
-        if rt.not_here:
-            return no(rt.not_here["en"], rt.not_here["zh"])
-        out["why"] = mf.unavailable(runtime, rt.plugin.manifest.variants, here)
+        out["why"] = rt.not_here(here)
         return out
     libs = {str(x.get("library_name") or "").lower()} | {str(t).lower() for t in x.get("tags") or []}
     conv = converted(x, rt, fam, contract, config)
@@ -472,7 +487,7 @@ def _listed(rt, fam, row, task, platform=None, installed=None) -> dict:
            "clone": bool(row.get("clone")), "tried": bool(row.get("tried")), "runtime": rt.id, "contract": contract}
     if rt.platforms and here not in rt.platforms:
         out["runs"] = False
-        out["why"] = dict(rt.not_here) if rt.not_here else mf.unavailable(rt.label, rt.plugin.manifest.variants, here)
+        out["why"] = rt.not_here(here)
         return out
     out["notes"] = _notes(contract, row, rt.label)
     return out
@@ -842,7 +857,7 @@ def inspect(repo: str, get=None, platform=None, task="speech", registry=None, si
             "gated": bool(x.get("gated")), "tried": j["tried"], "notes": j["notes"], "read_on": date.today().isoformat(),
             "runtime": rt.label, "runtime_id": rt.id, "contract": contract, "skip": skip, "only": only, "convert": j["convert"],
             **({"native": True, "runtime_version": rt.native_version} if row.get("native") else {}),
-            "variants": [(v.name, v.backend) for v in rt.plugin.manifest.variants]}
+            "variants": rt.variants()}
 
 
 def skipped(rt, names) -> list:
@@ -920,7 +935,7 @@ def _inspect_listed(rt, fam, row, task, get, platform=None) -> dict:
             "read_on": date.today().isoformat(), "runtime": rt.label, "runtime_id": rt.id, "contract": contract, "skip": [],
             "only": list(row["files"]), "path": row["path"] if "path" in row else row.get("folder") or "",
             "session": dict(row.get("session") or {}), "dur_s": "emulated" if row.get("length") == "emulated" else "native",
-            "variants": [(v.name, v.backend) for v in rt.plugin.manifest.variants]}
+            "variants": rt.variants()}
 
 
 def presets_of(voices, row, langs) -> list:
@@ -1022,12 +1037,13 @@ def manifest(f: dict) -> str:
     ]
     if f["licence_files"]:
         lines.append(f"files = {_list(f['licence_files'])}")
-    for name, backend in f.get("variants") or [("mlx", "mlx")]:  # one per build of the runtime; its code and platforms are the runtime's
+    for name, backend, *platforms in f.get("variants") or [("mlx", "mlx")]:  # one per build of the runtime; its code is the runtime's
         lines += [
             "",
             "[[variant]]",
             f"name = {_q(name)}",
             f"backend = {_q(backend)}",
+            *(f"platforms = {_list(x)}" for x in platforms),
             f"memory_gb = {f['memory_gb']}                   # a guess from the size of the weights",
             "measured = false",
             "[[variant.weights]]",

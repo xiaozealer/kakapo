@@ -132,7 +132,7 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 ## 快速开始
 
-在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 下载 macOS、Windows（WSL2）或 Linux 预览版安装包。首次启动和校验下载文件的步骤见[安装指南](docs/USAGE.md#packaged-previews)。如果想从源码安装，请按以下步骤操作。
+在 [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) 下载 macOS、Windows 或 Linux 预览版安装包，其中包括无需 WSL2 和 NVIDIA 显卡的 Windows 与 Linux 桌面应用（实验版）。首次启动和校验下载文件的步骤见[安装指南](docs/USAGE.md#packaged-previews)。如果想从源码安装，请按以下步骤操作。
 
 需要 Apple 芯片的 Mac，或配有 NVIDIA 显卡的 x86-64 Linux 或 WSL2。Linux 和 WSL2 仍处于实验阶段。[环境要求](docs/USAGE.md#requirements)
 

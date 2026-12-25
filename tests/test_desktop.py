@@ -33,12 +33,19 @@ if os.environ.get("FAKE_FAIL"):
     print("OSError: the stand-in studio does not start", flush=True)
     sys.exit(1)
 port = int(sys.argv[sys.argv.index("--port") + 1])
+from kakapo.studio.workspace_lock import hold_workspace, WorkspaceBusy
+marker = next((a.split("=")[1] for a in sys.argv if a.startswith("--launch-id=")), None)
+lock = hold_workspace("work", mode="launcher" if marker else "server", port=port, launch_id=marker)
+try:
+    lock.__enter__()
+except WorkspaceBusy:
+    sys.exit(73)
 started = time.time()
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             open("work/page-hits", "a").write(self.headers.get("User-Agent", "") + "\\n")
-        body = b"<title>stand-in studio</title>" if self.path == "/" else json.dumps({{"started": started}}).encode()
+        body = b"<title>stand-in studio</title>" if self.path == "/" else json.dumps({{"started": started, "launchId": marker}}).encode()
         self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a):
         pass
@@ -165,6 +172,7 @@ class AppTest(unittest.TestCase):
         (self.home / "scripts").mkdir()
         shutil.copy(ROOT / "scripts/launch.sh", self.home / "scripts/launch.sh")
         (self.home / ".venv/bin").mkdir(parents=True)
+        (self.home / ".venv/bin/python").symlink_to(sys.executable)
         for path, text in ((self.home / ".venv/bin/kakapo", STUDIO), (self.home / "browser", BROWSER)):
             path.write_text(text.format(python=sys.executable))
             path.chmod(0o755)
@@ -341,6 +349,9 @@ class WindowsLauncherTest(unittest.TestCase):
         self.assertIn("browser --app=http://localhost:8770/", calls[1])
         self.assertIn("--user-data-dir=", calls[1])
         self.assertIn("launch.sh stop", calls[2])
+        marker = calls[0].split("KAKAPO_LAUNCH_ID=")[1].split()[0]
+        self.assertRegex(marker, "^[0-9a-f]{32}$")
+        self.assertIn("KAKAPO_LAUNCH_ID=" + marker, calls[2])
 
     def test_a_studio_that_was_running_is_left_running(self):
         r, calls = self.launch(says="Kakapo is already running at http://localhost:8770")
@@ -368,3 +379,16 @@ class WindowsLauncherTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_native_windows_app_uses_a_known_executable_without_a_shell(tmp_path):
+    exe = tmp_path / "Programs" / "kakapo-desktop" / "Kakapo Preview.exe"
+    exe.parent.mkdir(parents=True)
+    exe.touch()
+    with (patch.dict(os.environ, {"LOCALAPPDATA": str(tmp_path), "KAKAPO_DESKTOP_EXE": ""}),
+          patch.object(sys, "platform", "win32"), patch.object(subprocess, "Popen") as start):
+        assert desktop.main([]) == 0
+        start.assert_called_once_with([str(exe)], cwd=exe.parent)
+        os.environ["KAKAPO_DESKTOP_EXE"] = "untrusted.exe"
+        assert desktop.main([]) == 1
+        assert start.call_count == 1

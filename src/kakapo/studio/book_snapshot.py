@@ -8,7 +8,7 @@ from tempfile import mkdtemp
 
 from fastapi import HTTPException
 
-from kakapo import book_project, books
+from kakapo import book_project, books, portable
 from kakapo.project.model import ProjectError
 from kakapo.project.store import LOCKED
 
@@ -51,7 +51,7 @@ def _rollback(paths):
                     if saved is None:
                         path.unlink(missing_ok=True)
                     else:
-                        saved.replace(path)
+                        portable.replace(saved, path)
                 except OSError:
                     # Keep the recovery copy if the filesystem itself is failing.
                     backups.pop(path.parent, None)

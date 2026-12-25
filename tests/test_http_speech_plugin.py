@@ -15,11 +15,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
+import kakapo
 from kakapo.runtime import protocol
 from kakapo.runtime.worker import WorkerClient
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = ROOT / "src" / "kakapo" / "plugins" / "generic.http-speech"
+# Exercise the worker shipped with the interpreter's Kakapo, including packaged desktop builds.
+PLUGIN = Path(kakapo.__file__).resolve().parent / "plugins" / "generic.http-speech"
 KEY = "sk-test-0123456789abcdef-SECRET"
 RATE = 24000
 

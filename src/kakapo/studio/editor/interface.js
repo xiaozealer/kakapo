@@ -9,8 +9,15 @@ function deferFinderOpen(event) {
   if (typeof event.detail?.project === "string") launchProject = event.detail.project;
 }
 window.addEventListener("studio:openProject", deferFinderOpen, true);
-function startStudio(ui) {
+async function startStudio(ui) {
   studioUI = ui;
+  if (globalThis.kakapoDesktop) {
+    try { await desktopRestore(); }
+    catch (e) {
+      $("lines").innerHTML = emptyState("warn", t("Could not start"), e.message);
+      return;
+    }
+  }
   AB.open = pref("strip") === "1";
   abRender();
   loadExports();

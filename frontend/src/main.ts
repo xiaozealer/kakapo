@@ -16,5 +16,10 @@ const store = useStudio(pinia)
 const ui = { views: surfaces, refresh: store.refresh, lineActions, clearActions }
 declare function startStudio(controls: typeof ui): void
 
-createApp(App).use(pinia).use(i18n).mount('#studio-app')
-startStudio(ui)
+declare function desktopPrepare(): Promise<void>
+async function mountStudio() {
+  if ('kakapoDesktop' in window) await desktopPrepare()
+  createApp(App).use(pinia).use(i18n).mount('#studio-app')
+  startStudio(ui)
+}
+void mountStudio()

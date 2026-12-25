@@ -143,9 +143,9 @@ class StudioApiTest(WorkspaceCase):
             m = self.client.get("/api/models").json()
             options = [(o["id"], o["available"]) for o in m["speech"]["options"]]  # no VoxCPM environment in this workspace
             drama = [("drama3", False)]  # MLX weights or a separately managed local server
-            # then every other speak/1 plugin that clones a voice and runs here (CosyVoice3 on a Mac), not set up in this workspace
-            cosy = [("funaudiollm.cosyvoice3", False)] if config.backend() == "mlx" else []
-            self.assertEqual((m["speech"]["current"], options), ("2.0", drama + [("voxcpm2", False), ("2.0", True)] + cosy))
+            # then every other speak/1 plugin that runs here (CosyVoice3 on a Mac, Kokoro elsewhere), not set up in this workspace
+            other = [("funaudiollm.cosyvoice3" if config.backend() == "mlx" else "hexgrad.kokoro-82m", False)]
+            self.assertEqual((m["speech"]["current"], options), ("2.0", drama + [("voxcpm2", False), ("2.0", True)] + other))
             self.assertEqual(self.client.post("/api/model", json={"speech": "voxcpm2"}).status_code, 400)  # its environment is missing
             self.assertEqual(self.client.post("/api/model", json={"speech": "2.5"}).status_code, 400)  # dropped
             self.assertEqual(self.client.post("/api/model", json={"llm": "nope"}).status_code, 400)  # not a chat model's folder (test_llm_builtin has the rest)

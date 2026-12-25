@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from kakapo import books, script
+from kakapo import books, portable, script
 from kakapo.project.store import LOCKED
 from kakapo.studio import books_api
 from kakapo.studio.timeline_plan import revision
@@ -267,7 +267,7 @@ def test_restore_failure_keeps_the_backup_and_still_restores_the_neighbor(desk, 
     first, second = text / "1.txt", text / "2.txt"
     before = first.read_bytes(), second.read_bytes()
     proposal = preview(desk, fresh, "merge_chapters")
-    replace = Path.replace
+    replace = portable.replace
 
     def fail(_):
         raise OSError("Simulated publication failure")
@@ -278,7 +278,7 @@ def test_restore_failure_keeps_the_backup_and_still_restores_the_neighbor(desk, 
         return replace(path, target)
 
     monkeypatch.setattr(shelf, "save", fail)
-    monkeypatch.setattr(Path, "replace", restore)
+    monkeypatch.setattr(portable, "replace", restore)
     act(desk, proposal, status=409)
     backup, = text.glob(".edit-*/1.txt")
     assert (backup.read_bytes(), second.read_bytes()) == before

@@ -1,0 +1,2 @@
+# The same packages as locks/metal.in, for Linux.
+-r metal.in

@@ -9,6 +9,8 @@ import tempfile
 from contextlib import contextmanager, suppress
 from pathlib import Path
 
+from kakapo import portable
+
 
 @contextmanager
 def locked_update(path):
@@ -63,7 +65,7 @@ def atomic_output(path, *, suffix=None):
     os.close(fd)
     try:
         yield tmp
-        os.replace(tmp, path)
+        portable.replace(tmp, path)
         for listener in list(_LISTENERS):
             with suppress(Exception):
                 listener(str(path))

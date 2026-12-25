@@ -18,4 +18,10 @@ function toast(m, ms = 2600) {  // a HUD message; a manual popover, so it shows 
 }
 const api = async (url, body) => { const r = await fetch(url, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {}); if (!r.ok) throw srvError((await r.json().catch(() => ({}))).detail, r.statusText); return r.json(); };
 const lines = () => LINES[MODE];
-const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem("studio." + k); localStorage.setItem("studio." + k, v); } catch (e) { return null; } };
+const pref = (k, v) => {
+  try {
+    if (v === undefined) return localStorage.getItem("studio." + k);
+    localStorage.setItem("studio." + k, v);
+  } catch (e) { return null; }
+  if (globalThis.kakapoDesktop && k !== "ownmoved") desktopPreference(k, String(v));
+};

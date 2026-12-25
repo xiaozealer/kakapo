@@ -72,6 +72,7 @@ from kakapo.studio import generation_settings
 from kakapo.studio.casting import CastReq
 from kakapo.studio.narration import Narration
 from kakapo.studio.page import PAGE, WEB, HashedAssets, MissingBundle, studio_html
+from kakapo.studio.workspace_lock import WorkspaceBusy, hold_workspace, process_alive
 from kakapo.tts import degree, joining
 
 STARTED = round(time.time(), 3)  # when this studio started: one that answers with another time was restarted (Kakapo.app then loads the page again)
@@ -393,6 +394,7 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
         name, version = engine.shown()
         proof = getattr(app.state, "files_proof", None)
         return {**({"filesProof": proof} if proof else {}),
+                **({"launchId": app.state.launch_id} if getattr(app.state, "launch_id", None) else {}),
                 "engine": name, "model": engine.exp, "version": version, "speech": engine.version, "facts": fx,
                 "status": engine.status(), "started": STARTED, **voices_api.voice_summary(engine, VREP, url_of),
                 "first_person": TAGS.get("first_person") if engine.meta["audiobook"] else None, "moods": MOODS, "llm": llm.ready(),
@@ -689,17 +691,8 @@ def watch_parent(pid, on_gone, every=2.0):
     """Calls on_gone() once process `pid` has ended (checked every `every` seconds, in a daemon thread). Kakapo.app
     starts its own studio with KAKAPO_PARENT_PID set to itself: a studio left by an app that crashed or was force
     quit stops by itself, models and all, instead of answering the next app with old code."""
-    def alive():
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except PermissionError:  # another user's process of that number: still there
-            return True
-        return True
-
     def watch():
-        while alive():
+        while process_alive(pid):
             time.sleep(every)
         on_gone()
 
@@ -708,14 +701,21 @@ def watch_parent(pid, on_gone, every=2.0):
     return t
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog="kakapo studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--host", default="127.0.0.1", help="address to listen on (default: this machine only)")
-    ap.add_argument("--port", type=int, default=8770)
-    ap.add_argument("--sample_ep", default=None, help="episode shown as the sample chapter (default: the first held-out episode, if any)")
-    args = ap.parse_args(argv)
-    root = config.enter_workspace()
-    config.ensure_ffmpeg()
+@contextlib.contextmanager
+def locked_workspace(*, mode, port=None, launch_id=None):
+    """Own the workspace before enter_workspace() can migrate any models."""
+    root = config.workspace()
+    if not root.is_dir():
+        raise SystemExit(f"workspace folder not found: {root} (set KAKAPO_WORKSPACE or run from the workspace)")
+    with hold_workspace(root / "work", mode=mode, port=port, launch_id=launch_id):
+        os.environ["KAKAPO_WORKSPACE"] = str(root)  # resolve relative paths before chdir
+        config.enter_workspace()
+        config.ensure_ffmpeg()
+        _restore_settings(root)
+        yield root
+
+
+def _restore_settings(root):
     saved = WorkspaceSettings(root).read()  # the models last chosen in the studio
     if saved.get("llm_path") and "KAKAPO_LLM_PATH" not in os.environ:  # the chat model's folder chosen under Models
         os.environ["KAKAPO_LLM_PATH"] = saved["llm_path"]
@@ -734,39 +734,69 @@ def main(argv=None):
         os.environ["KAKAPO_BATCH"] = str(batch)
     if isinstance(saved.get("idle_unload_s"), (int, float)) and "KAKAPO_IDLE_UNLOAD_S" not in os.environ:  # Unload when idle
         os.environ["KAKAPO_IDLE_UNLOAD_S"] = str(saved["idle_unload_s"])
-    sample_ep = args.sample_ep
+
+
+def configured_app(root, *, key=None, sample_ep=None):
+    """Call inside locked_workspace. Only the explicit server mode passes a phone key."""
     if sample_ep is None:
         held_out = read_json(os.path.join(root, "work/sel/voices.json"), {}).get("test_eps") or []
         sample_ep = held_out[-1] if held_out else ""
+    return create_app(build_engine(), sample_ep, key=key)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="kakapo studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--host", default="127.0.0.1", help="address to listen on (default: this machine only)")
+    ap.add_argument("--port", type=int, default=8770)
+    ap.add_argument("--sample_ep", default=None, help="episode shown as the sample chapter (default: the first held-out episode, if any)")
+    ap.add_argument("--launch-id", help=argparse.SUPPRESS)  # non-secret launch.sh session marker
+    args = ap.parse_args(argv)
+    try:
+        with locked_workspace(mode="launcher" if args.launch_id else "server", port=args.port, launch_id=args.launch_id) as root:
+            _serve(root, args)
+    except WorkspaceBusy as exc:
+        print(exc, flush=True)
+        raise SystemExit(73) from None
+
+
+def _serve(root, args):
     key = phone_key()
     where = listen(args.host, key)
     args.host = where["host"]
     import socket
 
+    family = socket.AF_INET6 if ":" in args.host else socket.AF_INET
+    with socket.socket(family) as listener:
+        exclusive = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+        listener.setsockopt(socket.SOL_SOCKET, exclusive if exclusive is not None else socket.SO_REUSEADDR, 1)
+        try:
+            listener.bind((args.host, args.port))
+        except OSError:
+            raise SystemExit(f"Cannot bind Studio to {args.host} on port {args.port}. Check the address or select a free port.") from None
+        # Keep the original socket through startup, including the Windows exclusive bind.
+        args.port = listener.getsockname()[1]
+        app = configured_app(root, key=key, sample_ep=args.sample_ep)
+        app.state.launch_id = args.launch_id
+        _run_server(app, args, key, where, listener)
+
+
+def _run_server(app, args, key, where, listener):
     import uvicorn
 
-    with socket.socket() as probe:  # a clear message instead of uvicorn's traceback when the port is taken
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind((args.host, args.port))
-        except OSError:
-            raise SystemExit(f"Port {args.port} is in use: the studio may be running already (open http://localhost:{args.port}), "
-                             f"or start it on another port: kakapo studio --port {args.port + 1}") from None
-    app = create_app(build_engine(), sample_ep, key=key)
+    service = uvicorn.Server(uvicorn.Config(app, port=args.port, log_level="warning", **where))
     shown = "localhost" if args.host in ("127.0.0.1", "0.0.0.0", "localhost") else args.host
     print(f"Kakapo is running at http://{shown}:{args.port}  (open it in your browser; Ctrl-C stops it)", flush=True)
     if key and args.host == "0.0.0.0":
         print(f"The iPhone app can reach it on this network ({PHONE_KEY}); other computers need the key.", flush=True)
     parent = os.environ.get("KAKAPO_PARENT_PID", "").strip()
     if parent.isdigit():
-        import signal
-
+        # A signal to ourselves would terminate Python immediately on Windows.
         def gone():
             print(f"The app that started this studio (process {parent}) has ended: stopping.", flush=True)
-            os.kill(os.getpid(), signal.SIGTERM)  # as `launch.sh stop` does: uvicorn shuts down, and the lifespan closes the models
+            service.should_exit = True
 
         watch_parent(int(parent), gone)
-    uvicorn.run(app, port=args.port, log_level="warning", **where)
+    service.run(sockets=[listener])
 
 
 if __name__ == "__main__":

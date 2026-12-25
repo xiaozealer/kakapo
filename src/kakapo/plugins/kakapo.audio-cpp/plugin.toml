@@ -6,7 +6,8 @@
 # so it lists its models itself (families.toml, written by scripts/hub_families_audiocpp.py) rather than searching.
 # A model added from it is a folder of data ([model] runtime = this id) with its files on Hugging Face; the program is
 # this runtime's own download, fetched once from audio.cpp's release and kept for all its models. The worker starts the
-# program's server for its model and sends it each item. On a Mac it runs on the GPU (Metal).
+# program's server for its model and sends it each item. On a Mac it runs on the GPU (Metal), elsewhere on an
+# NVIDIA GPU (Vulkan) or the CPU.
 
 [plugin]
 id = "kakapo.audio-cpp"
@@ -17,8 +18,8 @@ homepage = "https://github.com/0xShug0/audio.cpp"
 code_licence = "Apache-2.0"
 
 [about]
-en = "Runs the speech, singing, transcription, music, sound-effect and singing voice conversion models audio.cpp knows, from their GGUF files on Hugging Face, on a Mac's GPU."
-zh = "运行 audio.cpp 支持的语音合成、歌唱合成、语音转写、音乐、音效和歌声转换模型（来自 Hugging Face 上的 GGUF 文件），使用 Mac 的 GPU。"
+en = "Runs the speech, singing, transcription, music, sound-effect and singing voice conversion models audio.cpp knows, from their GGUF files on Hugging Face, on the GPU of a Mac or an NVIDIA GPU."
+zh = "运行 audio.cpp 支持的语音合成、歌唱合成、语音转写、音乐、音效和歌声转换模型（来自 Hugging Face 上的 GGUF 文件），使用 Mac 的 GPU 或 NVIDIA GPU。"
 
 [licence]
 weights = "none: each model it runs has its own licence"
@@ -45,6 +46,86 @@ url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.
 sha256 = "52070bf48964a894e87434d92d024283790691fb52978825e65b41eadcf93f09"
 size_mb = 45
 unpack = "tar.gz"
+
+[[variant]]
+name = "vulkan"                # an NVIDIA GPU through Vulkan: the driver has all it needs
+backend = "cuda"
+platforms = ["linux-x86_64"]
+preview = true                 # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/linux.txt"
+entry = "worker.py"
+memory_gb = 0
+[[variant.weights]]
+name = "program"
+source = "url"
+[[variant.weights.files]]
+path = "audio.cpp"
+url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-bin-ubuntu-x64-vulkan-portable.tar.gz"
+# the archive itself is sha256 0c37d0bb525408def9835421974c522d40f0e89c3f19f664e030391b8680d735, as GitHub gives it
+sha256 = "e4d54345b40d3b333c0e84af1b4af76f1b1a66afa391c2ac77bd2a14a3f8f64c"
+size_mb = 87
+unpack = "tar.gz"
+
+[[variant]]
+name = "vulkan-windows"        # the same for native Windows
+backend = "cuda"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/windows.txt"
+entry = "worker.py"
+memory_gb = 0
+[[variant.weights]]
+name = "program"
+source = "url"
+[[variant.weights.files]]
+path = "audio.cpp"
+url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-bin-windows-x64-vulkan-portable.zip"
+# the archive itself is sha256 555af5f016e8bd7a00ec1f5d804f641fe48b52e757e9273b7eecebf3a43c35d4, as GitHub gives it
+sha256 = "fa53246c6db1066a8ebab18f0a7f2236e7954d0f0a67b8408eec9f0662534c81"
+size_mb = 55
+unpack = "zip"
+
+[[variant]]
+name = "cpu"                   # the same program where there is no NVIDIA GPU
+backend = "cpu"
+platforms = ["linux-x86_64"]
+preview = true                 # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/linux.txt"
+entry = "worker.py"
+memory_gb = 0
+[[variant.weights]]
+name = "program"
+source = "url"
+[[variant.weights.files]]
+path = "audio.cpp"
+url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-bin-ubuntu-x64-vulkan-portable.tar.gz"
+# the archive itself is sha256 0c37d0bb525408def9835421974c522d40f0e89c3f19f664e030391b8680d735, as GitHub gives it
+sha256 = "e4d54345b40d3b333c0e84af1b4af76f1b1a66afa391c2ac77bd2a14a3f8f64c"
+size_mb = 87
+unpack = "tar.gz"
+
+[[variant]]
+name = "cpu-windows"
+backend = "cpu"
+platforms = ["windows-x86_64"]
+preview = true                 # until it has been heard there: offered only with KAKAPO_PREVIEW_BUILDS=1
+python = "3.13"
+lock = "locks/windows.txt"
+entry = "worker.py"
+memory_gb = 0
+[[variant.weights]]
+name = "program"
+source = "url"
+[[variant.weights.files]]
+path = "audio.cpp"
+url = "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-bin-windows-x64-vulkan-portable.zip"
+# the archive itself is sha256 555af5f016e8bd7a00ec1f5d804f641fe48b52e757e9273b7eecebf3a43c35d4, as GitHub gives it
+sha256 = "fa53246c6db1066a8ebab18f0a7f2236e7954d0f0a67b8408eec9f0662534c81"
+size_mb = 55
+unpack = "zip"
 
 [runtime]
 families = "families.toml"

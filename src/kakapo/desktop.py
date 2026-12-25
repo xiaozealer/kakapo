@@ -2,7 +2,8 @@
 
     kakapo app [--port 8770] [--window auto|webview|browser|tab]
 
-It starts the studio with scripts/launch.sh unless one is running, shows it, and stops it again when the window closes
+Native Windows opens the installed Kakapo Preview, or KAKAPO_DESKTOP_EXE.
+On Linux it starts the studio with scripts/launch.sh unless one is running, shows it, and stops it again when the window closes
 (only a studio it started itself; `launch.sh stop` ends everything the studio started too). Until the studio answers,
 the window shows a small page of this program's own: Starting, or the end of the log with Try Again when it did not
 start. The window is the first of these that this computer has:
@@ -25,11 +26,13 @@ import signal
 import subprocess
 import sys
 import threading
-import urllib.error
-import urllib.request
+import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+from kakapo.studio.launcher import info, session
+from kakapo.studio.workspace_lock import WorkspaceBusy, launch_workspace
 
 SIZE = (1320, 860)
 MIN_SIZE = (900, 560)
@@ -92,20 +95,22 @@ class Studio:
         self.home, self.port = Path(home), int(port)
         self.url = f"http://127.0.0.1:{self.port}/"
         self.owned = False  # started here, so stopped here
+        self.launch_id = uuid.uuid4().hex
+        self.work = (launch_workspace(self.home) / "work").resolve()
 
     def info(self):
         """Its /api/info, or None when it does not answer (a slow answer counts as not answering here)."""
         try:
-            with urllib.request.urlopen(self.url + "api/info", timeout=4) as r:
-                return json.load(r) if r.status == 200 else None
-        except (OSError, ValueError):
+            owner = session(self.work, self.port, self.home)
+            return info(self.port, owner[1]) if owner else None
+        except (OSError, WorkspaceBusy):
             return None
 
     def launch(self, command):
         script = self.home / "scripts/launch.sh"
         if not script.exists():
             return 127, f"Kakapo's folder was not found: {self.home}\n(no scripts/launch.sh in it; set KAKAPO_HOME to the install folder)"
-        env = {**os.environ, "KAKAPO_PORT": str(self.port), "KAKAPO_NO_BROWSER": "1"}
+        env = {**os.environ, "KAKAPO_PORT": str(self.port), "KAKAPO_NO_BROWSER": "1", "KAKAPO_LAUNCH_ID": self.launch_id}
         try:
             r = subprocess.run(["bash", str(script), command], cwd=self.home, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, text=True, errors="replace")
@@ -358,6 +363,25 @@ def find_home():
     return Path.cwd()
 
 
+def windows_preview():
+    """Launch the installed host directly, without searching the working folder or invoking Bash."""
+    paths = []
+    if override := os.environ.get("KAKAPO_DESKTOP_EXE"):
+        paths.append(Path(override))
+    elif local := os.environ.get("LOCALAPPDATA"):
+        paths.extend(Path(local) / "Programs" / name / "Kakapo Preview.exe" for name in ("kakapo-desktop", "Kakapo Preview"))
+    for path in paths:
+        if path.is_absolute() and path.suffix.lower() == ".exe" and path.is_file():
+            try:
+                subprocess.Popen([str(path)], cwd=path.parent)
+                return 0
+            except OSError as exc:
+                print(f"Could not open Kakapo Preview. {exc}", file=sys.stderr)
+                return 1
+    print("Install Kakapo Preview or set KAKAPO_DESKTOP_EXE to its full path. For browser mode, run kakapo studio.", file=sys.stderr)
+    return 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="kakapo app", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=int(os.environ.get("KAKAPO_PORT") or 8770))
@@ -365,6 +389,8 @@ def main(argv=None):
                     help="the kind of window (default: the first this computer has)")
     args = ap.parse_args(argv)
 
+    if sys.platform == "win32":
+        return windows_preview()
     home = find_home()
     studio = Studio(home, args.port)
     if sys.platform.startswith("linux") and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):

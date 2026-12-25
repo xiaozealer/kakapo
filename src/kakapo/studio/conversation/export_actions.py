@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from kakapo import exports
+from kakapo import exports, portable
 from kakapo.project.model import ProjectError
 from kakapo.project.store import ID_RE
 from kakapo.storage import read_json
@@ -147,7 +147,7 @@ def _edit(chat, step, lib, entry, item, paths):
 
             def restore():
                 for path, copy in copies.items():
-                    os.replace(copy, path)
+                    portable.replace(copy, path)
                 for path, identity in before.items():
                     if identity is None:
                         path.unlink(missing_ok=True)

@@ -9,6 +9,7 @@ const ownChap = () => OWNS && OWNCH ? OWNS.find(c => c.n === OWNCH.chapter.n) : 
 const ownTitle = c => (c && c.title) || t("New chapter");
 const ownBusy = () => !!BUSY || LINES.own.some(l => l.busy || l.pending);  // its lines are being made in this page: it stays on screen
 function saveOwn() {
+  if (globalThis.kakapoDesktop) desktopChanged();
   clearTimeout(saveOwn.t);
   saveOwn.t = setTimeout(() => { if (OWNCH) { ownSend(); pref("ownsel", `${OWNCH.chapter.n}:${SEL.own}`); } else saveOwnHere(); }, 300);
 }
@@ -18,6 +19,7 @@ function ownSend() {
   return ownWriter.flush();
 }
 function ownSaved(j) {
+  if (globalThis.kakapoDesktop) desktopChanged();
   OWN_T = Date.now() / 1000;
   const c = j.chapter && OWNS && OWNS.find(x => x.n === j.chapter.n);
   if (c && (c.title !== j.chapter.title || c.named !== j.chapter.named)) {
@@ -88,7 +90,7 @@ async function ownAdd() {  // + : a new, empty chapter, its paste box open
   OWNS = b.chapters; OWN_T = Date.now() / 1000;
   if (!current()) return renderSide();
   OWNOPEN = true; stopPlayAll(); PLAYER.pause();
-  if (await ownLoad(b.added, current) && current()) { setMode("own"); showCompose(true); $("src").focus(); }
+  if (await ownLoad(b.added, current) && current()) { setMode("own"); showCompose(true); $("src").focus(); return true; }
 }
 async function ownRename(n, v) {  // "": called by its first words again
   const c = OWNS && OWNS.find(x => x.n === n); if (!c) return;

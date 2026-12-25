@@ -45,6 +45,8 @@ class ClientCase(WorkspaceCase):
     def tearDown(self):
         for c in self.clients:
             c.close()
+            with c.lock:  # an idle unload still waiting for its worker to exit: Windows keeps the worker's log until then
+                pass
             c.unregister()
         super().tearDown()
 

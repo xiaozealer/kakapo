@@ -128,13 +128,16 @@ def within(folder, rel) -> Path | None:
 
 
 def links_leaving(folder) -> list:
-    """The symlinks under `folder` that point outside it (or nowhere it can tell), relative to it."""
+    """The symlinks and Windows junctions under `folder` that point outside it (or nowhere it can tell), relative to it."""
     root = Path(folder).resolve()
     out = []
     for d, dirs, files in os.walk(root, followlinks=False):
         for name in dirs + files:
             p = Path(d) / name
-            if p.is_symlink():
+            if p.is_symlink() or getattr(os.path, "isjunction", lambda _: False)(p):  # any account can make a junction
+                # os.walk can descend into junctions even with followlinks=False.
+                if name in dirs:
+                    dirs.remove(name)
                 try:
                     ok = p.resolve().is_relative_to(root)
                 except (OSError, RuntimeError):
@@ -231,6 +234,7 @@ class Variant:
     family: str = ""                 # ... loaded as this family of the runtime's
     adapter: str = ""                # ... with this file of the plugin's folder loaded by the runtime's worker
     code: str = ""                   # set by the registry, never written: the folder of the runtime that runs it
+    preview: bool = False            # not offered until it is verified there: the registry leaves it out unless asked (previews)
 
     @property
     def size_mb(self) -> float:
@@ -619,7 +623,7 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
             r.fail(f"{where} backend", "cannot be remote for a model of a runtime: the runtime runs it here")
         return Variant(name=name, backend=backend, platforms=r.strs(v, "platforms", where), memory_gb=r.num(v, "memory_gb", where),
                        measured=r.bool(v, "measured", where, required=False), load_s=r.num(v, "load_s", where, required=False),
-                       weights=_weights(r, v, where))
+                       weights=_weights(r, v, where), preview=r.bool(v, "preview", where, required=False))
     env = r.str(v, "env", where, required=False)
     python = r.str(v, "python", where, required=False)
     if env and envs is not None:  # envs None: the studio's environments are not known here (the kit), any name is taken
@@ -689,7 +693,7 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
         measured=r.bool(v, "measured", where, required=False) or r.bool(memory, "measured", f"{where} memory", required=False),
         measured_on=r.str(v, "measured_on", where, required=False) or r.str(memory, "on", f"{where} memory", required=False),
         load_s=r.num(v, "load_s", where, required=False), network=network,
-        stack=r.str(v, "stack", where, required=False), weights=weights)
+        stack=r.str(v, "stack", where, required=False), weights=weights, preview=r.bool(v, "preview", where, required=False))
 
 
 def _runtime_variant(r, v, where, name, backend):
@@ -1167,12 +1171,17 @@ def parse(data: dict, file="plugin.toml", envs=None, trusted=True) -> Manifest:
 
 
 def current_platform() -> str:
-    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-amd64, ..."""
+    """This computer as a variant's platforms name it: darwin-arm64, linux-x86_64, linux-aarch64, windows-x86_64, ..."""
     import platform
     import sys
+    import sysconfig
 
     system = {"darwin": "darwin", "linux": "linux", "win32": "windows"}.get(sys.platform, sys.platform)
     machine = platform.machine().lower()
+    if system == "windows":  # what this Python is built for: Windows on ARM runs x86_64 programs, and names its own chip
+        machine = sysconfig.get_platform().removeprefix("win-")
     if machine in ("arm64", "aarch64"):
         machine = "arm64" if system == "darwin" else "aarch64"
+    elif machine in ("amd64", "x64"):  # what Windows calls x86_64
+        machine = "x86_64"
     return f"{system}-{machine}"

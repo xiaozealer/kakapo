@@ -1,0 +1,47 @@
+# Windows 11 on Arm, which translates the x86-64 Kakapo build. Use it through vm.sh, which fills in the ISO.
+# Lima's Windows guests are experimental. If creating one hangs, run delete and create again.
+minimumLimaVersion: "2.3.0"
+os: Windows
+vmType: qemu
+arch: aarch64
+images: [{location: "~/Downloads/Windows11_Client_arm64_en-us_26300_9457.iso", arch: aarch64}]
+cpus: 8
+memory: 12GiB
+disk: 80GiB
+tpm: true
+plain: true
+video: {display: vnc}  # local only and no window. vm.sh shot needs a display to photograph
+osOpts:
+  Windows:
+    virtioWin:
+    - location: https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-virtio/virtio-win-0.1.271-1/virtio-win-0.1.271.iso
+      arch: aarch64
+      digest: "sha256:bbe6166ad86a490caefad438fef8aa494926cb0a1b37fa1212925cfd81656429"
+provision:
+  - mode: dependency
+    script: |
+      $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+      # Sign in by itself at each start, so the app has a desktop to open on. The VM is for tests only.
+      $logon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+      $user = (Get-ChildItem C:\Users\*\password.txt)[0]
+      Set-ItemProperty $logon AutoAdminLogon '1'
+      Set-ItemProperty $logon DefaultUserName $user.Directory.Name
+      Set-ItemProperty $logon DefaultPassword (Get-Content $user.FullName -Raw)
+      Remove-ItemProperty $logon AutoLogonCount -ErrorAction Ignore
+      powercfg /h off  # or shutting down saves a session, and a copy hangs trying to resume it on other virtual hardware
+      powercfg /change monitor-timeout-ac 0
+      powercfg /change standby-timeout-ac 0
+      # x86-64 Node and uv, so the package they build is the one people download.
+      $tools = 'C:\tools'; New-Item -ItemType Directory -Force $tools | Out-Null
+      $site = 'https://nodejs.org/dist/latest-v24.x'
+      $line = (Invoke-WebRequest -UseBasicParsing "$site/SHASUMS256.txt").Content -split "`n" | Select-String 'node-v24\S+-win-x64\.zip$'
+      $hash, $name = "$line".Trim() -split '\s+'
+      $uvSite = 'https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip'
+      Invoke-WebRequest -UseBasicParsing "$site/$name" -OutFile $tools\node.zip
+      Invoke-WebRequest -UseBasicParsing $uvSite -OutFile $tools\uv.zip
+      Invoke-WebRequest -UseBasicParsing "$uvSite.sha256" -OutFile $tools\uv.sha256
+      if ((Get-FileHash $tools\node.zip).Hash -ne $hash) { throw 'Node checksum' }
+      if ((Get-FileHash $tools\uv.zip).Hash -ne ((Get-Content $tools\uv.sha256 -Raw) -split '\s+')[0]) { throw 'uv checksum' }
+      tar -xf $tools\node.zip -C $tools; Move-Item $tools\node-v24* $tools\node
+      New-Item -ItemType Directory -Force $tools\uv | Out-Null; tar -xf $tools\uv.zip -C $tools\uv
+      'ready' | Out-File $tools\ready.txt

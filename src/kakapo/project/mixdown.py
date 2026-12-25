@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from kakapo import portable
 from kakapo.project.artifacts import ArtifactStore
 from kakapo.project.model import MAX_S, Project, ProjectError, duration, resolve
 from kakapo.storage import atomic_write
@@ -200,14 +201,15 @@ def export(project: Project, artifacts: ArtifactStore, out_path, fmt: str = "wav
         os.close(fd)
         try:
             marking.write_wav(tmp, m.audio, m.sample_rate, "PCM_24", mark)
-            os.replace(tmp, out_path)
+            portable.replace(tmp, out_path)
         finally:
             Path(tmp).unlink(missing_ok=True)
     else:
         from kakapo import config
 
         config.ensure_ffmpeg()
-        with tempfile.TemporaryDirectory() as d:
+        # beside the export: a rename cannot cross disks (the system's temporary folder may be on another)
+        with tempfile.TemporaryDirectory(dir=out_path.parent, prefix=".mix-") as d:
             wav = os.path.join(d, "mix.wav")
             sf.write(wav, m.audio, m.sample_rate, subtype="FLOAT", format="WAV")
             tmp = os.path.join(d, "mix.mp3")
@@ -218,7 +220,7 @@ def export(project: Project, artifacts: ArtifactStore, out_path, fmt: str = "wav
                 raise ProjectError("MP3 export needs ffmpeg, which is not installed.") from None
             if r.returncode:
                 raise ProjectError("ffmpeg could not write the MP3.")
-            os.replace(tmp, out_path)
+            portable.replace(tmp, out_path)
     return {"path": str(out_path), "duration_s": m.duration_s, "sample_rate": m.sample_rate, "channels": m.audio.shape[1],
             "resampler": m.resampler, "peak_before_limit": m.peak_before_limit}
 

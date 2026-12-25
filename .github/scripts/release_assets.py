@@ -1,10 +1,11 @@
-"""Create a private draft, or refresh only the three managed installer assets."""
+"""Create a private draft, or refresh only the managed installer assets. `desktop` adds this system's desktop app."""
 
 import contextlib
 import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -16,6 +17,14 @@ def gh(*args):
 def installers(tag):
     return [Path("source/dist") / f"Kakapo-{tag}-{suffix}" for suffix in
             ("macOS-arm64.dmg", "Linux-x86_64-Setup", "Windows-x64-WSL2-Setup.exe")]
+
+
+def desktop(tag, platform):
+    """The desktop app's installer built on this system, renamed as the release names it."""
+    pattern, suffix = {"win32": ("*Setup*.exe", "Windows-x64-Desktop-Experimental.exe"),
+                       "linux": ("*_amd64.deb", "Linux-x86_64-Desktop-Experimental.deb")}[platform]
+    built, = Path("source/desktop/dist").glob(pattern)
+    return [built.rename(built.with_name(f"Kakapo-{tag}-{suffix}"))]
 
 
 def refresh(tag, release_id, files):
@@ -67,12 +76,15 @@ def refresh(tag, release_id, files):
         raise
 
 
-def attach(tag, release_id):
-    files = installers(tag)
+def attach(tag, release_id, files=None):
+    added = files is not None  # to the draft that the three installers made
+    files = files or installers(tag)
     if not all(f.stat().st_size for f in files):
         raise SystemExit("Empty installer")
     if release_id:
         refresh(tag, release_id, files)
+    elif added:
+        gh("release", "upload", tag, *files, "--clobber")
     else:
         preview = ["--prerelease"] if "-" in tag else []
         gh("release", "create", tag, *files, "--draft", *preview, "--verify-tag",
@@ -80,4 +92,5 @@ def attach(tag, release_id):
 
 
 if __name__ == "__main__":
-    attach(os.environ["TAG"], os.environ["RELEASE_ID"])
+    more = desktop(os.environ["TAG"], sys.platform) if sys.argv[1:] == ["desktop"] else None
+    attach(os.environ["TAG"], os.environ["RELEASE_ID"], more)

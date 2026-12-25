@@ -240,3 +240,22 @@ def test_named_workers_install_remove_and_reinstall_without_touching_weights(ws,
     with pytest.raises(ValueError):
         worker.remove()
     assert weights.exists()
+
+
+def test_a_worker_no_model_here_runs_in_is_listed_only_while_its_files_remain(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from kakapo.runtime import worker_envs
+    from kakapo.studio import runtimes_api
+
+    monkeypatch.setenv("KAKAPO_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", "")
+    reg = registry.load(backend="cuda", platform="windows-x86_64", installed=False)
+    monkeypatch.setattr(runtimes_api.registry, "load", lambda **k: reg)
+    key = next(iter(worker_envs.NAMES))
+    worker = SimpleNamespace(key=key, version="Python 3.13", folder=tmp_path / "env", installed=lambda: False)
+    monkeypatch.setattr(worker_envs, "environments", lambda: {"worker." + key: worker})
+    listed = lambda: [p["id"] for p in runtimes_api._programs() if p.get("worker")]  # noqa: E731
+    assert listed() == []
+    worker.folder.mkdir()
+    assert listed() == ["worker." + key]  # it can still be removed

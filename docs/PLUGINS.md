@@ -465,7 +465,9 @@ chooses.
 
 The starter voices of an empty voice bank (`casting/starter.py`) ask it too, of a speech model set up here rather than
 of the `design` step: one take per voice, the pitch its only check. VoxCPM2 serves it for that, with `auto = false`,
-so it is used when named and Design a Voice stays Breeze TTS 2's.
+so it is used when named and Design a Voice stays Breeze TTS 2's. A speech model that only speaks in voices of its own
+(section `speak/1`, `presets`) is asked too, after those that design: it says each voice's sentence in one of its voices of
+that sex, and the voice's lines keep it.
 
 ```toml op
 [[op]]
@@ -1045,6 +1047,7 @@ Every key, with its default:
 | | `no_deps` | optional | packages installed after the lock without their dependencies (below) |
 | | `network` | `install` | `install`, `never` or `run`; read by nothing today |
 | | `env` | optional | one of the studio's own environments (`main`, `speech`, `voxcpm`, `edit`, `separate`), for bundled plugins |
+| | `preview` | false | a build still being tested on its platform: offered only when the studio runs with `KAKAPO_PREVIEW_BUILDS=1` |
 | | `args`, `load_s`, `measured`, `measured_on`, `stack` | optional | facts for a reader |
 | `[[variant.weights]]` | `source` | required | `huggingface` (with `repo`), `url` (with `[[variant.weights.files]]`), `script`, `library` (with `file`) |
 | | `name` | `main` | the key of `load`'s `weights`, and of `self.weights_dir(name)` |
@@ -1241,7 +1244,7 @@ design_voice, edit_speech, transcribe, embed_speaker, score_quality, emotion, di
 set (it always wins), the variables `VS_PLUGIN`, `VS_VARIANT` and `VS_OPS` (comma separated) that the studio and the kit
 set when they start a worker, the `plugin.toml` beside the worker's file (the first variant whose platforms fit this
 computer), and last the defaults. So a worker class needs only `load` and `run_item`. `describe` also answers `shim`, the
-shim's `SHIM_VERSION` (3 today; 3 added `read_audio(..., silent_ok=False)`). `kakapo plugins shim <folder>` brings a
+shim's `SHIM_VERSION` (6 today; 3 added `read_audio(..., silent_ok=False)`, 6 lets libraries load on Windows while the worker waits for a request). `kakapo plugins shim <folder>` brings a
 folder's copy up to date, and the kit's `shim` check says when it is older.
 
 **The shim's helpers** (methods of `Worker` unless said otherwise). The shim imports only the standard library; a helper
@@ -1621,7 +1624,7 @@ ACE-Step stays refused: diffusers 0.43 has no single-file loader for it. Its loc
 same packages as the transformers runtime's (with diffusers and torchsde added to both), so the two share one
 environment.
 
-The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal) runs the
+The audio.cpp runtime (`kakapo.audio-cpp`, audio.cpp 0.9.8, Apple-silicon Macs, on the GPU through Metal; preview builds for Linux and Windows use an NVIDIA GPU through Vulkan, or the CPU) runs the
 GGUF models audio.cpp knows: 65 speech families (Kokoro, XTTS-v2, F5-TTS, CosyVoice3, VoxCPM2, ...), 40 transcription
 families (Parakeet, Canary, Qwen3-ASR, ...), 8 music families (ACE-Step 1.5, HeartMuLa, Stable Audio 3, YuE2, ...) and 2
 sound effect families (MOSS-SoundEffect v2, Stable Audio 3). audio.cpp says itself which files on Hugging Face make each
@@ -1646,6 +1649,8 @@ own weights entry (`program`, the release's tar.gz pinned by the tree hash of wh
 its models and kept once, in the runtime's folder, whichever model is set up first. The worker starts the program's
 server for its model on a Unix socket in a folder of its own (nothing listens on the network), sends it each item, and
 stops it on a cancel (it starts again for the next item); it writes the rate the model's manifest names.
+Kokoro 82M comes with Studio as a model of this runtime for Linux and Windows (`hexgrad.kokoro-82m`, preview builds only),
+so a computer the larger narrators have no build for is offered one on the first run.
 
 The transcribe.cpp runtime (`kakapo.transcribe-cpp`, transcribe.cpp 0.6.0, MIT) runs the transcription models
 transcribe.cpp publishes as GGUF files on Hugging Face (`handy-computer/<name>-gguf`, `library_name: transcribe.cpp`):

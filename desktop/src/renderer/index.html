@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Kakapo Preview</title>
+<style>
+  :root { color-scheme: dark; font: 14px/1.45 system-ui; color:#e8eeec; background:#121917 }
+  body { margin:0; padding:32px 40px }
+  header { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:600 }
+  svg { color:#b8e78a }
+  small { font-size:11px; color:#b8e78a; border:1px solid #48603d; border-radius:6px; padding:2px 7px }
+  h1 { font-size:24px; margin:28px 0 6px; letter-spacing:-.6px }
+  p { color:#adbbb5; margin:0 0 20px }
+  label { display:block; margin:14px 0 }
+  input, button, select { font:inherit; border:1px solid #47564f; padding:9px 12px; border-radius:7px; background:#202a25 }
+  input { width:100%; box-sizing:border-box; margin-top:5px; min-width:0 }
+  button { cursor:pointer; margin-top:5px }
+  button:hover { border-color:#b8e78a }
+  button[type=submit] { background:#b8e78a; color:#101a10; font-weight:600; width:100%; margin-top:10px }
+  .row { display:flex; gap:8px }
+  #migration { margin-bottom:16px; border-left:3px solid #b8e78a; padding-left:12px }
+  #location { display:block; margin-top:5px; overflow-wrap:anywhere; color:#b8e78a; user-select:text }
+  #error { color:#ffbaa2; overflow-wrap:anywhere; margin:12px 0 }
+  progress { width:100%; accent-color:#b8e78a }
+  [hidden] { display:none }
+</style>
+<header><svg viewBox="0 0 32 32" width="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 14v5M9 7v18M15 3v26M21 10v13M27 13v5"/></svg>Kakapo <small>PREVIEW</small></header>
+<h1 id="heading"></h1>
+<p id="hint"></p>
+<progress hidden></progress>
+<form hidden>
+  <aside id="migration" hidden><span id="migrationText"></span><code id="location"></code></aside>
+  <select id="mode" hidden></select>
+  <label id="custom"><span id="install"></span><div class="row"><input required name="installation"><button type="button">…</button></div></label>
+  <label><span id="folder"></span><div class="row"><input required name="workspace"><button type="button">…</button></div></label>
+  <div id="error" role="alert"></div>
+  <button type="submit"></button>
+</form>
+<script type="module" src="./setup.js"></script>
+</html>

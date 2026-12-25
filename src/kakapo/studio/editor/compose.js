@@ -81,17 +81,18 @@ async function starterVoices(check) {  // true when the bank has voices afterwar
     if (await ask(title, about + t("Record yourself reading for half a minute, or add recordings you have."), t("Record a Voice…"))) openAdd("record");
     return false;
   }
-  const own = " " + t("To use your own voice instead, cancel and press Record a Voice….");
+  const own = ((INFO.facts || {}).presets || []).length ? "" :  // the model in use speaks only in voices of its own
+    " " + t("To use your own voice instead, cancel and press Record a Voice….");
   if (!s.ready) {
     const ch = OWNCH ? OWNCH.chapter.n : null, mode = MODE;
-    if (await ask(title, about + t("{name} can make three starter voices (a narrator, a woman and a man) from descriptions: synthetic voices, no one's recording. It is a {size} download (once), and it speaks your lines too.", {name: s.need.name, size: gb(s.need.download_mb || 0)}) + " " + t("Setting it up accepts its licence: {licence}.", {licence: s.need.licence || t("no licence stated")}) + own, t("Set Up"))) {
+    if (await ask(title, about + t("{name} can make three starter voices (a narrator, a woman and a man): synthetic voices, no one's recording. It is a {size} download (once), and it speaks your lines too.", {name: s.need.name, size: gb(s.need.download_mb || 0)}) + " " + t("Setting it up accepts its licence: {licence}.", {licence: s.need.licence || t("no licence stated")}) + own, t("Set Up"))) {
       if (typeof check === "function") await check();
       SETUP.queue = []; SETUP.resume = {still: () => MODE === mode && (mode !== "own" || (OWNCH && OWNCH.chapter.n === ch)), run: starterVoices};
       await openSetup(); await plugGo(s.need.id);
     }
     return false;
   }
-  if (!await ask(title, about + t("{name} can make three starter voices now (a narrator, a woman and a man), each from a description: synthetic voices, no one's recording. It takes about a minute.", {name: s.model}) + own, t("Make Starter Voices"))) return false;
+  if (!await ask(title, about + t("{name} can make three starter voices now (a narrator, a woman and a man): synthetic voices, no one's recording. It takes about a minute.", {name: s.model}) + own, t("Make Starter Voices"))) return false;
   if (typeof check === "function") await check();
   return starterMake();
 }

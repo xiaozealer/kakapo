@@ -70,17 +70,27 @@ def test_workflow_permissions_runners_and_pins():
     allowed = {"actions/checkout", "actions/setup-python", "actions/setup-node"}
     assert set(settings["patterns_allowed"]) == {f"{action}@*" for action in allowed}
     files = [p for p in (ROOT / "workflows").iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"ci.yml", "cla.yml", "release.yml", "release-published.yml", "owner-review.yml", "review-signal.yml"}
+    assert {p.name for p in files} == {"ci.yml", "cla.yml", "desktop-preview.yml", "release.yml", "release-published.yml", "owner-review.yml", "review-signal.yml"}
     for file in files:
         doc = workflow(file.stem)
         for key, job in doc["jobs"].items():
             assert job.get("name", key) != "kakapo/cla"
-            assert re.fullmatch(r"(ubuntu|macos|windows)-(latest|[0-9.]+(?:-arm)?)", job["runs-on"])
+            if file.stem == "desktop-preview":
+                assert job["runs-on"] == "${{ matrix.os }}"
+                assert job["strategy"]["matrix"] == {"os": ["windows-2025", "ubuntu-22.04", "ubuntu-24.04"]}
+                assert doc["permissions"] == {"contents": "read"}
+                assert doc["on"]["push"]["branches"] == ["feature/desktop-preview"]
+                assert set(doc["on"]) == {"workflow_dispatch", "push"}
+            elif (file.stem, key) == ("release", "desktop"):
+                assert job["runs-on"] == "${{ matrix.os }}"
+                assert job["strategy"]["matrix"] == {"os": ["windows-2025", "ubuntu-22.04"]}
+            else:
+                assert re.fullmatch(r"(ubuntu|macos|windows)-(latest|[0-9.]+(?:-arm)?)", job["runs-on"])
             rights = job.get("permissions", doc.get("permissions"))
             assert isinstance(rights, dict)
             writes = {k for k, v in rights.items() if v == "write"}
-            expected = {"ci": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(),
-                        "release-published": {"actions"}, "release": {"contents"} if key == "release" else set()}
+            expected = {"ci": set(), "desktop-preview": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(),
+                        "release-published": {"actions"}, "release": {"contents"} if key in ("release", "desktop") else set()}
             assert writes == expected[file.stem]
             if "contents" in writes:
                 assert job["environment"] == "release"
@@ -109,6 +119,16 @@ def test_release_publication_only_dispatches_a_protected_build():
     assert jobs["release"]["needs"] == "verify"
     assert jobs["release"]["env"]["BUILD_SHA"] == "${{ needs.verify.outputs.sha }}"
     assert jobs["release"]["steps"][1]["with"]["ref"] == "${{ env.BUILD_SHA }}"
+
+
+def test_the_desktop_app_is_added_after_the_installers_and_its_build_has_no_token():
+    job = workflow("release")["jobs"]["desktop"]
+    assert job["needs"] == ["verify", "release"]
+    assert job["env"]["BUILD_SHA"] == "${{ needs.verify.outputs.sha }}"
+    assert job["steps"][1]["with"]["ref"] == "${{ env.BUILD_SHA }}"
+    *build, attach = job["steps"]
+    assert "GH_TOKEN" in attach["env"] and "release_guard.py" in attach["run"] and "release_assets.py desktop" in attach["run"]
+    assert "github.token" not in json.dumps([*build, job["env"]])
 
 
 def test_mac_release_provisions_the_compiler_required_by_the_installers():

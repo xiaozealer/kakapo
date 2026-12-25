@@ -67,6 +67,10 @@ class Transformers(Worker):
             from transformers import pipeline
 
             self.where, dtype = device()
+            if os.name == "nt" and self.where == "cpu":  # with no NVIDIA driver, asking PyTorch's CUDA build this ends the process
+                import torch
+
+                torch.cuda.is_current_stream_capturing = lambda: False
             if FACTS["family"] in PROMPTED and CONTRACT == "transcribe/1":
                 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
 
@@ -108,7 +112,9 @@ class Transformers(Worker):
             return self.prompted(item, audio, times, words, progress)
         samples, rate = read_mono(audio, int(getattr(self.pipe.feature_extractor, "sampling_rate", 16000) or 16000))
         kw, flags = {"chunk_length_s": 30}, []
-        if item.get("lang") and FACTS["takes"].get("lang"):
+        # an English-only Whisper refuses to be told any language, English too
+        english_only = getattr(getattr(self.pipe.model, "generation_config", None), "is_multilingual", None) is False
+        if item.get("lang") and FACTS["takes"].get("lang") and not (english_only and item["lang"] == "en"):
             kw["generate_kwargs"] = {"language": item["lang"]}
         progress(0.1, "transcribing")
         # word times, else the pipeline's own pieces, else none: a family that cannot time words says so by refusing

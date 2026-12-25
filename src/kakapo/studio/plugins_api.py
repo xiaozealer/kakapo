@@ -230,7 +230,7 @@ def add_preview(root, workspace, reg) -> dict:
     if m is None:
         return out
     m = rg._replace_licence(m, verified=False)  # verified is the registry maintainer's to set, never the plugin's
-    p = rg.Plugin(m, m.variant_for(reg.backend, reg.platform), "installed", str(root))
+    p = rg.Plugin(m, select.variant_for(m, reg.backend, reg.platform, remote=True), "installed", str(root))
     lic, v = m.licence, p.variant
     out.update(id=m.id, name=m.name, version=m.version, about={"en": m.about.en, "zh": m.about.zh}, operations=p.ops,
                tasks=tasks_of(p),
@@ -413,6 +413,10 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         for p in r.plugins():
             if p.manifest.runtime is not None:
                 continue
+            if p.source == "bundled" and p.variant is None and p.manifest.model is not None:
+                runtime = r.get(p.manifest.model.runtime)
+                if runtime is not None and runtime.variant is not None:
+                    continue  # bundled for other systems: here its runtime finds the model on Hugging Face
             row = entry(p, ws, jobs)
             if "separate/1" in p.ops:
                 row["stems"] = discovery.capabilities(discovery.inspect(p, ws), "separate/1")["stems"]["value"]

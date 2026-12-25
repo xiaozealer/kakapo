@@ -1,10 +1,12 @@
 """The worker of the audio.cpp runtime (docs/design/RUNTIMES.md): the models audio.cpp runs from their GGUF files, by
-its own program (audiocpp_server, this runtime's download), on a Mac's GPU (Metal).
+its own program (audiocpp_server, this runtime's download), on the GPU of a Mac (Metal), an NVIDIA GPU (Vulkan) or
+the CPU.
 
 Started for one model, with `--model <the model's folder>`: its model.json says which family it is, what it does
 (`contract`) and where in its download the program finds it (`path`); families.toml, beside this file, says what the
 family takes. At load the worker starts the program's server for that model alone, on a socket in a folder of its own
-(nothing listens on the network), through a small supervisor that stops it when the worker goes, however it goes.
+(nothing listens on the network; Windows, where the program has no such sockets, uses a free port only this computer
+reaches), through a small supervisor that stops it when the worker goes, however it goes.
 An item normally sends one request to /v1/tasks/run. Long conversions can fall back to overlapping windows.
 Cancellation stops the server, which starts again for the next item.
 
@@ -97,7 +99,7 @@ class AudioCpp(Worker):
     def load(self, weights, cache, tmp, options, progress):
         if ROW is None:
             raise WorkerError("failed", f"audio.cpp {KIND} has no family {FAMILY!r} here.")
-        self.program = Path(self.weights_dir("program")) / "audio.cpp" / "audiocpp_server"
+        self.program = Path(self.weights_dir("program")) / "audio.cpp" / ("audiocpp_server.exe" if os.name == "nt" else "audiocpp_server")
         if not os.access(self.program, os.X_OK):
             raise WorkerError("failed", "audio.cpp's program is not in its download: set the model up again under Models.")
         root = Path(self.weights_dir("main"))
@@ -108,7 +110,7 @@ class AudioCpp(Worker):
         self.spec = family_spec(Path(self.weights_dir("program")))
         progress(0.05, "loading")
         self.start(progress)
-        return {"family": FAMILY, "program": str(self.program), "model": str(self.model)}
+        return {"family": FAMILY, "device": backend(self.variant), "program": str(self.program), "model": str(self.model)}
 
     # ----- the server
 
@@ -117,9 +119,16 @@ class AudioCpp(Worker):
         Unix socket's path has a limit of about 100 bytes)."""
         self.stop()
         self.here = Path(tempfile.mkdtemp(prefix="vs-acpp-", dir="/tmp" if os.path.isdir("/tmp") else None))
-        self.sock = str(self.here / "s")
+        if os.name == "nt":
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                self.port = free.getsockname()[1]
+            listen = ["--host", "127.0.0.1", "--port", str(self.port)]
+        else:
+            self.sock = str(self.here / "s")
+            listen = ["--host", f"unix:{self.sock}"]
         self.log = self.tmp / "audiocpp_server.log"
-        cmd = [str(self.program), "--host", f"unix:{self.sock}", "--backend", backend(), "--no-ui",
+        cmd = [str(self.program), *listen, "--backend", backend(self.variant), "--no-ui",
                "--model", str(self.model), "--family", ROW.get("family") or FAMILY, "--task", ROW["task"], "--model-id", "m", "--log"]
         for k, v in (FACTS.get("session") or {}).items():  # the parts of its package, as audio.cpp names them (yue2.vae_gguf=...)
             cmd += ["--session-option", f"{k}={v}"]
@@ -161,7 +170,7 @@ class AudioCpp(Worker):
         return " | ".join(lines[-3:])[-400:] or "no log"
 
     def call(self, method, route, body=None, timeout=None):
-        c = Unix(self.sock, timeout=timeout)
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout) if os.name == "nt" else Unix(self.sock, timeout=timeout)
         try:
             c.request(method, route, body=None if body is None else json.dumps(body).encode(),
                       headers={"Content-Type": "application/json"} if body is not None else {})
@@ -743,16 +752,17 @@ def espeak(here) -> dict:
         # eSpeak fails to open its dictionaries under long venv paths. The
         # server already has a short, private socket directory for its lifetime.
         alias = here / "espeak-ng-data"
-        alias.symlink_to(data, target_is_directory=True)
+        if os.name == "nt":  # a link needs a privilege there
+            shutil.copytree(data, alias)
+        else:
+            alias.symlink_to(data, target_is_directory=True)
         env["AUDIOCPP_ESPEAK_DATA"] = str(alias)
     return env
 
 
-def backend() -> str:
-    """The program's backend here: Metal on a Mac, else CUDA when the program was built for it, else the CPU."""
-    if sys.platform == "darwin":
-        return "metal"
-    return os.environ.get("VS_AUDIOCPP_BACKEND", "cuda")
+def backend(variant) -> str:
+    """The program's backend: what the runtime's build is named for (metal, vulkan, cpu)."""
+    return os.environ.get("VS_AUDIOCPP_BACKEND") or (variant or "metal").split("-")[0]
 
 
 def sentences(words) -> list:

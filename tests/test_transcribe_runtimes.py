@@ -2,6 +2,7 @@
 catalog and loaded in-process through its Python bindings, and faster-whisper, Whisper in CTranslate2's format, for
 the NVIDIA build only. Hugging Face, the libraries and the GPU are stand-ins here: no model is loaded."""
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -79,7 +80,8 @@ class TranscribeCppRuntime(unittest.TestCase):
         self.assertEqual([(x.task, x.contract, x.library, x.listed) for x in m.runtime.search],
                          [("listening", "transcribe/1", "transcribe.cpp", True)])
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock) for v in m.variants],
-                         [("metal", "cpu", (MAC,), "locks/metal.txt"), ("vulkan", "cuda", (LINUX,), "locks/vulkan.txt")])
+                         [("metal", "cpu", (MAC,), "locks/metal.txt"), ("vulkan", "cuda", (LINUX,), "locks/vulkan.txt"),
+                          ("vulkan-windows", "cuda", ("windows-x86_64",), "locks/vulkan-windows.txt")])
         self.assertEqual(self.rt.label, f"transcribe.cpp {m.version}")
         fams = self.rt.families("transcribe/1")
         self.assertGreater(len(fams), 60)
@@ -322,10 +324,13 @@ class FasterWhisperRuntime(unittest.TestCase):
         self.bundled = rg.load(installed=False)
         self.rt = hub.Runtime(self.bundled.get(FW))
 
-    def test_it_is_the_nvidia_builds_only(self):
+    def test_it_has_a_build_for_each_system_but_the_mac(self):
         m = mf.load(rg.BUNDLED / FW)
         self.assertEqual(mf.folder_problems(m, rg.BUNDLED / FW), [])
-        self.assertEqual([(v.name, v.backend, v.platforms) for v in m.variants], [("cuda", "cuda", (LINUX,))])
+        self.assertEqual([(v.name, v.backend, v.platforms) for v in m.variants],
+                         [("cuda", "cuda", (LINUX,)), ("cuda-windows", "cuda", ("windows-x86_64",)), ("cpu", "cpu", (LINUX,)), ("cpu-windows", "cpu", ("windows-x86_64",))])
+        self.assertEqual([v.name for v in m.variants if not v.preview], ["cuda"])  # the others have not been heard yet
+        self.assertNotIn("nvidia-", (rg.BUNDLED / FW / "locks" / "cpu.txt").read_text())
         self.assertEqual([(x.task, x.library, x.contract, x.listed) for x in m.runtime.search], [("listening", "ctranslate2", "transcribe/1", False)])
         lock = (rg.BUNDLED / FW / "locks" / "cuda.txt").read_text()
         for pin in ("faster-whisper==1.2.1", "ctranslate2==", "nvidia-cublas-cu12==", "nvidia-cudnn-cu12==9."):
@@ -334,14 +339,17 @@ class FasterWhisperRuntime(unittest.TestCase):
     def test_on_a_mac_it_says_what_runs_whisper_there(self):
         j = hub.judge(SYSTRAN, self.rt, platform=MAC, task="listening")
         self.assertFalse(j["runs"])
-        self.assertIn("NVIDIA GPU only", j["why"]["en"])
+        self.assertIn("does not run on a Mac", j["why"]["en"])
         self.assertIn("mlx-audio and transformers", j["why"]["en"])
-        self.assertIn("NVIDIA", j["why"]["zh"])
+        self.assertIn("mlx-audio", j["why"]["zh"])
+        elsewhere = hub.judge(SYSTRAN, self.rt, platform="windows-x86_64", task="listening")["why"]["en"]
+        self.assertIn("Available builds", elsewhere)  # what a Mac should use instead is no help there
+        self.assertNotIn("mlx-audio", elsewhere)
         rows = hub.search("whisper", task="listening", get=Hub(SYSTRAN, WHISPER), platform=MAC, registry=self.bundled)
         by = {r["repo"]: r for r in rows}
         self.assertEqual((by[WHISPER["id"]]["runs"], by[WHISPER["id"]]["runtime"]), (True, "kakapo.mlx-audio"))
         self.assertEqual((by[SYSTRAN["id"]]["runs"], by[SYSTRAN["id"]]["runtime"]), (False, FW))  # its own sentence, not mlx-audio's
-        self.assertIn("NVIDIA GPU only", by[SYSTRAN["id"]]["why"]["en"])
+        self.assertIn("does not run on a Mac", by[SYSTRAN["id"]]["why"]["en"])
         with self.assertRaises(hub.HubError) as e:
             hub.inspect(SYSTRAN["id"], get=Hub(SYSTRAN), platform=MAC, task="listening", registry=self.bundled)
         self.assertIn("mlx-audio and transformers", str(e.exception))
@@ -429,7 +437,24 @@ class FasterWhisperWorker(unittest.TestCase):
         x = self.w.FasterWhisper()
         with mock.patch.object(sys, "platform", "darwin"), self.assertRaises(self.w.WorkerError) as e:
             x.load({}, "", str(self.tmp), {}, nothing)
-        self.assertIn("Linux with an NVIDIA GPU", str(e.exception))
+        self.assertIn("does not run on a Mac", str(e.exception))
+
+    def test_the_build_says_where_it_runs(self):
+        fake = mock.Mock()
+        for variant, where in (("cuda", "cuda"), ("cpu", "cpu"), ("cpu-windows", "cpu")):
+            x = self.w.FasterWhisper()
+            x.variant, x.weights_dir = variant, lambda name: "weights"
+            with mock.patch.object(sys, "platform", "linux"), mock.patch.dict(sys.modules, {"faster_whisper": fake}):
+                self.assertEqual(x.load({}, "", str(self.tmp), {}, nothing)["device"], where)
+            self.assertEqual(fake.WhisperModel.call_args.kwargs["device"], where)
+
+    def test_nvidias_windows_libraries_are_on_the_path(self):
+        folder = self.tmp / "site" / "nvidia" / "cublas" / "bin"
+        folder.mkdir(parents=True)
+        with mock.patch.dict(os.environ, {"PATH": "before"}), mock.patch.object(os, "add_dll_directory", create=True) as add:
+            self.assertEqual(self.w.windows_libraries([str(self.tmp / "site")]), [str(folder)])
+            self.assertEqual(os.environ["PATH"], os.pathsep.join([str(folder), "before"]))
+        add.assert_called_once_with(str(folder))
 
     def test_nvidias_libraries_are_put_where_the_loader_looks(self):
         site = self.tmp / "site"

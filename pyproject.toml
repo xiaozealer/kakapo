@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kakapo"
-version = "0.4.0"
+version = "0.5.0"
 description = "Kakapo is a local AI audio studio for voice design, audiobook direction, podcast editing and music production."
 readme = "README.md"
 requires-python = "==3.13.*"
@@ -24,7 +24,8 @@ books = ["opencc", "charset-normalizer", "mobi"]
 # the chat model the studio runs itself (llm_builtin.py): managed MLX workers on Apple silicon, transformers on PyTorch elsewhere;
 # xgrammar keeps its answers to their JSON schema (it brings PyTorch and transformers with it)
 llm = ["xgrammar", "transformers>=5.20"]
-dev = ["PyYAML==6.0.3", "pytest", "pytest-xdist", "ruff", "httpx", "librosa", "pypinyin", "soxr"]
+desktop = ["cryptography>=42"]
+dev = ["cryptography>=42", "PyYAML==6.0.3", "pytest", "pytest-xdist", "ruff", "httpx", "librosa", "pypinyin", "soxr"]
 
 [project.scripts]
 kakapo = "kakapo.cli:main"
@@ -36,7 +37,7 @@ where = ["src", "sdk", "sdk/conformance"]
 include = ["kakapo", "kakapo.*", "kakapo_plugin", "kakapo_plugin.*", "vs_conformance", "vs_conformance.*"]
 
 [tool.setuptools.package-data]
-kakapo = ["runtime/locks/*.txt", "runtime/locks/*.toml", "studio/*.html", "studio/editor/*.html", "studio/editor/*.js", "studio/editor/*.css", "studio/web/*.html", "studio/web/assets/*", "studio/web/*.txt", "studio/*.svg", "tools/*.html", "edit_schema.json", "arena_scenes/*.json", "plugins/*/plugin.toml", "plugins/*/*.py", "plugins/*/*/*.py", "plugins/*/*/*/*.py", "plugins/*/*/*/*/*.py", "plugins/*/LICENSE", "plugins/*/MODEL_LICENSE", "plugins/*/locks/*", "plugins/*/tests/*.json", "ops/*.json", "recipes/*.toml", "hub/tasks/*.toml", "templates/*.toml", "plugins/*/families.toml", "skills/*.md", "plugins/*/skills/*.md"]
+kakapo = ["runtime/locks/*.txt", "runtime/locks/*.toml", "studio/*.html", "studio/editor/*.html", "studio/editor/*.js", "studio/editor/*.css", "studio/web/*.html", "studio/web/assets/*", "studio/web/*.txt", "studio/*.svg", "tools/*.html", "edit_schema.json", "arena_scenes/*.json", "plugins/*/plugin.toml", "plugins/*/*.py", "plugins/*/*/*.py", "plugins/*/*/*/*.py", "plugins/*/*/*/*/*.py", "plugins/*/LICENSE", "plugins/*/MODEL_LICENSE", "plugins/*/locks/*", "plugins/*/tests/*.json", "ops/*.json", "recipes/*.toml", "hub/tasks/*.toml", "templates/*.toml", "plugins/*/families.toml", "plugins/*/model.json", "skills/*.md", "plugins/*/skills/*.md"]
 kakapo_plugin = ["LICENSE", "helpers/README.md"]
 vs_conformance = ["schemas/*.json", "baseline/*.txt"]
 

@@ -38,7 +38,7 @@ import tomllib
 import uuid
 from pathlib import Path
 
-from kakapo import config
+from kakapo import config, portable
 from kakapo.runtime import native_discovery, runtime_sources
 from kakapo.storage import atomic_write
 
@@ -49,6 +49,7 @@ CHANNELS = ("stable", "latest", "experimental")
 APP = "app"
 DEFAULT = "plugin"  # a plugin runtime with nothing chosen: each plugin's own tested environment, made at set-up
 READY = ".ready"
+WITH_MODELS = {"en": "Installed with each model that uses it.", "zh": "随使用它的模型一起安装。"}  # set_up_with_models
 PY = f"py{sys.version_info.major}{sys.version_info.minor}"
 # Index settings a user's environment could set; every uv command here uses PyPI alone.
 UV_SOURCES = ("UV_INDEX", "UV_INDEX_URL", "UV_EXTRA_INDEX_URL", "UV_DEFAULT_INDEX", "UV_FIND_LINKS", "UV_CONFIG_FILE",
@@ -83,6 +84,16 @@ def available(runtime):
     if current_platform() not in runtime_spec(runtime).get("platforms", ()):
         return False
     return not is_plugin_runtime(runtime) or bool(plugin_builds(runtime))
+
+
+def set_up_with_models(runtime):
+    """Whether a plugin runtime runs here though its versions are not managed here (its platforms): each model that uses
+    it is set up with the provider's own build for this computer."""
+    if not is_plugin_runtime(runtime) or available(runtime):
+        return False
+    from kakapo.runtime import registry
+
+    return any(registry.previews() or not v.preview for v in plugin_builds(runtime))
 
 
 def manageable(runtime):
@@ -198,7 +209,7 @@ def plugin_env(runtime, item):
             candidates.append(own)
         for d in candidates:
             root = d.resolve()
-            if (root / "bin/python").exists() and (root / setup.DONE).exists():
+            if portable.env_python(root).exists() and (root / setup.DONE).exists():
                 return root
     except Exception:
         return None
@@ -312,11 +323,11 @@ def existing_env(runtime, item):
 
 def env_ready(env):
     env = Path(env)
-    return (env / "bin/python").is_file() and (env / READY).is_file()
+    return portable.env_python(env).is_file() and (env / READY).is_file()
 
 
 def python_of(env):
-    return Path(env) / "bin/python"
+    return portable.env_python(env)
 
 
 # ----------------------------------------------------------------------------------------------------------- state
@@ -564,6 +575,12 @@ def chat_models():
     return out
 
 
+def _site_packages(env):
+    """Where an environment keeps its packages: lib/python3.x/site-packages, or Lib/site-packages on Windows."""
+    env = Path(env)
+    return sorted(env.glob("lib/python*/site-packages")) or [p for p in [env / "Lib" / "site-packages"] if p.is_dir()]
+
+
 def plugin_versions(runtime):
     """Versions of a library found in plugin environments: {version: [plugin names]}. Read only."""
     package = norm(runtime_spec(runtime)["package"])
@@ -575,7 +592,7 @@ def plugin_versions(runtime):
             root = setup.env_root(plugin)
             if root is None:
                 continue
-            for dist in importlib.metadata.distributions(path=[str(p) for p in root.glob("lib/python*/site-packages")]):
+            for dist in importlib.metadata.distributions(path=[str(p) for p in _site_packages(root)]):
                 if norm(dist.metadata["Name"] or "") == package:
                     found.setdefault(dist.version, []).append(plugin.manifest.name or plugin.id)
     except Exception:
@@ -1563,12 +1580,13 @@ def view(models=None):
     listener = current_listener()
     out = []
     for runtime, spec in CATALOG.items():
-        is_on = available(runtime)
+        by_model = set_up_with_models(runtime)
+        is_on = available(runtime) or by_model
         found = installs(runtime, state) if is_on else {}
         active = active_version(runtime, state, found=found) if is_on else None
         entry = {"id": runtime, "name": spec["name"], "package": spec["package"], "repository": spec["repository"],
-                 "uses": spec["uses"], "available": is_on, "manage": bool(spec.get("manage")) and is_on,
-                 "reason": spec.get("reason"), "active": active, "default": default_version(runtime, state, found=found) if is_on else None,
+                 "uses": spec["uses"], "available": is_on, "manage": bool(spec.get("manage")) and is_on and not by_model,
+                 "reason": WITH_MODELS if by_model else spec.get("reason"), "active": active, "default": default_version(runtime, state, found=found) if is_on else None,
                  "notice": state["notices"].get(runtime), "updates": None, "stable": [], "versions": [],
                  "builds": [{"variant": v.name, "backend": v.backend} for v in plugin_builds(runtime)] if is_on else []}
         mine = (models if spec["uses"] == "chat" else manager._models_of(runtime)) if entry["manage"] else []

@@ -73,6 +73,10 @@ class Diffusers(Worker):
             brownian_rounded()
             cls = getattr(diffusers, FAMILY)
             self.where, dtype = device(ROW.get("dtype"))
+            if os.name == "nt" and self.where == "cpu":  # with no NVIDIA driver, asking PyTorch's CUDA build this ends the process
+                import torch
+
+                torch.cuda.is_current_stream_capturing = lambda: False
             self.pipe = cls.from_pretrained(self.weights_dir("main"), torch_dtype=dtype).to(self.where)
         except ImportError as e:
             raise WorkerError("failed", f"This model needs a package its environment does not have ({e.name or e}).") from None

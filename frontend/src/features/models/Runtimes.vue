@@ -219,12 +219,18 @@ function recommended(r: Runtime) {
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 declare function ask(title: string, detail: string, yes: string, destructive: boolean): Promise<boolean>
 const groups = computed(() =>
-  [true, false]
-    .map((installed) => ({
-      installed,
-      libraries: (data.value?.runtimes ?? []).filter((r) => Boolean(r.versions.length) === installed),
+  (['installed', 'available'] as const) // one that does not run on this computer is not shown
+    .map((id) => ({
+      id,
+      title: {
+        installed: ui('Installed', '已安装'),
+        available: ui('Available', '可下载'),
+      }[id],
+      libraries: (data.value?.runtimes ?? []).filter(
+        (r) => r.available && (r.versions.length ? 'installed' : 'available') === id,
+      ),
       programs: (data.value?.programs ?? []).filter(
-        (p) => !p.worker && Boolean(p.installed || p.bytes) === installed,
+        (p) => !p.worker && (p.installed || p.bytes ? 'installed' : 'available') === id,
       ),
     }))
     .filter((g) => g.libraries.length || g.programs.length),
@@ -328,7 +334,7 @@ defineExpose({ refresh })
   <section class="runtimes" :aria-label="words.runtimes">
     <div class="runtime-controls">
       <span class="small">{{ ui('Updates use verified builds.', '更新使用已验证的版本。') }}</span>
-      <button class="btn" :disabled="busy || !groups.some((g) => g.installed)" @click="checkAll">
+      <button class="btn" :disabled="busy || !groups.some((g) => g.id === 'installed')" @click="checkAll">
         <RefreshCw :size="14" />{{ words.rtCheck }}
       </button>
     </div>
@@ -358,8 +364,8 @@ defineExpose({ refresh })
     </div>
     <p v-if="error" class="small warn" role="alert">{{ error }}</p>
     <p v-else-if="done" class="small done" role="status">{{ done }}</p>
-    <div v-for="group in groups" :key="String(group.installed)" class="runtime-group">
-      <h4>{{ group.installed ? ui('Installed', '已安装') : ui('Available', '可下载') }}</h4>
+    <div v-for="group in groups" :key="group.id" class="runtime-group">
+      <h4>{{ group.title }}</h4>
       <div class="group">
         <section
           v-for="r in group.libraries"
@@ -383,8 +389,7 @@ defineExpose({ refresh })
                   </button>
                 </div>
                 <span class="hint" dir="auto">{{ current(r) }}</span>
-                <span v-if="!r.available" class="hint">{{ words.rtNotHere }}</span>
-                <span v-else-if="!r.manage && r.reason" class="hint">{{ r.reason[lang] }}</span>
+                <span v-if="!r.manage && r.reason" class="hint">{{ r.reason[lang] }}</span>
                 <span v-if="r.updates && recommendation(r, words, when)?.hint" class="hint">{{
                   recommendation(r, words, when)!.hint
                 }}</span>
@@ -719,7 +724,12 @@ defineExpose({ refresh })
               >
                 <Download :size="14" />{{ p.bytes ? ui('Repair', '修复') : words.rtInstall }}
               </button>
-              <button v-if="group.installed" class="btn uninstall" :disabled="busy" @click="uninstall(p)">
+              <button
+                v-if="group.id === 'installed'"
+                class="btn uninstall"
+                :disabled="busy"
+                @click="uninstall(p)"
+              >
                 <Trash2 :size="14" />{{ ui('Uninstall', '卸载') }}
               </button>
             </div>

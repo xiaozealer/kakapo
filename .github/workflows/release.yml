@@ -90,3 +90,57 @@ jobs:
         run: |
           python3 -I .github/scripts/release_guard.py
           python3 -I .github/scripts/release_assets.py
+
+  # The desktop app for Windows and Linux, marked experimental. Each is built on its own system and added once the three
+  # installers are in place, so a failure here leaves those as they are.
+  desktop:
+    needs: [verify, release]
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_SHA: ${{ needs.verify.outputs.sha }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: source/.python-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build the desktop app with its own Python
+        working-directory: source/desktop
+        run: |
+          test "$(git rev-parse HEAD)" = "$BUILD_SHA"
+          python -m pip install uv==0.13.10
+          npm ci
+          npm run package -- ${{ runner.os == 'Windows' && '--win nsis' || '--linux deb' }} --x64
+      - name: Edit, export and reopen a project with the packaged editor
+        working-directory: source
+        run: python scripts/windows/native_editor.py smoke --python desktop/dist/${{ runner.os == 'Windows' && 'win-unpacked/resources/runtime/python.exe' || 'linux-unpacked/resources/runtime/bin/python3.13' }}
+      - name: Recheck the tag and CI before attaching the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -I .github/scripts/release_guard.py
+          python -I .github/scripts/release_assets.py desktop

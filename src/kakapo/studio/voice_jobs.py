@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 
-from kakapo import config, memory
+from kakapo import config, memory, portable
 from kakapo import models as catalog
 from kakapo.storage import write_json
 
@@ -113,10 +113,7 @@ class VoiceJobs:
         p = self.processes.get("bank")
         if p is not None and p.poll() is None:
             self.bank["cancelled"] = True
-            try:
-                os.killpg(p.pid, 15)
-            except (ProcessLookupError, PermissionError):
-                p.terminate()
+            portable.stop_tree(p)
             return True
         return False
 

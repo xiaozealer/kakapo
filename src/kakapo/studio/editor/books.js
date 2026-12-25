@@ -234,10 +234,12 @@ const bhTextSum = () => { if (BOOKCH) $("bh-textsum").textContent = `${t("Chapte
 const box_reset = () => { $("lines").dataset.mode = ""; };  // the rows are built again for the new chapter
 function bookSave() {
   if (MODE !== "book" || !BOOKCH) return;
+  if (globalThis.kakapoDesktop) desktopChanged();
   clearTimeout(BSAVE_T);
   BSAVE_T = setTimeout(bookWriter.flush, 500);
 }
 function bookSaved(r) {
+  if (globalThis.kakapoDesktop) desktopChanged();
   bookChoices(BOOKCH, r);
   if (r.characters) { BOOKCH.characters = r.characters; if ($("spksheet").open) renderSpeakers(); }
   if (r.progress) {

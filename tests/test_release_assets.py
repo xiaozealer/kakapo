@@ -4,6 +4,7 @@ import hashlib
 import json
 import runpy
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -78,3 +79,29 @@ def test_published_release(build, monkeypatch, scenario):
         with pytest.raises((SystemExit, subprocess.CalledProcessError)):
             attach(TAG, "77")
         assert assets == original
+
+
+@pytest.mark.parametrize("platform, built, name", [
+    ("win32", "Kakapo Preview Setup 0.4.0.exe", f"Kakapo-{TAG}-Windows-x64-Desktop-Experimental.exe"),
+    ("linux", "kakapo-desktop_0.4.0_amd64.deb", f"Kakapo-{TAG}-Linux-x86_64-Desktop-Experimental.deb"),
+])
+def test_the_desktop_app_joins_the_draft_and_never_publishes(build, monkeypatch, platform, built, name):
+    attach, _ = build
+    dist = Path("source/desktop/dist")
+    dist.mkdir(parents=True)
+    (dist / built).write_bytes(b"app")
+    (dist / f"{built}.blockmap").write_bytes(b"map")
+    files = attach.__globals__["desktop"](TAG, platform)
+    assert [f.name for f in files] == [name] and files[0].read_bytes() == b"app"
+    calls = []
+    monkeypatch.setitem(attach.__globals__, "gh", lambda *args: calls.append(args))
+    attach(TAG, "", files)
+    assert calls == [("release", "upload", TAG, *files, "--clobber")]
+
+
+def test_every_app_has_the_release_version():
+    root = SCRIPT.parents[2]
+    version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    for name in ("package.json", "package-lock.json"):
+        assert json.loads((root / "desktop" / name).read_text(encoding="utf-8"))["version"] == version
+    assert f'__version__ = "{version}"' in (root / "src/kakapo/__init__.py").read_text(encoding="utf-8")

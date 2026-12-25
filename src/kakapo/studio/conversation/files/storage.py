@@ -18,6 +18,12 @@ CHUNK = 1024 * 1024
 SPACE_FLOOR = 256 * CHUNK
 
 
+def supported():
+    """Whether this system can hold a chosen folder open and publish into it by name, never through a link. Native
+    Windows cannot (no dir_fd, no O_NOFOLLOW), so editing files outside the workspace stays off there."""
+    return hasattr(os, "O_NOFOLLOW") and hasattr(os, "O_DIRECTORY") and os.open in os.supports_dir_fd
+
+
 class Cancelled(Exception):
     pass
 

@@ -436,3 +436,79 @@ test('local AI suggestions require a click and never enable a download', async (
   expect(requests).toEqual([{ repo: 'example/new' }])
   expect(writes).toEqual([])
 })
+
+test('on Windows, Runtimes says what comes with a model and hides what does not run there', async ({
+  page,
+}) => {
+  const row = (over: Partial<Runtime>) => ({
+    package: 'x',
+    repository: 'x/x',
+    uses: 'plugins',
+    available: false,
+    manage: false,
+    active: null,
+    default: null,
+    actions: [],
+    updates: null,
+    stable: [],
+    versions: [],
+    recommended: null,
+    ...over,
+  })
+  await page.route('**/api/runtimes', (route) =>
+    route.fulfill({
+      json: {
+        platform: 'windows-x86_64',
+        runtimes: [
+          row({ id: 'mlx-lm', name: 'MLX-LM', uses: 'chat' }),
+          row({
+            id: 'transformers',
+            name: 'Transformers',
+            available: true,
+            reason: { en: 'Installed with each model that uses it.', zh: '随使用它的模型一起安装。' },
+          }),
+        ],
+        unsupported: [],
+        job: { state: 'idle' },
+      },
+    }),
+  )
+  await page.goto('/')
+  await page.locator('#studio-settings').click()
+  await page.locator('#settings-nav').getByRole('button', { name: 'Runtimes' }).click()
+  const group = (title: string) =>
+    page.locator('.runtime-group').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+  await expect(group('Available')).toContainText('Installed with each model that uses it.')
+  await expect(page.locator('.runtime-group')).toHaveCount(1)
+  await expect(page.locator('[data-runtime="mlx-lm"]')).toHaveCount(0)
+})
+
+for (const [gpus, words] of [
+  [[], '5.0 GB download · about 7 GB memory'],
+  [[{ name: 'RTX 4090', vram_gb: 24, driver: '1' }], '5.0 GB download · 7 GB of GPU memory (VRAM)'],
+] as const)
+  test(`a model's memory is ${gpus.length ? 'the graphics card’s' : 'the computer’s when it has no NVIDIA GPU'}`, async ({
+    page,
+  }) => {
+    const id = 'indexteam.indextts2'
+    const catalog = await (await page.request.get('/api/plugins')).json()
+    const model = catalog.plugins.find((p: { id: string }) => p.id === id)
+    model.variant = { name: 'cuda', backend: 'cuda', memory_gb: 7, measured: true, download_mb: 5000 }
+    model.state = {
+      runs_here: true,
+      environment: { makes: true },
+      weights: [{ present: false }],
+      download_mb: 5000,
+    }
+    await page.route('**/api/plugins', (route) => route.fulfill({ json: catalog }))
+    const setup = await (await page.request.get('/api/setup')).json()
+    await page.route('**/api/setup', (route) =>
+      route.fulfill({ json: { ...setup, backend: 'cuda', gpus } }),
+    )
+    await page.goto('/')
+    await page.locator('#studio-shortcuts').getByText('Models').click()
+    const sheet = page.locator('#setupsheet')
+    await sheet.getByRole('button', { name: 'Add model', exact: true }).click()
+    await sheet.getByRole('searchbox', { name: /Filter this library/ }).fill('indextts')
+    await expect(sheet.locator(`[data-plugin="${id}"]`)).toContainText(words)
+  })
