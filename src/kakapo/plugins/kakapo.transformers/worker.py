@@ -62,11 +62,17 @@ class Transformers(Worker):
         os.environ.pop("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", None)
         os.environ["TORCH_FORCE_WEIGHTS_ONLY_LOAD"] = "1"
         espeak()
+        if os.name == "nt":  # the Microsoft C++ libraries PyTorch needs are in the environment's own folder
+            os.add_dll_directory(sys.prefix)
         progress(0.05, "loading")
         try:
             from transformers import pipeline
 
             self.where, dtype = device()
+            if os.name == "nt" and self.where == "cpu":  # with no NVIDIA driver, asking PyTorch's CUDA build this ends the process
+                import torch
+
+                torch.cuda.is_current_stream_capturing = lambda: False
             if FACTS["family"] in PROMPTED and CONTRACT == "transcribe/1":
                 from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor
 

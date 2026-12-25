@@ -1045,6 +1045,7 @@ Every key, with its default:
 | | `no_deps` | optional | packages installed after the lock without their dependencies (below) |
 | | `network` | `install` | `install`, `never` or `run`; read by nothing today |
 | | `env` | optional | one of the studio's own environments (`main`, `speech`, `voxcpm`, `edit`, `separate`), for bundled plugins |
+| | `preview` | false | a build still being tested on its platform: offered only when the studio runs with `KAKAPO_PREVIEW_BUILDS=1` |
 | | `args`, `load_s`, `measured`, `measured_on`, `stack` | optional | facts for a reader |
 | `[[variant.weights]]` | `source` | required | `huggingface` (with `repo`), `url` (with `[[variant.weights.files]]`), `script`, `library` (with `file`) |
 | | `name` | `main` | the key of `load`'s `weights`, and of `self.weights_dir(name)` |

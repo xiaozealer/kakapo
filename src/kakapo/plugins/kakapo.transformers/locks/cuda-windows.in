@@ -1,0 +1,5 @@
+# The same packages as locks/cpu.in, compiled for native Windows with an NVIDIA GPU. PyPI's PyTorch for Windows runs on
+# the CPU only, so PyTorch's own CUDA wheel of that version is named by its address (the lock has its hash).
+-r cpu.in
+msvc-runtime           # the Microsoft C++ libraries PyTorch loads, which a new Windows does not have (worker.py finds them)
+torch @ https://download.pytorch.org/whl/cu132/torch-2.15.0%2Bcu132-cp313-cp313-win_amd64.whl

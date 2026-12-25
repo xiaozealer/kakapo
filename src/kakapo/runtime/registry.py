@@ -35,7 +35,7 @@ from __future__ import annotations
 
 import hashlib
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kakapo.runtime import manifest as mf
@@ -52,6 +52,37 @@ TASKS = {"speak": "speech", "edit_speech": "editing", "design_voice": "designing
 def task_of(op) -> str | None:
     """The kind of work of an operation ("music/1" or "music"), or None for one the table does not name."""
     return TASKS.get(str(op or "").split("/")[0])
+
+
+def previews() -> bool:
+    """Whether builds still being tested (a variant with preview = true) are offered: only with KAKAPO_PREVIEW_BUILDS=1."""
+    return os.environ.get("KAKAPO_PREVIEW_BUILDS", "").strip() == "1"
+
+
+def _runtime_builds(rt, v) -> list:
+    """The builds of the runtime `rt` that run the variant `v`, [(build, the platforms it runs v on)]: for each platform
+    v names, its namesake there, else the first of its backend. A platform with no build is left out, so v is never set
+    up from another system's lock. A variant that names no platforms gets its namesake's, else its backend's first."""
+    same = sorted((x for x in rt.manifest.variants if x.backend == v.backend), key=lambda x: x.name != v.name)
+    if not v.platforms:
+        return [(x, x.platforms) for x in same[:1]]
+    found = {}
+    for platform in v.platforms:
+        rv = next((x for x in same if not x.platforms or platform in x.platforms), None)
+        if rv is not None:
+            found.setdefault(rv.name, (rv, []))[1].append(platform)
+    return [(rv, tuple(platforms)) for rv, platforms in found.values()]
+
+
+def _built(v, builds, locks, lock_of, owner, **more) -> list:
+    """The variant `v` with the code, environment and lock of each of the runtime's `builds`: one variant for each."""
+    out = []
+    for i, (rv, platforms) in enumerate(builds):
+        own = tuple(replace(w, owner=owner) for w in rv.weights if w.name not in {x.name for x in v.weights})  # its program
+        out.append(replace(v, name=rv.name if i else v.name, python=rv.python, lock=locks.get(lock_of, rv.lock), no_deps=rv.no_deps,
+                           entry=rv.entry, args=rv.args, env=rv.env, network=rv.network, stack=rv.stack, platforms=platforms,
+                           weights=v.weights + own, **more))
+    return out
 
 
 def installed_dir(workspace=None) -> Path:
@@ -152,8 +183,6 @@ class Plugin:
             return self
         if variant not in self.manifest.variants:
             raise ValueError(f"{self.name} has no variant {getattr(variant, 'name', variant)!r}")
-        from dataclasses import replace
-
         return replace(self, variant=variant)
 
     def command(self, python) -> list:
@@ -310,6 +339,8 @@ class Registry:
                 if m.id in self._plugins:
                     self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id {m.id!r} is already taken by the {self._plugins[m.id].source} plugin of that name, so this one is ignored."))
                     continue
+                if not previews() and any(v.preview for v in m.variants):
+                    m = replace(m, variants=tuple(v for v in m.variants if not v.preview))
                 if source == "installed" and m.licence.verified:
                     # verified is the registry maintainer's to set, never the plugin's
                     m = _replace_licence(m, verified=False)
@@ -329,8 +360,6 @@ class Registry:
         lock when the runtime has one (a model whose weights are converted at set-up: its converter's lock, which has
         what converting needs), and the runtime variant's own weights (a program it runs: kept once, in the runtime's
         folder of weights, for all its models)."""
-        from dataclasses import replace
-
         m, want = p.manifest, p.manifest.model
         rt = self._plugins.get(want.runtime)
         if rt is None or rt.manifest.runtime is None:
@@ -343,14 +372,9 @@ class Registry:
         lock_of = want.convert or want.family
         variants = []
         for v in m.variants:
-            same = [x for x in rt.manifest.variants if x.backend == v.backend]
-            rv = next((x for x in same if x.name == v.name), same[0] if same else None)  # its namesake, else its backend's
-            if rv is None:
+            if not any(x.backend == v.backend for x in rt.manifest.variants):
                 raise mf.ManifestError(m.file, f"[[variant]] {v.name!r}", f"is for {v.backend}, which the runtime {rt.name} has no build for")
-            own = tuple(replace(w, owner=rt.id) for w in rv.weights if w.name not in {x.name for x in v.weights})  # its program
-            variants.append(replace(v, python=rv.python, lock=spec.locks.get(lock_of, rv.lock), no_deps=rv.no_deps,
-                                    entry=rv.entry, args=rv.args, env=rv.env, network=rv.network, stack=rv.stack,
-                                    platforms=v.platforms or rv.platforms, weights=v.weights + own))  # where the runtime's build runs, unless it says
+            variants += _built(v, _runtime_builds(rt, v), spec.locks, lock_of, rt.id)
         m = replace(m, variants=tuple(variants), protocol=rt.manifest.protocol,
                     model=replace(want, program=spec.convert if want.convert else ""))
         return replace(p, manifest=m, variant=m.variant_for(self.backend, self.platform), code=rt.folder)
@@ -358,26 +382,20 @@ class Registry:
         """A plugin whose variants may name a runtime: each such variant with its runtime's code (as _with_runtime gives
         a model of one), the runtime's folder in Variant.code. A variant that cannot be run so is left out, with a
         Problem; the plugin is dropped only when no variant is left."""
-        from dataclasses import replace
-
-        m, kept = p.manifest, []
+        m, kept, wrong = p.manifest, [], False
         for v in m.variants:
             if not v.runtime:
                 kept.append(v)
                 continue
             why = self._runtime_variant_problem(p, v)
             if why:
+                wrong = True
                 self.problems.append(Problem(p.folder, f"{m.file}: [[variant]] {v.name!r} {why}"))
                 continue
             rt = self._plugins[v.runtime]
             spec = rt.manifest.runtime
-            same = [x for x in rt.manifest.variants if x.backend == v.backend]
-            rv = next((x for x in same if x.name == v.name), same[0])
-            own = tuple(replace(w, owner=rt.id) for w in rv.weights if w.name not in {x.name for x in v.weights})
-            kept.append(replace(v, python=rv.python, lock=spec.locks.get(v.family, rv.lock), no_deps=rv.no_deps, entry=rv.entry,
-                                args=rv.args, env=rv.env, network=rv.network, stack=rv.stack, platforms=v.platforms or rv.platforms,
-                                weights=v.weights + own, code=rt.folder))
-        if not kept:
+            kept += _built(v, _runtime_builds(rt, v), spec.locks, v.family, rt.id, code=rt.folder)
+        if wrong and not kept:
             del self._plugins[p.id]
             return
         m = replace(m, variants=tuple(kept))
@@ -448,8 +466,6 @@ def _link_problem(link, target) -> str | None:
 
 
 def _replace_licence(m, **changes):
-    from dataclasses import replace
-
     return replace(m, licence=replace(m.licence, **changes))
 
 

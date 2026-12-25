@@ -142,7 +142,7 @@ BY_ID = _ById()
 # ---------------- where things are
 def uv() -> str:
     """The uv executable (KAKAPO_UV, the PATH, or where uv's installer puts it), or ""."""
-    for c in (os.environ.get("KAKAPO_UV"), shutil.which("uv"), "~/.local/bin/uv", "~/.cargo/bin/uv", "/opt/homebrew/bin/uv"):
+    for c in (os.environ.get("KAKAPO_UV"), shutil.which("uv"), "~/.local/bin/uv", "~/.local/bin/uv.exe", "~/.cargo/bin/uv", "/opt/homebrew/bin/uv"):
         if c and os.path.exists(os.path.expanduser(c)):
             return os.path.expanduser(c)
     return ""

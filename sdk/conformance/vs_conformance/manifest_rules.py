@@ -234,6 +234,7 @@ class Variant:
     family: str = ""                 # ... loaded as this family of the runtime's
     adapter: str = ""                # ... with this file of the plugin's folder loaded by the runtime's worker
     code: str = ""                   # set by the registry, never written: the folder of the runtime that runs it
+    preview: bool = False            # not offered until it is verified there: the registry leaves it out unless asked (previews)
 
     @property
     def size_mb(self) -> float:
@@ -692,7 +693,7 @@ def _variant(r, v, i, protocol, envs, borrowed=False):
         measured=r.bool(v, "measured", where, required=False) or r.bool(memory, "measured", f"{where} memory", required=False),
         measured_on=r.str(v, "measured_on", where, required=False) or r.str(memory, "on", f"{where} memory", required=False),
         load_s=r.num(v, "load_s", where, required=False), network=network,
-        stack=r.str(v, "stack", where, required=False), weights=weights)
+        stack=r.str(v, "stack", where, required=False), weights=weights, preview=r.bool(v, "preview", where, required=False))
 
 
 def _runtime_variant(r, v, where, name, backend):

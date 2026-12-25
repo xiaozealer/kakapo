@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from kakapo import hub
 from kakapo.runtime import manifest as mf
@@ -201,7 +202,9 @@ class TransformersRuntime(unittest.TestCase):
         self.assertEqual(mf.folder_problems(m, rt), [])
         self.assertEqual(sorted(m.runtime.tasks()), ["listening", "music", "speech"])
         self.assertEqual([(v.name, v.backend, v.platforms, v.lock) for v in m.variants],
-                         [("cuda", "cuda", ("linux-x86_64",), "locks/cuda.txt"), ("cpu", "cpu", ("darwin-arm64",), "locks/cpu.txt")])
+                         [("cuda", "cuda", ("linux-x86_64",), "locks/cuda.txt"),
+                          ("cuda-windows", "cuda", ("windows-x86_64",), "locks/cuda-windows.txt"),
+                          ("cpu", "cpu", ("darwin-arm64",), "locks/cpu.txt")])
         self.assertIn("*.bin", m.runtime.skip)
         self.assertIn("music", hub.findable(self.bundled))
 
@@ -219,6 +222,60 @@ class TransformersRuntime(unittest.TestCase):
         self.assertEqual(p.command("py")[1:], [str(rg.BUNDLED / TF / "worker.py"), "--model", p.folder])
         nvidia = rg.Registry(backend="cuda", platform="linux-x86_64", installed=self.tmp / "plugins").get(f["id"])
         self.assertEqual((nvidia.variant.name, nvidia.variant.lock), ("cuda", "locks/cuda.txt"))
+
+    def on(self, platform, preview="1"):
+        """The plugins a computer of this platform with an NVIDIA GPU is offered."""
+        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": preview}):
+            return rg.Registry(backend="cuda", platform=platform, installed=self.tmp / "plugins")
+
+    def test_the_windows_build_is_offered_only_when_asked_for(self):
+        windows = "windows-x86_64"
+        self.assertIsNone(self.on(windows, "").get(TF).variant)
+        self.assertEqual(self.on(windows).get(TF).variant.lock, "locks/cuda-windows.txt")
+        self.assertEqual(self.on("linux-x86_64").get(TF).variant.lock, "locks/cuda.txt")
+        self.assertFalse(hub.judge(MMS, hub.Runtime(self.on(windows, "").get(TF)), platform=windows)["runs"])
+        self.assertTrue(hub.judge(MMS, hub.Runtime(self.on(windows).get(TF)), platform=windows)["runs"])
+
+    def test_a_model_never_takes_another_systems_build(self):
+        windows = "windows-x86_64"
+        f = hub.inspect(MMS["id"], get=Hub(MMS), platform=windows, task="speech", registry=self.on(windows))
+        hub.make(f, self.tmp / "plugins" / f["id"])
+        locks = {(p, asked): getattr(self.on(p, asked).get(f["id"]).variant, "lock", None)
+                 for p in (windows, "linux-x86_64") for asked in ("1", "")}
+        self.assertEqual(locks, {(windows, "1"): "locks/cuda-windows.txt", (windows, ""): None,
+                                 ("linux-x86_64", "1"): "locks/cuda.txt", ("linux-x86_64", ""): "locks/cuda.txt"})
+        # one added on a Mac or Linux names no Windows build: it has none there, rather than Linux's packages
+        shutil.rmtree(self.tmp / "plugins")
+        f = self.facts(MMS, "speech")
+        hub.make(f, self.tmp / "plugins" / f["id"])
+        self.assertIsNone(self.on(windows).get(f["id"]).variant)
+
+    def test_a_build_named_for_two_systems_takes_each_ones_own_lock(self):
+        windows, linux, both = "windows-x86_64", "linux-x86_64", ["linux-x86_64", "windows-x86_64"]
+        weights = [{"source": "huggingface", "repo": "someone/x", "size_mb": 10}]
+        variant = {"name": "cuda", "backend": "cuda", "platforms": both, "memory_gb": 1, "weights": weights}
+        model = base(model={"runtime": TF, "family": "vits"}, variant=[variant])
+        adapted = base(plugin={**base()["plugin"], "id": "hf.someone-y"}, variant=[{**variant, "runtime": TF, "family": "vits"}])
+        del adapted["model"]
+        parsed = {x["plugin"]["id"]: mf.parse(x, trusted=False) for x in (model, adapted)}
+        load = mf.load
+        for name in parsed:
+            (self.tmp / "plugins" / name).mkdir(parents=True)
+        with mock.patch.object(rg.mf, "load", lambda path, *a, **k: parsed.get(Path(path).parent.name) or load(path, *a, **k)):
+            for name in parsed:
+                for here, preview, lock in ((windows, "1", "locks/cuda-windows.txt"), (windows, "", None),
+                                            (linux, "1", "locks/cuda.txt"), (linux, "", "locks/cuda.txt")):
+                    with self.subTest(name, here=here, preview=preview):
+                        p = self.on(here, preview).get(name)
+                        self.assertEqual(getattr(p.variant, "lock", None), lock)
+                        for v in p.manifest.variants:  # nothing reading every build finds Windows on Linux's lock either
+                            self.assertEqual(v.platforms, (windows,) if "windows" in v.lock else (linux,))
+
+    def test_the_windows_lock_has_cuda_pytorch_by_its_hash(self):
+        lock = (rg.BUNDLED / TF / "locks/cuda-windows.txt").read_text(encoding="utf-8")
+        self.assertRegex(lock, r"(?m)^torch @ https://download\.pytorch\.org/whl/cu\d+/torch-\S+-win_amd64\.whl \\\n +--hash=sha256:[0-9a-f]{64}$")
+        self.assertNotRegex(lock, r"(?m)^(nvidia-|triton)|-r [/A-Z]")  # Linux's packages, or a path of whoever compiled it
+        self.assertIsNotNone(su.lock_key(self.on("windows-x86_64").get(TF)))  # models can share its environment
 
     def test_a_repo_with_only_a_pytorch_bin_is_taken_and_downloads_that(self):
         # an older repo (MusicGen medium, wav2vec2 fine-tunes): only pytorch_model.bin, which PyTorch loads tensors-only
