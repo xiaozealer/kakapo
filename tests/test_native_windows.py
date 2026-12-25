@@ -4,9 +4,11 @@ import errno
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import unittest
+import urllib.request
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -60,12 +62,27 @@ class PlatformNameTest(unittest.TestCase):
 class CommandLineTest(unittest.TestCase):
     def run_cli(self, utf8):
         with mock.patch.object(sys, "platform", "win32"), mock.patch.object(sys, "flags", SimpleNamespace(utf8_mode=utf8)), \
-                mock.patch.dict(os.environ, {"PYTHONUTF8": ""}), mock.patch("sys.stderr"), mock.patch("builtins.print"):
-            return cli.main(["--version"]), os.environ["PYTHONUTF8"]
+                mock.patch.dict(os.environ, {"PYTHONUTF8": ""}), mock.patch("sys.stderr"), mock.patch("builtins.print"), \
+                mock.patch.object(portable, "windows_certificates") as certificates:
+            got = cli.main(["--version"]), os.environ["PYTHONUTF8"]
+        self.assertEqual(certificates.called, got[0] == 0)
+        return got
 
     def test_text_is_never_read_in_a_code_page(self):
         self.assertEqual(self.run_cli(0)[0], 2)
         self.assertEqual(self.run_cli(1), (0, "1"))
+
+    def test_windows_checks_the_certificates_of_outgoing_requests(self):
+        context = ssl.create_default_context()
+        fake = SimpleNamespace(SSLContext=mock.Mock(return_value=context))
+        self.addCleanup(setattr, urllib.request, "_opener", urllib.request._opener)
+        with mock.patch.dict(sys.modules, {"truststore": fake}):
+            portable.windows_certificates()
+        fake.SSLContext.assert_called_once_with(ssl.PROTOCOL_TLS_CLIENT)
+        self.assertIn(context, [getattr(h, "_context", None) for h in urllib.request._opener.handlers])
+        self.assertIsNot(ssl.SSLContext, fake.SSLContext)  # the Studio's own server keeps Python's
+        with mock.patch.dict(sys.modules, {"truststore": None}):
+            portable.windows_certificates()  # no package: nothing changes
 
     def test_tools_never_use_workspace_relative_search_folders(self):
         folders = r'C:\Windows\System32;;.;.\bin;C:tools;bin;\tools;"D:\Audio Tools";'

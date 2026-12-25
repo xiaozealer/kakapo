@@ -67,6 +67,7 @@ def main(argv=None):
             return 2
         os.environ["PYTHONUTF8"] = "1"  # -X is not passed on; every step and worker started from here needs it too
         portable.windows_tool_path()
+        portable.windows_certificates()
     if not argv or argv[0] in ("-h", "--help"):
         width = max(map(len, COMMANDS))
         print(f"kakapo {__version__}\n\nusage: kakapo <command> [options]   (kakapo <command> --help for its options)\n\n"
