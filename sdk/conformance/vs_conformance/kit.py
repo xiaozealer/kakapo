@@ -287,7 +287,7 @@ def baseline_note(plugin_dir: Path, variant: dict | None, folder: Path = BASELIN
             f"(uv pip compile -c) would share them with the studio's own models")
 
 
-SHIM_VERSION = 5  # the SDK's worker shim, sdk/kakapo_plugin/_vs_worker.py (tests/test_scaffold.py keeps them equal)
+SHIM_VERSION = 6  # the SDK's worker shim, sdk/kakapo_plugin/_vs_worker.py (tests/test_scaffold.py keeps them equal)
 SHIM_LINE = re.compile(r"^SHIM_VERSION\s*=\s*(\d+)", re.M)
 
 

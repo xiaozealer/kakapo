@@ -1241,7 +1241,7 @@ design_voice, edit_speech, transcribe, embed_speaker, score_quality, emotion, di
 set (it always wins), the variables `VS_PLUGIN`, `VS_VARIANT` and `VS_OPS` (comma separated) that the studio and the kit
 set when they start a worker, the `plugin.toml` beside the worker's file (the first variant whose platforms fit this
 computer), and last the defaults. So a worker class needs only `load` and `run_item`. `describe` also answers `shim`, the
-shim's `SHIM_VERSION` (3 today; 3 added `read_audio(..., silent_ok=False)`). `kakapo plugins shim <folder>` brings a
+shim's `SHIM_VERSION` (6 today; 3 added `read_audio(..., silent_ok=False)`, 6 lets libraries load on Windows while the worker waits for a request). `kakapo plugins shim <folder>` brings a
 folder's copy up to date, and the kit's `shim` check says when it is older.
 
 **The shim's helpers** (methods of `Worker` unless said otherwise). The shim imports only the standard library; a helper

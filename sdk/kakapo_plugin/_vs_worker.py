@@ -104,7 +104,7 @@ import wave
 from urllib.parse import unquote, urlparse
 
 PROTOCOL = 1
-SHIM_VERSION = 5  # this file's version; 1 was the shim before it said so; 3: read_audio(silent_ok=False); 4: progress(text=); 5: progress.units()
+SHIM_VERSION = 6  # this file's version; 1 was the shim before it said so; 3: read_audio(silent_ok=False); 4: progress(text=); 5: progress.units(); 6: Windows stdin
 SILENT = 1e-4  # read_audio(silent_ok=False): a part none of whose samples reaches this (of full scale, -80 dBFS) is silent
 CODES = ("cancelled", "out_of_memory", "invalid", "unsupported", "failed")
 # how a failed allocation reads in MLX, PyTorch (CUDA, MPS) and C libraries
@@ -764,8 +764,7 @@ class Worker:
                 signal.signal(signal.SIGINT, self._on_sigint)
             except (ValueError, OSError):
                 pass
-        stdin = sys.stdin.buffer
-        threading.Thread(target=self._read, args=(stdin,), name="vs-reader", daemon=True).start()
+        threading.Thread(target=self._read, args=(self._take_stdin(),), name="vs-reader", daemon=True).start()
         code = 0
         while True:
             try:
@@ -796,6 +795,17 @@ class Worker:
         self._out = os.fdopen(os.dup(1), "w", encoding="utf-8", newline="\n")
         os.dup2(2, 1)  # anything printed from here on, also by C code, goes to stderr
         sys.stdout = sys.stderr
+
+    def _take_stdin(self):
+        """The requests, as a binary file. On Windows it is a duplicate, and the process's own stdin becomes empty: a library
+        that looks at stdin as it is loaded (numpy does) would otherwise wait for as long as the reader thread waits there."""
+        if os.name != "nt":
+            return sys.stdin.buffer
+        own = os.fdopen(os.dup(0), "rb")
+        empty = os.open(os.devnull, os.O_RDONLY)
+        os.dup2(empty, 0)
+        os.close(empty)
+        return own
 
     def _say(self, obj: dict):
         line = json.dumps({"v": PROTOCOL, **obj}, ensure_ascii=False, allow_nan=False, default=str)

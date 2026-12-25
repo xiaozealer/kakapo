@@ -7,6 +7,7 @@ import re
 import ssl
 import subprocess
 import sys
+import threading
 import unittest
 import urllib.request
 from pathlib import Path
@@ -71,6 +72,35 @@ class CommandLineTest(unittest.TestCase):
     def test_text_is_never_read_in_a_code_page(self):
         self.assertEqual(self.run_cli(0)[0], 2)
         self.assertEqual(self.run_cli(1), (0, "1"))
+
+    def test_a_library_loads_while_the_worker_waits_for_a_request(self):
+        # On Windows numpy looks at stdin as it is loaded, and waits for as long as another thread reads that pipe.
+        code = """if True:
+            import os, sys, threading
+            sys.path.insert(0, sys.argv[1])
+            from _vs_worker import Worker
+            real, os.name = os.name, "nt"
+            requests = Worker()._take_stdin()
+            os.name = real
+            got = []
+            reader = threading.Thread(target=lambda: got.append(requests.readline()), daemon=True)
+            reader.start()
+            import numpy
+            print("loaded", os.read(0, 1), flush=True)
+            reader.join(20)
+            print(got, flush=True)
+        """
+        folder = Path(cli.__file__).parent / "plugins" / "kakapo.transformers"
+        p = subprocess.Popen([sys.executable, "-c", code, str(folder)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        killer = threading.Timer(60, p.kill)
+        killer.start()
+        try:
+            self.assertEqual(p.stdout.readline().strip(), "loaded b''")
+            self.assertEqual(p.communicate("request\n")[0].strip().replace("\\r", ""), "[b'request\\n']")
+        finally:
+            killer.cancel()
+            p.kill()
+            p.wait()
 
     def test_windows_checks_the_certificates_of_outgoing_requests(self):
         context = ssl.create_default_context()
