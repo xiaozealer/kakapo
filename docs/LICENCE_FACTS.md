@@ -478,7 +478,7 @@ JSON metadata (latest release), on 2026-12-06. The list covers `pyproject.toml`,
 | pyphen | GPL-2.0+ OR LGPL-2.1+ OR MPL-1.1 (choose one) | requirements/indextts-*.txt; indextts2 cuda lock |
 | nvidia-* CUDA wheels (cublas, cuda-runtime, cudnn, cufft, curand, cusolver, cusparse, cusparselt, nvjitlink, nvtx, cufile, nccl, nvshmem, cuda-toolkit) | NVIDIA proprietary (LicenseRef-NVIDIA-Proprietary or empty) | the linux/cuda requirement and lock files (pulled by torch) |
 | [uv](https://github.com/astral-sh/uv) 0.13.10 | MIT OR Apache-2.0 | the desktop app: its executable ships beside the bundled Python and sets up models |
-| msvc-runtime (Microsoft Visual C++ runtime DLLs) | proprietary (Microsoft; PyPI's licence field says "Proprietary") | kakapo.transformers' preview cuda-windows lock: downloaded at set-up, not shipped with Kakapo; terms not read further |
+| msvc-runtime (Microsoft Visual C++ runtime DLLs) | proprietary (Microsoft; PyPI's licence field says "Proprietary") | the preview Windows locks of kakapo.transformers, kakapo.diffusers, kakapo.faster-whisper and kakapo.transcribe-cpp: downloaded at set-up, not shipped with Kakapo; terms not read further |
 | certifi, tqdm | MPL-2.0 (tqdm: MPL-2.0 AND MIT), weak copyleft | almost every environment |
 | orjson | MPL-2.0 AND (Apache-2.0 OR MIT) | acestep.ace-step-1.5 lock (via gradio); read 2026-12-08 |
 | kakapo-indextts (optional external worker) | bilibili Model Use License Agreement (classifier "Other/Proprietary") | speech environment |
