@@ -85,6 +85,8 @@ def folders(workspace) -> list:
 # ---------------- where a file is on the disk
 def where(path) -> int | None:
     """Where the file's first block is on its disk, or None when that cannot be told (an empty file, another system)."""
+    if fcntl is None:  # Windows does not say: opening every file to ask took minutes of each model's set-up
+        return None
     try:
         fd = os.open(path, os.O_RDONLY)
     except OSError:
@@ -319,6 +321,8 @@ def share(folder_list, only=None, should_stop=None, progress=None) -> dict:
     replaced (by clones of files anywhere in folder_list), so no other environment is touched. Returns {"supported":
     whether this disk can share, "files": files replaced, "bytes": disk space given back}. A file that cannot be
     replaced (read-only folder, changed meanwhile) is skipped."""
+    if fcntl is None:
+        return {"supported": False, "files": 0, "bytes": 0}  # Windows: nothing to clone with, so nothing to look for
     folder_list = [Path(f) for f in folder_list]
     if only is not None and Path(only).resolve() not in [f.resolve() for f in folder_list]:
         folder_list.append(Path(only))
