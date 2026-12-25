@@ -55,6 +55,7 @@ def bundle(destination: Path):
         run(*install, wheel)
         run(uv, "pip", "check", "--python", python)
         set_apart(site, standalone / "app")
+        shutil.copy2(os.path.realpath(uv), python.with_name("uv.exe" if os.name == "nt" else "uv"))  # sets up models: a new PC has none
         # Console launchers and local wheel metadata contain absolute build paths.
         for name in ("bin", "Scripts"):
             if (site / name).is_dir():
@@ -68,6 +69,7 @@ def bundle(destination: Path):
     out = subprocess.check_output([executable, "-I", "-B", "-X", "utf8", "-c", probe], cwd=destination, env=env, encoding="utf8")
     if not Path(out.strip().splitlines()[-1]).resolve().is_relative_to(destination.resolve()):
         raise RuntimeError("Packaged editor imported from outside the application.")
+    subprocess.run([executable.with_name("uv.exe" if os.name == "nt" else "uv"), "--version"], env=env, check=True)
     if out.split("\n", 1)[0].split() != ["kakapo", "kakapo_plugin", "vs_conformance"]:
         raise RuntimeError("Model workers would import the editor's packages in place of their own.")
 

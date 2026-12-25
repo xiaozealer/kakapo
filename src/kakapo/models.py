@@ -142,7 +142,8 @@ BY_ID = _ById()
 # ---------------- where things are
 def uv() -> str:
     """The uv executable (KAKAPO_UV, the PATH, or where uv's installer puts it), or ""."""
-    for c in (os.environ.get("KAKAPO_UV"), shutil.which("uv"), "~/.local/bin/uv", "~/.local/bin/uv.exe", "~/.cargo/bin/uv", "/opt/homebrew/bin/uv"):
+    own = Path(sys.executable).with_name("uv.exe" if portable.WINDOWS else "uv")  # the desktop app brings one beside its Python
+    for c in (os.environ.get("KAKAPO_UV"), str(own), shutil.which("uv"), "~/.local/bin/uv", "~/.local/bin/uv.exe", "~/.cargo/bin/uv", "/opt/homebrew/bin/uv"):
         if c and os.path.exists(os.path.expanduser(c)):
             return os.path.expanduser(c)
     return ""
