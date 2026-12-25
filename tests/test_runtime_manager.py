@@ -317,7 +317,7 @@ def test_activation_validates_inference_and_tools_then_switches(ws, monkeypatch)
     assert rm.active_version("mlx-lm") == vid and changes == ["mlx-lm"]
     assert load_state()["history"]["mlx-lm"] == [rm.APP]
     # the agent's model now runs in the managed environment, through the same isolated worker as MLX-VLM
-    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: "mlx")
+    monkeypatch.setenv("KAKAPO_BACKEND", "mlx")
     assert chat_runtimes.isolated("mlx-lm", qwen["folder"])
     assert chat_runtimes.worker_python("mlx-lm", qwen["folder"]) == Path(rm.installs("mlx-lm")[vid]["env"]) / "bin/python"
 
@@ -613,7 +613,7 @@ def test_missing_managed_environment_is_reported_not_installed(ws, monkeypatch):
         (Path(qwen["folder"]) / name).write_text("{}")
     m, vid = installed(ws, [qwen])
     m.pin(qwen["folder"], "mlx-lm", vid)
-    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: "mlx")
+    monkeypatch.setenv("KAKAPO_BACKEND", "mlx")
     (Path(rm.installs("mlx-lm")[vid]["env"]) / rm.READY).unlink()   # the environment was damaged since
     assert rm.binding("mlx-lm", qwen["folder"])["version"] == rm.APP  # its pin falls back to the active version
     assert llm_builtin.problem(Path(qwen["folder"])) in ("", llm_builtin.problem(Path(qwen["folder"])))

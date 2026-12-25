@@ -96,7 +96,7 @@ ENGINES = {
 
 
 def default_engine():
-    backend = config.backend()
+    backend = config.host_backends()[0]
     for name, spec in ENGINES.items():
         if backend in spec.backends:
             return name
@@ -158,11 +158,16 @@ def metadata(path):
     return obj
 
 
-def resolve(folder, engine, *, for_load=False):
-    spec = profile(engine)
+def _model_config(folder):
     cfg = metadata(folder / "config.json")
     if cfg.get("model_file"):
         raise ValueError("Choose a model with a built-in architecture. Custom model code is disabled.")
+    return cfg
+
+
+def resolve(folder, engine, *, for_load=False):
+    spec = profile(engine)
+    cfg = _model_config(folder)
     if spec.managed_versions and (runtime := _pinned(folder)) in spec.loaders:
         return runtime
     try:
@@ -182,19 +187,22 @@ def resolve(folder, engine, *, for_load=False):
     return available[0]
 
 
+def checked_label(folder):
+    """Inspect the loader without starting a worker. Surface configuration errors before suggesting setup."""
+    cfg = _model_config(folder)
+    engine = default_engine()
+    spec = profile(engine)
+    if spec.managed_versions and (runtime := _pinned(folder)) in spec.loaders:
+        return runtime
+    if len(spec.loaders) > 1 and any(rule["model_type"] == cfg.get("model_type") for rules in FAMILIES.values() for rule in rules):
+        return resolve(folder, engine)
+    return spec.loaders[0] if cfg.get("model_type") or len(spec.loaders) == 1 else None
+
+
 def label(folder):
-    """Only inspect competing loaders for managed families. Never load model weights here."""
+    """Best-effort loader label for catalogues that can include incomplete models."""
     try:
-        cfg = metadata(folder / "config.json")
-        engine = default_engine()
-        spec = profile(engine)
-        if cfg.get("model_file"):
-            return None
-        if spec.managed_versions and (runtime := _pinned(folder)) in spec.loaders:
-            return runtime
-        if len(spec.loaders) > 1 and any(rule["model_type"] == cfg.get("model_type") for rules in FAMILIES.values() for rule in rules):
-            return resolve(folder, engine)
-        return spec.loaders[0] if cfg.get("model_type") or len(spec.loaders) == 1 else None
+        return checked_label(folder)
     except (OSError, ValueError, RecursionError):
         return None
 

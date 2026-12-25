@@ -16,6 +16,8 @@ from kakapo.runtime import chat_options, option_discovery
 # different decoder. A zero temperature preserves the runtime's greedy sampler.
 CHAT = {
     "temperature": dict(type="number", minimum=0, maximum=2, step=0.05, default=0,
+                        about={"en": "Sampling applies to free text. On PyTorch, only the model test uses it. Structured agent replies always use greedy decoding.",
+                               "zh": "采样只影响自由文本。PyTorch 目前仅在测试模型时使用采样。结构化智能体回复始终使用贪心解码。"},
                         label={"en": "Temperature (0 for deterministic decoding)", "zh": "温度（0 为贪心解码）"}),
     "top_p": dict(type="number", minimum=0, maximum=1, step=0.01, default=0, advanced=True,
                   label={"en": "Top p (0 disables, requires temperature)", "zh": "Top p（需启用温度，0 为关闭）"}),

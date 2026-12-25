@@ -50,6 +50,7 @@ def _answer(prompt, schema, max_tokens, deadline):
 llm_builtin._load = _load
 llm_builtin._answer = _answer
 llm_builtin.PACKAGES = {"mlx": (), "torch": ()}
+llm_builtin.chat_runtimes.checked_label = lambda folder: None  # the kit supplies an empty weights folder
 config.is_llm_folder = lambda p: Path(p).is_dir()
 
 

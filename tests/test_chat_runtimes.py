@@ -127,7 +127,7 @@ def test_worker_cancellation_and_unload(monkeypatch):
 
 def test_managed_folder_requires_its_own_environment_before_role_selection(tmp_path, monkeypatch):
     native(monkeypatch, [])
-    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: "mlx")
+    monkeypatch.setenv("KAKAPO_BACKEND", "mlx")
     monkeypatch.setattr(chat_runtimes, "executable", lambda runtime, folder=None: None)
     for name in ("tokenizer.json", "model.safetensors"):
         (tmp_path / name).write_bytes(b"{}")
@@ -175,7 +175,7 @@ def test_local_import_probes_uncatalogued_architecture_only_on_first_load(tmp_pa
     ("cuda", "torch", "transformers", ("torch",)),
 ])
 def test_chat_engine_selection_is_explicit(monkeypatch, backend, engine, library, loaders):
-    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: backend)
+    monkeypatch.setenv("KAKAPO_BACKEND", backend)
     assert llm_builtin.engine() == engine
     spec = llm_builtin.capabilities()
     assert spec.library == library and spec.loaders == loaders
@@ -183,7 +183,7 @@ def test_chat_engine_selection_is_explicit(monkeypatch, backend, engine, library
 
 
 def test_unregistered_engines_and_loaders_are_not_guessed(monkeypatch):
-    monkeypatch.setattr(chat_runtimes.config, "backend", lambda: "unrecognized")
+    monkeypatch.setattr(chat_runtimes.config, "host_backends", lambda: ("unrecognized",))
     with pytest.raises(ValueError, match="No local chat engine"):
         llm_builtin.engine()
     with pytest.raises(ValueError, match="Unknown chat engine"):

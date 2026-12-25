@@ -55,7 +55,12 @@ def problem(path=None) -> str:
         return f"there is no chat model in {config.llm_dir()}: download one under Models, or put a model's folder there"
     if not config.is_llm_folder(path):
         return f"{path} is not a chat model's folder"  # config.json, tokenizer.json and safetensors weights
-    runtime = chat_runtimes.label(path)
+    try:
+        runtime = chat_runtimes.checked_label(path)
+    except (OSError, json.JSONDecodeError, UnicodeError, RecursionError):
+        return "Cannot read the chat model configuration."
+    except ValueError as exc:
+        return str(exc)
     if runtime and chat_runtimes.isolated(runtime, path):
         # Dependencies belong to the isolated worker, not the host interpreter.
         if not chat_runtimes.executable(runtime, path):
@@ -371,7 +376,10 @@ def _sampling(schema):
     values = chat_settings(config.workspace(), _STATE.get("path")) if schema is None else {}
     sampling = {}
     if values.get("temperature"):
-        sampling = {k: values[k] for k in ("temperature", "top_p", "top_k", "min_p") if values.get(k)}
+        # JSON may encode whole-valued sliders as integers. Transformers requires floats.
+        sampling = {k: float(values[k]) for k in ("temperature", "top_p", "min_p") if values.get(k)}
+        if values.get("top_k"):
+            sampling["top_k"] = values["top_k"]
     _STATE["used_options"] = list(sampling)
     return sampling
 

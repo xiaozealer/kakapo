@@ -100,7 +100,20 @@ def test_what_the_editor_cannot_check_is_still_refused_when_it_is_no_chat_model(
     assert chat_runtimes.options({"model_type": "qwen3_5", "architectures": ["Qwen3_5ForConditionalGeneration"], "text_config": {}}, "torch") == ["torch"]
 
 
-def test_set_up_makes_it_once_and_leaves_nothing_half_made(desktop, monkeypatch):
+def test_custom_code_is_refused_before_suggesting_setup(desktop):
+    folder = chat_model(desktop)
+    (folder / "config.json").write_text(json.dumps({"model_type": "qwen3", "model_file": "custom.py"}))
+    assert "Custom model code is disabled" in llm_builtin.problem(folder)
+
+
+@pytest.mark.parametrize("force_cpu", [False, True])
+def test_set_up_makes_it_once_and_leaves_nothing_half_made(desktop, monkeypatch, force_cpu):
+    if force_cpu:
+        monkeypatch.setenv("KAKAPO_BACKEND", "cpu")
+        monkeypatch.delenv("KAKAPO_DEVICE", raising=False)
+        monkeypatch.setattr(config, "nvidia_gpus", lambda: ({"name": "GPU"},))
+        assert config.host_backends() == ("cpu",)
+        assert config.device() == "cpu"
     home = Path(config.listening_runtime()).parents[1]
     monkeypatch.setattr(models, "uv", lambda: "uv")
     ran = []
@@ -228,6 +241,10 @@ def test_chat_settings_follow_the_selected_loader_on_desktop(desktop, monkeypatc
         assert save(temperature=0.2).is_success
         assert llm_builtin._torch_sampling() == dict(do_sample=True, temperature=0.2, top_k=0, top_p=1.0, min_p=None)
         assert llm_builtin._STATE["used_options"] == ["temperature"]
+        assert save(temperature=2, top_p=1, min_p=1, top_k=5).is_success
+        settings = llm_builtin._torch_sampling()
+        assert all(isinstance(settings[k], float) for k in ("temperature", "top_p", "min_p"))
+        assert isinstance(settings["top_k"], int)
         assert save(temperature=0, top_k=2).is_success
         assert llm_builtin._torch_sampling() == {"do_sample": False}
         assert not llm_builtin._STATE["used_options"]
