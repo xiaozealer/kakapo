@@ -437,7 +437,7 @@ test('local AI suggestions require a click and never enable a download', async (
   expect(writes).toEqual([])
 })
 
-test('on Windows, Runtimes says what comes with a model and what is for other computers', async ({
+test('on Windows, Runtimes says what comes with a model and hides what does not run there', async ({
   page,
 }) => {
   const row = (over: Partial<Runtime>) => ({
@@ -479,9 +479,8 @@ test('on Windows, Runtimes says what comes with a model and what is for other co
   const group = (title: string) =>
     page.locator('.runtime-group').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
   await expect(group('Available')).toContainText('Installed with each model that uses it.')
-  await expect(group('Available')).not.toContainText('Does not run on this computer.')
-  await expect(group('For other computers')).toContainText('MLX-LM')
-  await expect(group('For other computers')).toContainText('Does not run on this computer.')
+  await expect(page.locator('.runtime-group')).toHaveCount(1)
+  await expect(page.locator('[data-runtime="mlx-lm"]')).toHaveCount(0)
 })
 
 for (const [gpus, words] of [

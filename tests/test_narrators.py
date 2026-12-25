@@ -79,6 +79,7 @@ def test_a_computer_the_large_narrators_have_no_build_for_is_offered_a_small_one
 
 
 def test_a_linux_computer_with_a_gpu_uses_the_small_narrators_tested_build(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "host_backends", lambda: ("cuda", "cpu"))
     names = {}
     for preview in ("0", "1"):
         monkeypatch.setenv("KAKAPO_PREVIEW_BUILDS", preview)

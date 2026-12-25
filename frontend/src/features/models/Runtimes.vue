@@ -219,16 +219,15 @@ function recommended(r: Runtime) {
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 declare function ask(title: string, detail: string, yes: string, destructive: boolean): Promise<boolean>
 const groups = computed(() =>
-  (['installed', 'available', 'elsewhere'] as const)
+  (['installed', 'available'] as const) // one that does not run on this computer is not shown
     .map((id) => ({
       id,
       title: {
         installed: ui('Installed', '已安装'),
         available: ui('Available', '可下载'),
-        elsewhere: ui('For other computers', '适用于其他电脑'),
       }[id],
       libraries: (data.value?.runtimes ?? []).filter(
-        (r) => (r.versions.length ? 'installed' : r.available ? 'available' : 'elsewhere') === id,
+        (r) => r.available && (r.versions.length ? 'installed' : 'available') === id,
       ),
       programs: (data.value?.programs ?? []).filter(
         (p) => !p.worker && (p.installed || p.bytes ? 'installed' : 'available') === id,
@@ -390,8 +389,7 @@ defineExpose({ refresh })
                   </button>
                 </div>
                 <span class="hint" dir="auto">{{ current(r) }}</span>
-                <span v-if="!r.available" class="hint">{{ words.rtNotHere }}</span>
-                <span v-else-if="!r.manage && r.reason" class="hint">{{ r.reason[lang] }}</span>
+                <span v-if="!r.manage && r.reason" class="hint">{{ r.reason[lang] }}</span>
                 <span v-if="r.updates && recommendation(r, words, when)?.hint" class="hint">{{
                   recommendation(r, words, when)!.hint
                 }}</span>

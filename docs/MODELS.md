@@ -79,8 +79,8 @@ to restore it. Linked or external model folders are read-only here.
 ### Runtimes
 
 **Settings → Runtimes** offers independent installation and removal of MLX-LM, MLX-VLM, MLX Audio,
-Transformers and audio.cpp on supported computers. Runtimes with no build for your computer are listed under **For other
-computers**. Where Studio doesn't manage a runtime's versions, it comes with each model that uses it. Select a runtime's
+Transformers and audio.cpp on supported computers. Runtimes with no build for your computer are not
+shown. Where Studio doesn't manage a runtime's versions, it comes with each model that uses it. Select a runtime's
 name for more details. **Check for updates**
 checks the installed libraries and shared executable. Only verified builds are recommended. **Specialized audio workers**
 lists the separate environments used by older audio plugins. These follow the locks shipped with Studio.

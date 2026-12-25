@@ -226,7 +226,7 @@ class TransformersRuntime(unittest.TestCase):
 
     def on(self, platform, preview="1"):
         """The plugins a computer of this platform with an NVIDIA GPU is offered."""
-        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": preview}):
+        with mock.patch.dict(os.environ, {"KAKAPO_PREVIEW_BUILDS": preview}), mock.patch.object(config, "host_backends", return_value=("cuda", "cpu")):
             return rg.Registry(backend="cuda", platform=platform, installed=self.tmp / "plugins")
 
     def test_the_windows_build_is_offered_only_when_asked_for(self):
