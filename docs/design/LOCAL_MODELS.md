@@ -66,7 +66,9 @@ Kakapo already has two paths in [LocalImport.vue](../../frontend/src/features/mo
 
 ### Inspect once and reuse the existing runtime catalog
 
-Extract a side-effect-free matcher from [hub](../../src/kakapo/hub/__init__.py) and [chat_hub](../../src/kakapo/studio/chat_hub.py). Both Hub inspection and local inspection feed the same family, task, format, backend and memory rules. Separate local facts from optional publisher metadata. Unknown origin, license and memory remain unknown. Local does not imply verified.
+Audio inspection uses the existing [Hub runtime matcher](../../src/kakapo/hub/__init__.py) and its memory estimate. Chat inspection uses [chat_hub](../../src/kakapo/studio/chat_hub.py). The runtime manifest determines the operation, task, library and available builds. As in [Transformers Auto Classes](https://huggingface.co/docs/transformers/en/model_doc/auto), the configuration identifies the family. A familiar folder name cannot establish compatibility.
+
+[LOCAL_FORMATS](../../src/kakapo/runtime/local_inspect.py) maps each reviewed combination of runtime, operation and family to tensor checks and a reader for its language metadata. Both folder inspection and the search result’s `can_inspect_local` flag use this registry. A positive flag offers inspection only. The actual files must still pass validation. To add a format, qualify the worker for offline use, register its checks and test both routes. The UI needs no family list. If the metadata does not establish a language, ask the user.
 
 Read bounded config, tokenizer and processor metadata, indexes and [Safetensors headers](https://huggingface.co/docs/safetensors/en/metadata_parsing). Limit file count, depth, header sizes and path lengths. Validate every referenced shard, allowed relative path and required sidecar. Reject traversal, broken links, special files, Git LFS pointers and malformed headers. Only permit known cache link chains within approved roots, including the cache's shared blob store. Recheck resolved targets on use. Allow direct snapshot files on Windows. Avoid automatic network-share discovery.
 

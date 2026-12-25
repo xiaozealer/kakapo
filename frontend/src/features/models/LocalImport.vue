@@ -201,8 +201,8 @@ async function useFiles() {
     >
     <span class="hint" v-else>{{
       ui(
-        'Choose a chat, Whisper or VITS folder on the computer running Kakapo. Your files stay where they are.',
-        '选择运行 Kakapo 的电脑上的对话、Whisper 或 VITS 模型目录。文件会保留在原处。',
+        'Choose a chat, speech or transcription model folder on the computer running Kakapo. Your files stay where they are.',
+        '选择运行 Kakapo 的电脑上的对话、语音合成或转录模型目录。文件会保留在原处。',
       )
     }}</span>
     <label class="small" v-if="cached.length"

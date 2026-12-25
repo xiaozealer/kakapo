@@ -70,6 +70,7 @@ interface Result {
   why?: Localized
   notes?: Localized[]
   family?: string
+  can_inspect_local?: boolean
 }
 declare const INFO: {
   speech: string

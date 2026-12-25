@@ -115,7 +115,7 @@ const results = computed(() =>
                 ><span v-for="note in x.hints" :key="note" class="hint meta">{{ note }}</span></template
               >
               <button
-                v-if="['vits', 'whisper'].includes(x.family ?? '')"
+                v-if="x.can_inspect_local"
                 type="button"
                 class="linkbtn"
                 :disabled="view.busy || view.adding"

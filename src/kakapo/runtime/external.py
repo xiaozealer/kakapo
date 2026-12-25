@@ -211,7 +211,10 @@ def target(real, name) -> Path:
     if Path(name).name != name or name in ("", ".", ".."):
         raise ValueError(f"{name!r} is not a file name.")
     final = Path(os.path.realpath(path, strict=True))
-    if not any(within(final, r) for r in allowed_roots(real)):
+    # Only exact resolved ancestors authorize reads. The conservative comparisons
+    # used to prevent deletion can conflate distinct names on case-sensitive volumes.
+    parents = {str(parent) for parent in final.parents}
+    if not any(str(root) in parents for root in allowed_roots(real)):
         raise ValueError(f"{name} is a link to a file outside the model folder.")
     if not final.is_file():
         raise ValueError(f"{name} is not a file.")
@@ -344,7 +347,11 @@ def within(path, folder) -> bool:
 
 
 def same(a, b) -> bool:
-    return _norm(a) == _norm(b)
+    """Check identity on the actual volume, including case-sensitive external disks."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return str(a) == str(b)
 
 
 def overlaps(a, b) -> bool:

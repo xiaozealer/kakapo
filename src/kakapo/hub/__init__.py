@@ -754,6 +754,11 @@ def model_id(text: str, task="speech", registry=None) -> str:
     return plugin_id(repo_name(text) or text)
 
 
+def estimate_memory_gb(size_bytes: int) -> int:
+    """Shared estimate for audio weights from the Hub and local folders. Advisory only."""
+    return max(2, round(size_bytes / 1e9 * 1.5 + 1))
+
+
 def preview_memory(repo, task, registry, get=None):
     """Estimate using the same files and runtime as installation. Never sign in or fetch weights for search."""
     from kakapo.runtime.local_weights import offline
@@ -851,7 +856,7 @@ def inspect(repo: str, get=None, platform=None, task="speech", registry=None, si
             "requires": list(row.get("requires", [])), "langs": dict(row.get("langs", {})), "voice_langs": dict(row.get("voice_langs", {})),
             "default_voice": row.get("default_voice", ""), "voices": voices,
             "least_s": float(row.get("least_s") or 0), "most_s": float(row.get("most_s") or 30),
-            "size_mb": max(1, round(size / 1e6)), "memory_gb": max(2, round(size / 1e9 * 1.5 + 1)),
+            "size_mb": max(1, round(size / 1e6)), "memory_gb": estimate_memory_gb(size),
             "sample_rate": _find_rate(config) or int(row.get("sample_rate") or DEFAULT_RATE), "languages": langs or list(LANGS), "languages_known": bool(langs),
             "licence": tag, "licence_files": sorted(s["rfilename"] for s in files if re.fullmatch(r"(LICEN[CS]E|NOTICE)(\.(md|txt))?", s["rfilename"], re.I)),
             "gated": bool(x.get("gated")), "tried": j["tried"], "notes": j["notes"], "read_on": date.today().isoformat(),
@@ -925,7 +930,7 @@ def _inspect_listed(rt, fam, row, task, get, platform=None) -> dict:
             **({"stems": stems} if stems else {}),
             "requires": [], "langs": {}, "voice_langs": dict(row.get("voice_langs", {})), "default_voice": row.get("default_voice", ""),
             "voices": list(row.get("voices") or []), "least_s": float(row.get("least_s") or 0), "most_s": float(row.get("most_s") or 30),
-            "size_mb": max(1, round(size / 1e6)), "memory_gb": max(2, round(size / 1e9 * 1.5 + 1)),
+            "size_mb": max(1, round(size / 1e6)), "memory_gb": estimate_memory_gb(size),
             "sample_rate": None if stems else 48000 if contract in ("music/1", "sfx/1") else 16000 if contract == "transcribe/1"
                            else 44100 if contract == "convert_voice/1" else 24000,
             "languages": [] if stems else ours or langs or list(LANGS), "languages_known": bool(langs),

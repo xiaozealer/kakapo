@@ -38,6 +38,21 @@ async function openSearch(page: Page) {
 const result = (page: Page, name: string) =>
   page.locator('#hublist .setrow').filter({ has: page.getByRole('link', { name, exact: true }) })
 
+test('search follows the runtime’s local import capability even for an unfamiliar family', async ({
+  page,
+}) => {
+  await search(page, [
+    row('new-format', { family: 'future', can_inspect_local: true, hardware: hardware('fits', 3) }),
+    row('different-runtime', { family: 'vits', can_inspect_local: false, hardware: hardware('fits', 3) }),
+  ])
+  await openSearch(page)
+  const button = { name: 'Use local files…' }
+  await expect(result(page, 'different-runtime')).toBeVisible()
+  await expect(result(page, 'different-runtime').getByRole('button', button)).toHaveCount(0)
+  await result(page, 'new-format').getByRole('button', button).click()
+  await expect(page.locator('#setupsheet .import-local')).toContainText('test/new-format')
+})
+
 test('audio results say how they fit, asking only where it is not known and may be asked', async ({
   page,
 }) => {

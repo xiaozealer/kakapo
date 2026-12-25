@@ -7,7 +7,7 @@
     register(found, ...)            remembers it (runtime/external.py)
 
 Which family a model is and whether its runtime runs it here is the hub's own answer (hub.judge), given the folder's
-files instead of a repository's. Only the families in AUDITED may run in place: their worker was read to load nothing but
+files instead of a repository's. Only the families in LOCAL_FORMATS may run in place: their worker was read to load nothing but
 the folder it is given and to write nothing into it.
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ import re
 import secrets
 import struct
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,16 +27,10 @@ from pathlib import Path
 from kakapo import config, hub
 from kakapo.runtime import external
 
-# (runtime, operation) -> the kind of work and the families that may run in place
-AUDITED = {("kakapo.transformers", "transcribe/1"): ("listening", ("whisper",)),
-           ("kakapo.transformers", "speak/1"): ("speech", ("vits",))}
 METADATA_MOST = 16 * 2**20  # a config or an index larger than this is not one
 HEADER_MOST = 100 * 2**20  # the safetensors format's own limit
 NAMES_MOST = 5000
 LFS = b"version https://git-lfs"
-# a tensor of each part of the family, as transformers names them: another library's Whisper has the same model_type
-PARTS = {"whisper": ("encoder.conv1.weight", "decoder.embed_tokens.weight"),
-         "vits": ("text_encoder.embed_tokens.weight", "decoder.conv_pre.weight")}
 ISO3 = {"eng": "en", "cmn": "zh", "zho": "zh", "spa": "es", "fra": "fr", "deu": "de", "por": "pt", "ita": "it", "nld": "nl",
         "rus": "ru", "ukr": "uk", "pol": "pl", "tur": "tr", "ara": "ar", "heb": "he", "hin": "hi", "ben": "bn", "tam": "ta",
         "tel": "te", "mar": "mr", "guj": "gu", "kan": "kn", "mal": "ml", "pan": "pa", "urd-script_arabic": "ur", "vie": "vi",
@@ -240,11 +235,11 @@ def _whisper(real, names, cfg) -> tuple:
         raise _unsupported("This Whisper model is laid out for another library, not for Transformers.",
                            "这个 Whisper 模型是为其他运行库准备的，不是 Transformers。")
     gen = _json(real, "generation_config.json") if "generation_config.json" in names else {}
-    if cfg.get("vocab_size") == 51864 or gen.get("is_multilingual") is False:
+    if gen.get("is_multilingual") is False:
         return ["en"], False
     known = gen.get("lang_to_id")
     heard = [m[1] for k in (known if isinstance(known, dict) else {}) if (m := re.fullmatch(r"<\|([a-z]{2,3})\|>", str(k)))]
-    return heard or list(hub.LANGS), False
+    return heard, not heard
 
 
 def _vits(real, names, cfg) -> tuple:
@@ -264,23 +259,52 @@ def _vits(real, names, cfg) -> tuple:
     return ([code], False) if LANGUAGE.fullmatch(code) else ([], True)
 
 
-READ = {"whisper": _whisper, "vits": _vits}
+@dataclass(frozen=True)
+class LocalFormat:
+    """The checks required before letting a reviewed worker read an external folder."""
+    tensors: tuple[str, ...]
+    languages: Callable[[str, set, dict], tuple]
+
+
+# Keyed by runtime, operation and family. The runtime manifest supplies the task,
+# library, aliases and supported builds. The folder never supplies executable code.
+LOCAL_FORMATS = {
+    ("kakapo.transformers", "transcribe/1", "whisper"): LocalFormat(("encoder.conv1.weight", "decoder.embed_tokens.weight"), _whisper),
+    ("kakapo.transformers", "speak/1", "vits"): LocalFormat(("text_encoder.embed_tokens.weight", "decoder.conv_pre.weight"), _vits),
+}
+
+
+def can_inspect(row: dict) -> bool:
+    """Whether to offer local inspection for this Hub result. The actual folder still needs validation."""
+    key = row.get("runtime"), row.get("contract"), row.get("family")
+    formats = row.get("formats")
+    return bool(row.get("runs") and not row.get("convert") and key in LOCAL_FORMATS and (not formats or ".safetensors" in formats))
 
 
 def _match(cfg, names, registry, platform):
-    """(runtime, contract, task, judge's answer) of the audited runtime that runs this config, or None."""
-    x = {"id": "", "library_name": "transformers", "siblings": [{"rfilename": n} for n in sorted(names)]}
-    for (rid, contract), (task, families) in AUDITED.items():
-        rt = next((r for r in hub.runtimes(task, registry) if r.id == rid), None)
-        if rt is None or rt.family_of(cfg, "", contract) not in families:
+    """Read only audited runtimes, using the same rules as a Hub search."""
+    from kakapo.runtime import registry as rg
+
+    reg = registry if registry is not None else rg.load(platform=platform)
+    for rid in dict.fromkeys(key[0] for key in LOCAL_FORMATS):
+        plugin = reg.get(rid)
+        if not plugin or plugin.source != "bundled" or not plugin.manifest.runtime:
             continue
-        return rt, contract, task, hub.judge(x, rt, config=cfg, platform=platform, task=task)
+        rt = hub.Runtime(plugin)
+        for rule in rt.spec.search:
+            family = rt.family_of(cfg, "", rule.contract)
+            fmt = LOCAL_FORMATS.get((rid, rule.contract, family))
+            if fmt is None:
+                continue
+            x = {"id": "", "library_name": rule.library, "siblings": [{"rfilename": n} for n in sorted(names)]}
+            j = hub.judge(x, rt, config=cfg, platform=platform or reg.platform, task=rule.task)
+            return rt, rule, fmt, j
     return None
 
 
 def _audio(found, real, names, cfg, matched):
-    rt, contract, task, j = matched
-    fam = j["family"]
+    rt, rule, fmt, j = matched
+    contract, task, fam = rule.contract, rule.task, j["family"]
     found.task, found.contract, found.family, found.runtime, found.runtime_name = task, contract, fam, rt.id, rt.label
     if "adapter_config.json" in names:
         raise _unsupported("This folder holds an adapter. Merge it into its base model first.", "这个文件夹里是适配器（adapter），请先把它合并到基础模型。")
@@ -291,15 +315,15 @@ def _audio(found, real, names, cfg, matched):
     if not j["runs"]:  # no build for this computer, say
         raise _unsupported(j["why"]["en"], j["why"]["zh"])
     tensors = set().union(*(_tensors(real, n) for n in weights))
-    if not all(any(t == p or t.endswith("." + p) for t in tensors) for p in PARTS[fam]):
+    if not all(any(t == p or t.endswith("." + p) for t in tensors) for p in fmt.tensors):
         raise _unsupported(f"Its weights are not laid out as {rt.label} loads this family.", f"它的权重不是 {rt.label} 加载这类模型的格式。")
-    found.languages, found.needs_language = READ[fam](real, names, cfg)
+    found.languages, found.needs_language = fmt.languages(real, names, cfg)
     use = {n for n in names if external.watched(n)} | set(weights)
     for n in sorted(use - set(weights)):
         _file(real, n)
     found.files = {n: external.stat_of(external.target(real, n)) for n in sorted(use)}
     found.bytes = sum(s["size"] for s in found.files.values())
-    found.memory_gb = max(2, round(found.bytes / 1e9 * 1.5 + 1))
+    found.memory_gb = hub.estimate_memory_gb(found.bytes)
     row = rt.families(contract)[fam]
     found.facts = {"external": True, "repo": "", "page": rt.plugin.manifest.homepage, "family": fam, "runtime": rt.label, "runtime_id": rt.id,
                    "contract": contract, "takes": {k: bool(row.get(k)) for k in hub.WRITES[contract]}, "requires": [], "langs": {},

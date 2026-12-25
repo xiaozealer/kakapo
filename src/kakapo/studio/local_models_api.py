@@ -35,7 +35,7 @@ from kakapo.runtime import setup as su
 from kakapo.settings import WorkspaceSettings
 
 TOKEN_S, TOKENS_MOST = 15 * 60, 50
-HEARD = "The quick brown fox jumps over the lazy dog."  # said in samples/local_test.wav
+SAMPLE_LANGUAGE = "en"  # studio/samples/local_test.wav
 SAID = {"en": "Hello. This is a test of the voice you added.", "zh": "你好，这是你添加的声音。", "es": "Hola. Esta es una prueba de voz.",
         "fr": "Bonjour. Ceci est un essai de voix.", "de": "Hallo. Das ist ein Test der Stimme.", "pt": "Olá. Este é um teste de voz.",
         "it": "Ciao. Questa è una prova della voce.", "nl": "Hallo. Dit is een test van de stem.", "ru": "Привет. Это проверка голоса.",
@@ -200,7 +200,7 @@ def mount(router, ws, jobs, reg, *, require_local, in_use=None, pool=None, budge
             raise HTTPException(409, "The folder changed after it was checked. Choose it again.")
         language = (body.language or "").strip().lower()
         if found.needs_language and not li.LANGUAGE.fullmatch(language):
-            raise HTTPException(400, "Choose the language this voice speaks.")
+            raise HTTPException(400, "Choose a language supported by this model.")
         name = li.clean_name(body.name or "") or found.name
         with lock:
             try:
@@ -309,7 +309,9 @@ def mount(router, ws, jobs, reg, *, require_local, in_use=None, pool=None, budge
             hears = p.manifest.serves("transcribe/1")
             if hears:
                 shutil.copyfile(resources.files("kakapo") / "studio" / "samples" / "local_test.wav", fresh)
-                op, item = "transcribe/1", {"key": "test", "audio": str(fresh), "lang": "en", "times": False}
+                op, item = "transcribe/1", {"key": "test", "audio": str(fresh), "times": False}
+                if SAMPLE_LANGUAGE in (p.manifest.op(op).languages or ()):
+                    item["lang"] = SAMPLE_LANGUAGE
             else:
                 lang = (p.manifest.op("speak/1").languages or ("en",))[0]
                 op, item = "speak/1", {"key": "test", "text": sentence(p, ws), "lang": lang, "seed": 0, "voice": {"preset": "default"}, "out": str(fresh)}

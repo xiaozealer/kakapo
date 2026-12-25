@@ -749,7 +749,7 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
     @router.get("/api/hub/search")
     def hub_search(q: str = "", task: str = "speech", limit: int = 20):
         from kakapo import hub, memory
-        from kakapo.runtime import remote_config
+        from kakapo.runtime import local_inspect, remote_config
 
         r = reg()
         room = model_budget()
@@ -769,7 +769,7 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
             for row in rows:
                 if catalogue.bundled(row["repo"]):
                     continue
-                result = {**row, "capabilities": discovery.from_hub(row)}
+                result = {**row, "capabilities": discovery.from_hub(row), "can_inspect_local": local_inspect.can_inspect(row)}
                 if row.get("plugin") in local:
                     result["hardware"] = local[row["plugin"]]
                 elif row.get("gated"):

@@ -145,6 +145,52 @@ def desk(tmp_path, monkeypatch):
 
 
 # ---------------- what a folder is
+@pytest.mark.parametrize("platform,backend", [
+    ("darwin-arm64", "mlx"), ("windows-x86_64", "cpu"), ("windows-x86_64", "cuda"),
+    ("linux-x86_64", "cpu"), ("linux-x86_64", "cuda"),
+])
+def test_import_uses_runtime_builds_across_platforms(desk, platform, backend):
+    from kakapo import hub
+
+    reg = rg.load(workspace=desk.ws, platform=platform, backend=backend)
+    for make in (whisper, vits):
+        folder = make(desk.tmp / f"renamed-{make.__name__}")
+        found = li.inspect(str(folder), desk.ws, registry=reg)
+        assert found.status == "ready" and found.memory_gb == hub.estimate_memory_gb(found.bytes)
+        pid = li.register(found, li.hash_files(found.real, found.files), desk.ws, plugin_id=li.new_id(found.family))
+        model = rg.load(workspace=desk.ws, platform=platform, backend=backend).get(pid)
+        assert model.variant and model.variant.backend == reg.get(found.runtime).variant.backend
+        assert model.source == "external" and Path(su.weights_paths(model, desk.ws)["main"]).samefile(folder)
+
+
+def test_whisper_language_metadata_takes_precedence_over_vocabulary_size(desk):
+    folder = whisper(desk.tmp / "speech", vocab_size=51864)
+    assert desk.inspect(folder)["languages"] == ["en", "fr"]
+    write(folder, generation_config={"is_multilingual": False})
+    assert desk.inspect(folder)["languages"] == ["en"]
+    write(folder, generation_config={})
+    got = desk.inspect(folder)
+    assert got["needs_language"] and not got["languages"]
+    pid = desk.add(folder, language="fr")
+    assert desk.row(pid)["languages"] == ["fr"]
+    assert desk.act(pid, "test")["state"] == "done"
+    assert "lang" not in desk.pool.asked[-1][2][0]
+
+
+def test_search_offers_only_the_audited_runtime_and_layout(desk, monkeypatch):
+    from kakapo import hub
+
+    folder = whisper(desk.tmp / "model")
+    got = desk.inspect(folder)
+    base = dict(family=got["family"], runtime=got["runtime"], contract="transcribe/1", runs=True, formats=[".safetensors"])
+    cases = [{}, {"runtime": "unreviewed"}, {"contract": "speak/1"}, {"formats": [".bin"]},
+             {"runs": False}, {"convert": "needed"}, {"family": "unknown"}]
+    rows = [dict({**base, **changes}, repo=f"someone/model-{i}") for i, changes in enumerate(cases)]
+    monkeypatch.setattr(hub, "search", lambda *a, **kw: rows)
+    result = desk.client.get("/api/hub/search?task=listening").json()
+    assert [r["can_inspect_local"] for r in result["rows"]] == [True] + [False] * (len(rows) - 1)
+
+
 def test_inspect_reads_a_whisper_and_touches_nothing(desk, monkeypatch):
     folder = whisper(desk.tmp / "My Whisper")
     before = shot(desk.tmp)
@@ -296,6 +342,22 @@ def test_a_link_out_of_the_folder_is_refused(desk):
     shutil.move(folder / "model.safetensors", desk.tmp / "elsewhere.safetensors")
     (folder / "model.safetensors").symlink_to(desk.tmp / "elsewhere.safetensors")
     assert desk.inspect(folder)["status"] == "unsupported"
+
+
+@LINKS
+def test_read_checks_do_not_rely_on_platform_case_folding(desk, monkeypatch):
+    folder = whisper(desk.tmp / "one")
+    other = desk.tmp / "two"
+    other.mkdir()
+    # Simulate an overly conservative cleanup match on a case-sensitive disk.
+    monkeypatch.setattr(external, "_norm", lambda path: str(path).replace("two", "one"))
+    assert external.overlaps(folder, other)
+    assert not external.same(folder, other)
+    weight = folder / "model.safetensors"
+    elsewhere = weight.rename(other / weight.name)
+    weight.symlink_to(elsewhere)
+    with pytest.raises(ValueError):
+        external.target(folder.resolve(), weight.name)
 
 
 # ---------------- chat models
