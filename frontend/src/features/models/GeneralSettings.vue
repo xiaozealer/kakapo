@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppUpdates from './AppUpdates.vue'
 import { historyChoices, useHistoryLimit } from './preferences'
 const props = defineProps<{ lang: 'en' | 'zh' }>()
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
@@ -55,6 +56,7 @@ function language(event: Event) {
             )
       }}</span>
     </label>
+    <AppUpdates :lang="lang" />
   </div>
 </template>
 <style scoped>

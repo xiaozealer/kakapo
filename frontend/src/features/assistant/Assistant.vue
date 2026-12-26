@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { openPreferences } from '../models/preferences'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { registerUpdateGuard } from '../../native/updates'
 import {
   ArrowDown,
   ArrowUp,
@@ -593,6 +594,7 @@ watch(busy, (next, previous) => {
 })
 watch(() => scope.value.stamp, stop)
 onMounted(() => {
+  registerUpdateGuard(() => busy.value || !!draft.value.trim() || attachments.items.length > 0)
   window.addEventListener('keydown', key, true)
   window.addEventListener('studio:assistant', toggle)
   window.addEventListener('studio:enhance', enhanceHere)

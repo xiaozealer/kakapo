@@ -114,6 +114,9 @@ func studioIsGone(status: Int?, error: Error?) -> Bool {
 func selfTest() -> Int32 {
     var failed = 0
     func check(_ ok: Bool, _ what: String) { if !ok { failed += 1; print("FAILED: " + what) } }
+    #if KAKAPO_UPDATES
+    checkUpdateSupport(check)
+    #endif
     let p = 8790
     check(route(URL(string: "http://127.0.0.1:8790/api/info"), port: p) == .studio, "the studio's own address")
     check(route(URL(string: "http://localhost:8790/"), port: p) == .studio, "localhost")
@@ -647,6 +650,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     let config = StudioConfig.resolve(env: ProcessInfo.processInfo.environment, info: Bundle.main.infoDictionary ?? [:])
     lazy var studio = Studio(config: config)
+    #if KAKAPO_UPDATES
+    lazy var appUpdates = AppUpdates(self)
+    @objc func checkForAppUpdates() { appUpdates?.check(manual: true) }
+    #endif
     var window: NSWindow!
     var webView: WKWebView!
     var status: StatusView!
@@ -711,6 +718,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             self.lost()
         }
         start()
+        #if KAKAPO_UPDATES
+        appUpdates?.start()
+        #endif
         quitOnSignals()
         monitor = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.tick() }
         #if APPTEST
@@ -817,6 +827,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func start() {
         guard phase != .starting && phase != .stopping && setupProcess == nil else { return }
         if config.runtimeRoot != nil && config.installedRuntime == nil {
+            #if KAKAPO_UPDATES
+            if let saved = UserDefaults.standard.dictionary(forKey: "resumeRuntimeAfterUpdate"),
+               let tag = saved["tag"] as? String, tag == Bundle.main.infoDictionary?["KakapoReleaseTag"] as? String,
+               let mode = saved["mode"] as? String, ["ai", "editor"].contains(mode) {
+                UserDefaults.standard.removeObject(forKey: "resumeRuntimeAfterUpdate")
+                installRuntime(mode)
+                return
+            }
+            #endif
             offerRuntime()
             return
         }
@@ -986,6 +1005,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         conf.mediaTypesRequiringUserActionForPlayback = []  // Play All goes on to the next line by itself
         conf.applicationNameForUserAgent = "Kakapo"
         conf.userContentController.add(self, name: "app")
+        #if KAKAPO_UPDATES
+        if appUpdates != nil {
+            conf.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "updates")
+        }
+        #endif
         conf.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "pickModelFolder")
         webConf = conf
         installPageScript()
@@ -1166,10 +1190,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     // Reply to the requesting document only. The picker never accepts a starting path from the page.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
-        guard message.name == "pickModelFolder", message.webView === webView, message.frameInfo.isMainFrame,
+        guard message.webView === webView, message.frameInfo.isMainFrame,
               message.frameInfo.request.url == config.pageURL, webView.url == config.pageURL,
               studio.running, phase == .running, pageReady, window.isVisible, window.attachedSheet == nil
         else { return replyHandler(NSNull(), nil) }
+        #if KAKAPO_UPDATES
+        if message.name == "updates", let appUpdates {
+            return appUpdates.request(message.body, reply: replyHandler)
+        }
+        #endif
+        guard message.name == "pickModelFolder" else { return replyHandler(NSNull(), nil) }
         let panel = NSOpenPanel()
         panel.message = fileText("Choose a model folder", "选择模型目录")
         panel.canChooseFiles = false
@@ -1322,6 +1352,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         if config.runtimeRoot != nil && config.installedRuntime?.hasSuffix("/editor") == true {
             appMenu.insertItem(item(fileText("Download AI Tools…", "下载 AI 工具…"), #selector(downloadAI), target: self), at: 4)
         }
+        #if KAKAPO_UPDATES
+        if appUpdates != nil {
+            appMenu.insertItem(item(fileText("Check for Updates…", "检查更新…"), #selector(checkForAppUpdates), target: self), at: 1)
+        }
+        #endif
         _ = sub("File", [
             item("Edit with Kakapo…", #selector(chooseFiles), "o", [.command, .shift], target: self),
             item("Set Up Finder Service…", #selector(setupFileService), target: self), sep(),

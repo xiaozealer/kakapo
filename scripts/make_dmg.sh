@@ -35,7 +35,7 @@ git archive HEAD -- src sdk LICENSE NOTICE MANIFEST.in README.md pyproject.toml 
   | tar -xf - -C "$TMP/source"
 test -s "$TMP/source/src/kakapo/studio/web/index.html"
 SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" uv build --wheel --python 3.13 --out-dir "$TMP/wheels" "$TMP/source"
-KAKAPO_APPLET='' bash scripts/make_app.sh "$PWD" "$APP"
+KAKAPO_UPDATE_TAG="$TAG" KAKAPO_APPLET='' bash scripts/make_app.sh "$PWD" "$APP"
 test -x "$APP/Contents/MacOS/Kakapo"
 mkdir -p "$STUDIO/scripts"
 cp scripts/launch.sh scripts/mac/setup_runtime.sh "$STUDIO/scripts/"
@@ -54,7 +54,17 @@ if find "$APP" \( -name site-packages -o -name '*.safetensors' -o -name '*.gguf'
 fi
 ln -s /Applications "$TMP/image/Applications"
 if [ "$IDENTITY" = - ]; then codesign --force --sign - "$APP"
-else codesign --force --options runtime --timestamp --entitlements scripts/mac/Kakapo.entitlements --sign "$IDENTITY" "$APP"; fi
+else
+  # Sign inside out so the hardened app and its embedded framework have the same team.
+  framework="$APP/Contents/Frameworks/Sparkle.framework"
+  if [ -d "$framework" ]; then
+    for component in XPCServices/Downloader.xpc XPCServices/Installer.xpc Autoupdate Updater.app; do
+      codesign --force --options runtime --timestamp --sign "$IDENTITY" "$framework/Versions/Current/$component"
+    done
+    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$framework"
+  fi
+  codesign --force --options runtime --timestamp --entitlements scripts/mac/Kakapo.entitlements --sign "$IDENTITY" "$APP"
+fi
 codesign --verify --deep --strict "$APP"
 "$APP/Contents/MacOS/Kakapo" --self-test
 hdiutil create -quiet -volname Kakapo -fs HFS+ -format UDZO -srcfolder "$TMP/image" "$TMP/$BASE.dmg"

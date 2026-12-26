@@ -343,7 +343,15 @@ def mount(app, engine):
         if folder and chat_runtimes.label(Path(folder)) == runtime:
             llm.unload()
 
-    runtimes_api.mount(app, guard=idle, retire=retire)
+    runtime_change = runtimes_api.mount(app, guard=idle, retire=retire)
+
+    def updating_models():
+        if runtime_change.status()["state"] == "running":
+            return True
+        with chat.lock, router.jobs.lock:
+            return chat.state["state"] == "running" or any(j["state"] == "running" for j in router.jobs.jobs.values())
+
+    get_models.updating = updating_models
     model_storage.mount(app, engine, selecting, router.jobs, chat)
 
     # Local discovery can bind an exact setup job and detect a model in use
