@@ -263,8 +263,8 @@ manual | Reference and sample dialog controls | #mmoods VoiceAudition.text Voice
 
 [Models]
 direct tool.model_activity | Show activity | #activitybtn
-direct tool.model_settings | Open model settings | #setupbtn App.editor.models mac.Models openSetup openSetup.listening openSetup.designing openSetup.editing Recording.edit.setup
-direct tool.models tool.switch_model | Select a model | #m-llm #m-speech #m-assistant #m-reviewer ModelRow.api.use AssistantModel.choose LocalModelRow.choose ChatHub.use
+direct tool.model_settings | Open model settings | #setupbtn ModelRow.emit.roles LocalModelRow.emit.roles ModelRow.emit.managePlugin Plugins.emit.viewModel App.editor.models mac.Models openSetup openSetup.listening openSetup.designing openSetup.editing Recording.edit.setup
+direct tool.models tool.switch_model | Select a model | #m-llm #m-speech #m-assistant #m-reviewer AssistantModel.choose ChatHub.use
 manual | Ask the local agent to interpret public model metadata or a model card's recommended settings | MetadataAdvice.inspect ModelOptions.inspect
 manual | Filter visible Hub results by compatibility without changing the install request | ChatHub.compatible ChatHub.model.compatible ModelSearch.compatible ModelSearch.model.compatible
 manual | Search for models and review revisions and licenses before download | ChatHub.clear ChatHub.changeTask ChatHub.resetResults ChatHub.model.target ChatHub.model.query ChatHub.download ChatHub.more ChatHub.search ChatHub.search.singing ChatHub.stop
@@ -280,18 +280,19 @@ manual | Set the assistant's resource limits: the model has no tool that changes
 manual | Choose how a new assistant chat starts (Draft renders without a click): the user's own approval preference, never set by the assistant | AssistantMode.model.drafts
 manual | Let the Director's local model translate (Settings › AI models): the user's own opt-in, never set by the assistant; dedicated translators and policy still decide | Models.selection.translateLocally
 manual | Show another size of one model or a task's folded alternatives in Model Library: changes only what the library shows | Models.pick Models.toggle ModelRow.open LocalModelRow.open Models.showAdd
-manual | Choose a remote model source or inspect a previous download before reinstalling | Models.togglePanel.discover Models.find.assistant Models.reinstall
+manual | Choose a remote model source or inspect a previous download before reinstalling | Models.togglePanel.discover Models.reinstall
 manual | Local filesystem access requires the user to choose a folder and confirm the model or role | Models.togglePanel.importing LocalImport.model.target LocalImport.model.path LocalImport.path LocalImport.submit LocalImport.emit.show ChatHub.localImportRequest ModelSearch.localFiles NarratorSetup.localFiles FolderField.browse FolderField.emit.submit FolderField.model.path LocalImport.model.language LocalImport.model.name LocalImport.model.role LocalImport.selectRevision LocalImport.useFiles LocalImport.cancel
 manual | The user tests a local checkpoint, restores its location or removes the registration without deleting the original files | ExternalModel.cancel ExternalModel.model.folder ExternalModel.openForm ExternalModel.openForm.detach ExternalModel.openForm.locate ExternalModel.run ExternalModel.run.locate ExternalModel.run.transcription ExternalModel.run.recheck ExternalModel.run.refresh ExternalModel.run.test
 manual | Compare narrator memory estimates, choose a voice model and review its licence before downloading | Models.api.chooseNarrator NarratorSetup.accepted NarratorSetup.go NarratorSetup.load NarratorSetup.model.accepted NarratorSetup.model.picked NarratorSetup.more NarratorSetup.skip
 manual | The user selects a trusted local speech server port and connects or disconnects it | LocalServer.model.port LocalServer.save LocalServer.connect
 manual | Review cached or interrupted downloads and confirm removal of local files | Models.cleanup ModelFiles.storage.remove Models.storage.remove
-guided tool.online_model_search tool.model_setup | Search online and install models | #hubform plans.splitSetup findModel Models.api.find ModelSearch.api.task ModelSearch.api.add ModelRow.api.setup dynamic.onclick
+guided tool.online_model_search tool.model_setup | Search online and install models | #hubform plans.splitSetup findModel Models.api.find ModelSearch.api.task ModelSearch.api.add ModelRow.api.setup Plugins.commands.setup dynamic.onclick
 direct tool.search_models | Refresh or search local models by name or installation state | Models.model.query Models.refresh
 direct tool.inspect_model | Inspect declared licence and project eligibility | ModelRow.api.licence
 direct tool.preview_narration tool.switch_model | Preview model narration | SpeechPreview.generate ModelRow.narrate
-guided tool.add_plugin | Add plugin | plugAddOpen #padir #pazip #pago
-guided tool.model_setup | Stop setup or remove model | ModelRow.api.stop ModelRow.api.remove
+guided tool.add_plugin | Add plugin | #padir #pazip #pago Plugins.commands.addPlugin
+manual | Browse community listings and explicitly review a release or a trusted public link before installing | #palink #palinkform Plugins.refresh Plugins.model.query Plugins.review Plugins.switchSource
+guided tool.model_setup | Stop setup or remove a plugin after confirmation | ModelRow.api.stop Plugins.commands.stop Plugins.commands.remove
 direct ui.unload_models | Unload models | #unload #unload2
 direct tool.generation_settings | Adjust idle timeout | #m-idle
 direct tool.generation_settings | Change batch and reference sizes | #m-batch #m-refs

@@ -235,6 +235,7 @@ async function pickModel(kind, value) {
     await api("/api/model", {[kind]: value});
     if (kind === "speech") {  // other model, other audio: every line is generated again on demand
       await refreshSpeech();
+      renderPlugins();
       const name = `${INFO.engine}${INFO.version ? " " + INFO.version : ""}`;  // as the header names it
       toast(t("Speech model: {name}. It loads on the next line (about a minute).", {name: vox() ? t("{model} (directed by the director's words)", {model: name}) : name}), 4000);
     } else toast(t("Model saved. It loads on next use."), 2500);

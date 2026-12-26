@@ -131,6 +131,12 @@ test('the registry persists per-operation defaults and restores them without loa
   }
   await open()
   await steps.fill('17')
+  await page.locator('#settings-nav [data-section=library]').click()
+  await expect(row.getByRole('button', { name: 'Model settings' })).toBeDisabled()
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await page.locator('#setupdone').click()
+  await expect(steps).toBeVisible()
+  await expect(steps).toHaveValue('17')
   await save.click()
   await expect(panel.getByRole('status')).toHaveText('Saved')
   const after = await read()

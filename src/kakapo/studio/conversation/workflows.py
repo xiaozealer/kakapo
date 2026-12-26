@@ -38,6 +38,7 @@ from . import (
     performance_ops,
     pipeline,
     playback_ops,
+    plugin_ops,
     primitives,
     production_ops,
     project_ops,
@@ -439,6 +440,8 @@ registry.provider("audiobook", scope="book", direct=True)(chapter_ops.catalog)
 registry.provider("audiobook", scope="book")(book_settings.catalog)
 registry.provider("audiobook")(manuscript_ops.catalog)
 registry.provider("audiobook", scope="book")(chapter_queue_ops.catalog)
+registry.provider("audiobook", scope="book")(plugin_ops.catalog)
+registry.provider("plugins")(plugin_ops.tools)
 registry.provider("audiobook", scope="book")(production_ops.chapters)
 registry.provider("sound", scope="project")(production_ops.scenes)
 registry.provider("sound", scope="project", direct=True)(arrangement.catalog)

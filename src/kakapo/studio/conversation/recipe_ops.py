@@ -266,7 +266,7 @@ def _operation(item):
         purpose += " Select the closest matching preset, or ask if none fits."
     operation = Operation(purpose, schema, partial(_prepare, calls, providers, route, composite),
                           preset_provider=picker,
-                          external=False, label="Plugin · " + label, label_zh="插件 · " + label_zh)
+                          label="Plugin · " + label, label_zh="插件 · " + label_zh)
     return name, operation
 
 

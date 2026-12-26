@@ -64,6 +64,7 @@ async function save(reset = false) {
     busy.value = false
   }
 }
+defineExpose({ changed, busy })
 onMounted(load)
 </script>
 <template>
@@ -74,6 +75,7 @@ onMounted(load)
         <span>{{ budgetLabel(budget, lang) }}</span>
         <input
           v-model="draft[budget]"
+          :disabled="busy"
           class="field"
           inputmode="decimal"
           :placeholder="String(toUnit(budget, described.defaults[budget]))"

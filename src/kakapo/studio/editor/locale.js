@@ -29,6 +29,7 @@ const tand = a => a.length < 2 ? a.join("") : tj(a.slice(0, -1)) + t(" and ") + 
 // where they hold names or numbers ({1}, {2}: the groups); any other message is shown as it is
 const srv = (re, key) => [new RegExp("^" + re + "$", "s"), key];
 const SRV = [
+  srv("The plugin download returned HTTP (\\d+)\\. Check the link or add a local ZIP\\.", "The plugin download returned HTTP {1}. Check the link or add a local ZIP."),
   srv("Listen for (.+)\\. The emotion model leaned toward (.+)\\.", "Listen for {1}. The emotion model leaned toward {2}."),
   srv("Check the review request field (.+)\\.", "Check the review request field {1}."),
   srv("This workflow cannot check (.+)\\.", "This workflow cannot check {1}."),
@@ -263,6 +264,17 @@ const SERVER_TEXT = new Set([
   "This track is the chapter's lines; change them in the book.", "This chapter has no lines yet: split it first.",
   "This track is the chapter's lines; change them in Your own chapter.",
   "Only chapters of your own are added, renamed or deleted one by one.", "Your own chapter is not a book.",
+  "Use a public HTTPS link to a GitHub repository or plugin ZIP.",
+  "The plugin directory is invalid. Try again later or add a trusted ZIP.",
+  "The plugin download exceeds the size limit.",
+  "Could not download the plugin data. Check your connection or add a local ZIP.",
+  "The plugin link redirects too many times.",
+  "The plugin service returned invalid data.",
+  "Choose the exact plugin ZIP from the GitHub release and paste its link.",
+  "The listing changed. Refresh the marketplace and review it again.",
+  "Provide a plugin link or choose a marketplace listing.",
+  "The plugin ZIP does not match the registry checksum. Nothing was added.",
+  "The plugin manifest does not match the listing. Nothing was added.",
   "Choose a plugin folder or a .zip of one.", "The file is not a .zip that can be read; nothing was added.", "The .zip is encrypted; nothing was added.",
   "There is no plugin.toml in the folder or the .zip, nor in the one folder inside it; choose the plugin's own folder.",
   "That plugin is no longer waiting to be added (it was added or cancelled, or chosen more than an hour ago); choose it again.",

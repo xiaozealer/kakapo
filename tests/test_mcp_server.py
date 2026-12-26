@@ -161,7 +161,8 @@ class MCPServerTest(unittest.TestCase):
         self.assertEqual(self.mcp.request("ping")["result"], {})
         tools = {t["name"]: t for t in self.mcp.request("tools/list")["result"]["tools"]}
         self.assertEqual(set(tools), {"list_projects", "get_project", "create_project", "import_audio", "list_intents", "plan_intent",
-                                      "run_plan", "job_status", "cancel_job", "licence_report", "export_project"})
+                                      "run_plan", "job_status", "cancel_job", "licence_report", "export_project",
+                                      "list_books", "get_book", "propose_book_workflow"})
         for t in tools.values():
             self.assertEqual(t["inputSchema"]["type"], "object")
             self.assertTrue(t["description"].endswith("."))

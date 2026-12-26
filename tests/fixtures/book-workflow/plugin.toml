@@ -1,13 +1,13 @@
 [plugin]
-id = "kakapo.cinematic-audiobook"
-name = "Cinematic audiobook"
+id = "example.production"
+name = "Example production"
 version = "1.0.0"
 skills = ["skills/produce.md"]
 code_licence = "AGPL-3.0-only"
 
 [about]
-en = "Cast and direct a book, then score the recorded voices with editable music, ambience and effects."
-zh = "为有声书选角和导演，按实际录音添加可编辑的配乐、环境声和音效。"
+en = "Test production."
+zh = "测试制作。"
 
 [licence]
 weights = "none"
@@ -15,7 +15,7 @@ commercial_use = "yes"
 outputs = "unrestricted"
 
 [book_workflow]
-title_zh = "电影感有声书"
+title_zh = "测试制作"
 steps = ["split", "cast", "direct", "generate", "score", "export"]
 layers = ["ambience", "effects", "music"]
 place_voices = true

@@ -115,8 +115,7 @@ class CatalogueFromManifests(WorkspaceCase):
     def test_every_bundled_manifest_loads(self):
         reg = rg.load(backend="mlx", installed=False)
         self.assertEqual(reg.problems, [])
-        self.assertEqual(sorted(p.id for p in reg.plugins()), sorted([*BUNDLED.values(), *AUDIO, *SEPARATORS, *LISTEN, *REMOTE, *NEW, *MADE, *RUNTIMES,
-                                                                      *OWN_ENV, *TEXT, *ELSEWHERE, "kakapo.cinematic-audiobook"]))
+        self.assertEqual(sorted(p.id for p in reg.plugins()), sorted([*BUNDLED.values(), *AUDIO, *SEPARATORS, *LISTEN, *REMOTE, *NEW, *MADE, *RUNTIMES, *OWN_ENV, *TEXT, *ELSEWHERE]))
         for p in reg.plugins():
             self.assertEqual(p.source, "bundled")
             self.assertEqual(Path(p.folder).name, p.id)

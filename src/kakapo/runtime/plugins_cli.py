@@ -75,7 +75,10 @@ def _licence(m) -> str:
 
 def _summary(m, out):
     print(f"{m.id} {m.version}  {m.name}", file=out)
-    print(f"  operations: {', '.join(o.contract for o in m.ops)}", file=out)
+    if m.book_workflow:
+        print(f"  book workflow: {', '.join(m.book_workflow.steps)}", file=out)
+    else:
+        print(f"  operations: {', '.join(o.contract for o in m.ops)}", file=out)
     print(f"  licence: code {m.code_licence}; {_licence(m)}", file=out)
     for v in m.variants:
         size = f"{v.size_mb / 1000:.1f} GB download" if v.weights else "nothing to download"
@@ -315,6 +318,9 @@ def cmd_check(args, out=None) -> int:
             else:
                 for intent in intents:
                     print(f"AI Kakapo · {intent['id']} · {recipe_ops.compatibility(intent)}", file=out)
+    if m.book_workflow:
+        print("Studio runs this workflow directly. It has no worker to test.", file=out)
+        return code
     if not run:
         print("Its worker was not run; add --run to run the conformance kit, which runs the plugin's worker on this computer.", file=out)
         return code
@@ -613,6 +619,9 @@ def cmd_add(args, out=None, run=None, fetch=None) -> int:
         print(f"The conformance kit ran on these very files (`plugins check {src} --run`, {kept.get('at')}); "
               f"`plugins list` says: {words}.", file=out)
     args.id = m.id
+    if m.book_workflow:
+        print("Ready in Books. No separate worker setup is needed.", file=out)
+        return 0
     if getattr(args, "setup", False):
         return cmd_setup(args, out, run=run, fetch=fetch)
     p = rg.load(workspace=args.workspace).get(m.id)
@@ -752,6 +761,9 @@ def cmd_setup(args, out=None, run=None, fetch=None) -> int:
     p = _plugin(args)
     if p is None:
         return 1
+    if p.manifest.book_workflow:
+        print("Studio runs this workflow directly. No separate worker setup is needed.", file=out)
+        return 0
     view = su.licence_view(p, args.workspace) if p.manifest.licence.files or su.gated_repos(p, args.workspace) else None
     if view and view["hf"]:  # Hugging Face would refuse the download (or the licence) until its terms are agreed to there
         print(view["hf"]["en"], file=sys.stderr)

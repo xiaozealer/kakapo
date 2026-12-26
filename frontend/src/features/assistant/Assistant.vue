@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { openPreferences } from '../models/preferences'
+import { marketplaceSearch, openPreferences } from '../models/preferences'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { registerUpdateGuard } from '../../native/updates'
 import {
@@ -505,9 +505,15 @@ function downloadSubtitles(link: ReplyLink) {
 function selectText(event: FocusEvent) {
   if (event.target instanceof HTMLTextAreaElement) event.target.select()
 }
-function jump({ target, plugin }: ReplyLink) {
+declare function closeSettings(): boolean
+function jump({ target, plugin, query }: ReplyLink) {
   if (document.querySelector('dialog[open]')) return
   if (!plugin) close(false)
+  if (target === 'plugins' || target === 'marketplace') {
+    if (target === 'marketplace') marketplaceSearch.value = typeof query === 'string' ? query.slice(0, 100) : ''
+    void openPreferences('plugins')
+    return
+  }
   const source = active.value
   if (!plugin || source?.reply?.setupPlugin !== plugin || !source.reply.canAdvance) {
     openTarget(target, plugin)
@@ -519,7 +525,7 @@ function jump({ target, plugin }: ReplyLink) {
   openTarget(target, plugin, () => {
     if (active.value !== source || source.reply?.turn !== turn || source.dismissed || busy.value) return
     if (document.querySelector('dialog[open]:not(#setupsheet)')) return
-    document.querySelector<HTMLDialogElement>('#setupsheet[open]')?.close()
+    if (!closeSettings()) return
     sync()
     void act('advance')
   })

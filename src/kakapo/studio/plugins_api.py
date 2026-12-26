@@ -14,6 +14,8 @@
     DELETE /api/plugins/{id}               removes what was set up (its weights; an environment of its own); a plugin
                                            the user added also loses its folder, a bundled one stays in the list.
                                            409 while it is the speech or chat model in use
+    POST   /api/plugins/marketplace        read the public directory on request (local Studio only)
+    POST   /api/plugins/add/link           stage a public GitHub project, ZIP or pinned directory release for review
     POST   /api/plugins/add                a plugin folder (multipart: files + paths, one path per file) or a .zip of one
                                            (multipart: zip), staged and checked as `plugins check` does, nothing in it
                                            run; answers what adding it would do (add_preview), with a token when it can
@@ -47,6 +49,7 @@ added with `kakapo plugins add` appears without a restart) unless one is given.
 """
 from __future__ import annotations
 
+import io
 import threading
 import uuid
 from pathlib import Path
@@ -60,6 +63,7 @@ from kakapo.runtime import manifest as mf
 from kakapo.runtime import registry as rg
 from kakapo.runtime import setup as su
 from kakapo.runtime import share as sh
+from kakapo.studio import plugin_marketplace as marketplace
 from kakapo.studio import plugin_upload as pu
 
 POLICY = "personal"  # the default licence policy (select.py): anything
@@ -251,6 +255,13 @@ class HubAdd(BaseModel):
     task: str = "speech"  # the kind of work it was found for: the runtime that runs it is one of that kind's
 
 
+class PluginLink(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    url: str | None = Field(default=None, max_length=8192)
+    id: str | None = Field(default=None, max_length=160)
+    sha256: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
+
+
 class AddConfirm(BaseModel):
     replace: bool = False  # install over an installed plugin of the same id (the sheet says so first)
 
@@ -269,7 +280,7 @@ def add_preview(root, workspace, reg) -> dict:
     m = rg._replace_licence(m, verified=False)  # verified is the registry maintainer's to set, never the plugin's
     p = rg.Plugin(m, select.variant_for(m, reg.backend, reg.platform, remote=True), "installed", str(root))
     lic, v = m.licence, p.variant
-    out.update(id=m.id, name=m.name, version=m.version, about={"en": m.about.en, "zh": m.about.zh}, operations=p.ops,
+    out.update(kind="workflow" if m.book_workflow else "worker", id=m.id, name=m.name, version=m.version, about={"en": m.about.en, "zh": m.about.zh}, operations=p.ops,
                tasks=tasks_of(p),
                licence={"weights": lic.weights, "commercial_use": lic.commercial_use, "outputs": lic.outputs,
                         "verified": False, "url": lic.url or None,
@@ -426,7 +437,7 @@ def needs_view(reg, workspace, kinds, budget=None, quick=False) -> list:
 
 
 def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_use=None, before_setup=None, prepare_narration=None, access=None,
-                licence_fetch=None, hub_fetch=None, test_pool=None) -> APIRouter:
+                licence_fetch=None, hub_fetch=None, test_pool=None, on_change=None) -> APIRouter:
     """registry: a fixed Registry (default: read again on each request). run, fetch: the command runner and downloader
     set-up uses (runtime/setup.py's by default). budget: GB free for models in /api/capabilities (default memory.budget_gb).
     in_use(plugin) -> a sentence when the plugin is a model the studio is using now and so cannot be removed, else None.
@@ -434,7 +445,8 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
     prepare_narration(): return a callback for applying the chosen narrator once the download finishes.
     access(repo), licence_fetch(plugin, ws): whether a gated Hugging Face repo can be read, and reading a licence from a
     repo (setup.hf_access and setup.fetch_licence by default). hub_fetch(url) -> JSON: how the hub asks Hugging Face
-    (kakapo/hub's own by default). test_pool(): the worker pool a model used in place is tested in (the studio's)."""
+    (kakapo/hub's own by default). test_pool(): the worker pool a model used in place is tested in (the studio's).
+    on_change(): refresh consumers of the plugin registry after installation or removal."""
     ws = Path(workspace).resolve()
     jobs = Jobs(ws, run=run, fetch=fetch, access=access)
     router = APIRouter()
@@ -568,6 +580,8 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         if p.source == "external":
             require_local(request)
             router.detach_local(pid)
+            if on_change:
+                on_change()
             return {"removed": p.id, "deleted": [], "kept": "external"}
         if jobs.busy(p.id):
             raise HTTPException(409, f"{p.name} is being set up; stop that first.")
@@ -584,6 +598,8 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         if p.source != "installed":  # bundled with the studio: what was downloaded for it goes, the model stays in the list
             return {"removed": p.id, "deleted": gone, "kept": "listed"}
         linked = plugins_cli.remove_folder(p.folder)  # of a linked plugin only the link goes: the author's folder stays
+        if on_change:
+            on_change()
         return {"removed": p.id, "deleted": gone + [p.folder], **({"linked_folder_kept": linked} if linked else {})}
 
     disk = {"sig": None, "view": None, "maintained": None}
@@ -644,13 +660,15 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
     staging = pu.Staging(ws)
     router.staging = staging
 
-    def stage(zipped, files):
+    def stage(zipped, files, *, package=None):
         """Write an upload into a new staging folder and check it; a refused or bad one is not kept."""
         tok, folder = staging.new()
         try:
             n = pu.write_zip(folder, zipped) if zipped is not None else pu.write_files(folder, files)
             root = pu.plugin_root(folder)
             out = add_preview(root, ws, reg())
+            if package and package.listing and any(out.get(k) != package.listing[k] for k in ("id", "version", "kind")):
+                raise pu.UploadRefused("The plugin manifest does not match the listing. Nothing was added.", 409)
         except OSError as ex:
             pu._rm(folder)
             raise pu.UploadRefused(f"The upload could not be written ({ex.strerror or ex}); nothing was added.") from None
@@ -660,10 +678,28 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         out["files"] = n
         out["token"] = tok if out["ok"] else None
         if out["ok"]:
-            staging.keep(tok, folder, root, out["id"])
+            staging.keep(tok, folder, root, out["id"], local_only=package is not None)
         else:
             pu._rm(folder)
         return out
+
+    @router.post("/api/plugins/marketplace")
+    def market(request: Request):
+        require_local(request)
+        try:
+            return {"plugins": marketplace.listings()}
+        except pu.UploadRefused as ex:
+            raise HTTPException(ex.status, str(ex)) from None
+
+    @router.post("/api/plugins/add/link")
+    def add_link(request: Request, body: PluginLink):
+        require_local(request)
+        try:
+            package = marketplace.download(body.url, body.id, body.sha256)
+            out = stage(io.BytesIO(package.data), None, package=package)
+            return {**out, "source_url": package.source_url, "sha256": package.sha256, "listed": package.listing is not None}
+        except pu.UploadRefused as ex:
+            raise HTTPException(ex.status, str(ex)) from None
 
     @router.post("/api/plugins/add")
     async def add(request: Request):
@@ -693,11 +729,17 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
             await form.close()
 
     @router.post("/api/plugins/add/{tok}/confirm")
-    def add_confirm(tok: str, body: AddConfirm | None = None):
+    def add_confirm(tok: str, request: Request, body: AddConfirm | None = None):
         x = staging.take(tok)
         if x is None:
             raise HTTPException(404, "That plugin is no longer waiting to be added (it was added or cancelled, or chosen more "
                                      "than an hour ago); choose it again.")
+        if x["local_only"]:
+            try:
+                require_local(request)
+            except HTTPException:
+                staging.put_back(tok, x)
+                raise
         if jobs.busy(x["id"]):
             staging.put_back(tok, x)
             raise HTTPException(409, f"{x['id']} is being set up; stop that first.")
@@ -716,6 +758,8 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         p = rg.load(workspace=ws).get(m.id)  # read again even with a fixed registry: it cannot know the new plugin
         if p is None:
             raise HTTPException(500, f"{m.id} was copied in but could not be loaded.")
+        if on_change:
+            on_change()
         return entry(p, ws)
 
     @router.delete("/api/plugins/add/{tok}")
@@ -797,6 +841,8 @@ def make_router(workspace, registry=None, run=None, fetch=None, budget=None, in_
         p = rg.load(workspace=ws).get(m.id)  # read again even with a fixed registry: it cannot know the new plugin
         if p is None:
             raise HTTPException(500, f"{m.id} was added but could not be loaded.")
+        if on_change:
+            on_change()
         return entry(p, ws)
 
     @router.get("/api/capabilities")

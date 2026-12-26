@@ -202,9 +202,9 @@ class Staging:
         folder.mkdir(parents=True)
         return tok, folder
 
-    def keep(self, tok, folder, root, pid):
+    def keep(self, tok, folder, root, pid, *, local_only=False):
         with self.lock:
-            self.items[tok] = {"folder": Path(folder), "root": Path(root), "id": pid, "time": time.time()}
+            self.items[tok] = {"folder": Path(folder), "root": Path(root), "id": pid, "time": time.time(), "local_only": local_only}
 
     def take(self, tok) -> dict | None:
         """The staged upload of `tok`, no longer waiting (a second take answers None); None when unknown or stale."""

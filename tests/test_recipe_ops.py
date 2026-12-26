@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import soundfile as sf
 
+from kakapo.action_schema import public_schema
 from kakapo.project.model import ProjectError
 from kakapo.project.store import LOCKED
 from kakapo.studio.conversation import recipe_ops
@@ -83,7 +84,7 @@ def test_does_not_expose_plugin_text_or_parameter_names_and_honors_defaults(desk
             .replace('"$dur_s"', '"$private_parameter"'), "test.music")
     turn = chat(desk, "Add a drone", clip=None)
     [(name, spec)] = recipe_ops.catalog(turn).items()
-    assert name.startswith("recipe_") and not spec.external
+    assert name.startswith("recipe_") and public_schema(describe(name, spec, "en"))
     public = describe(name, spec, "en")
     schema = public["parameters"]
     assert set(schema["properties"]) == {"dur_s"} and schema["properties"]["dur_s"]["default"] == 2

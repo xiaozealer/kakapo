@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
-import { Settings2, MessagesSquare, AudioLines, SlidersHorizontal, Library, Boxes } from '@lucide/vue'
+import {
+  Settings2,
+  MessagesSquare,
+  AudioLines,
+  SlidersHorizontal,
+  Library,
+  Blocks,
+  Boxes,
+} from '@lucide/vue'
 import { settingsSection as section, type SettingsSection } from './preferences'
 import { tr } from '../../api/shared'
-const props = defineProps<{ lang: 'en' | 'zh'; dirty: boolean; adding: boolean }>()
+const props = defineProps<{ lang: 'en' | 'zh'; dirty: boolean; aiDirty: boolean; adding: boolean }>()
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 const sections = computed(
   () =>
@@ -13,6 +21,7 @@ const sections = computed(
       speech: [AudioLines, ui('Speech', '语音合成')],
       defaults: [SlidersHorizontal, ui('Model defaults', '模型默认值')],
       library: [Library, ui('My models', '我的模型')],
+      plugins: [Blocks, ui('Plugins', '插件')],
       runtimes: [Boxes, ui('Runtimes', '运行时')],
     }) as const satisfies Record<SettingsSection, readonly [unknown, string]>,
 )
@@ -51,7 +60,11 @@ function navigate(id: SettingsSection) {
         @click="navigate(id)"
       >
         <component :is="icon" :size="16" aria-hidden="true" />{{ title
-        }}<span v-if="dirty && id === 'defaults'" :title="ui('Unsaved changes', '更改未保存')">•</span>
+        }}<span
+          v-if="(dirty && id === 'defaults') || (aiDirty && id === 'ai')"
+          :title="ui('Unsaved changes', '更改未保存')"
+          >•</span
+        >
       </button>
     </nav>
   </Teleport>

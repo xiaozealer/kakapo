@@ -1,11 +1,14 @@
 import { computed, ref } from 'vue'
 
-export type SettingsSection = 'general' | 'ai' | 'speech' | 'defaults' | 'library' | 'runtimes'
+export type SettingsSection = 'general' | 'ai' | 'speech' | 'defaults' | 'library' | 'plugins' | 'runtimes'
 export const settingsSection = ref<SettingsSection>('general')
 declare function openSetup(task?: string, section?: SettingsSection): Promise<void>
 declare function pref(key: string, value?: string): string | null
 
 export const openPreferences = (section: SettingsSection = 'general') => openSetup(undefined, section)
+
+// Consumed once, after the user clicks an online search in AI Kakapo.
+export const marketplaceSearch = ref<string>()
 
 export type HistoryLimit = number | 'full'
 export const historyChoices: HistoryLimit[] = [2, 4, 8, 16, 32, 64, 'full']

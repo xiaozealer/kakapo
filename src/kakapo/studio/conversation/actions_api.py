@@ -20,7 +20,7 @@ from kakapo.project.model import ProjectError
 from kakapo.studio import scene_copy
 from kakapo.studio.timeline_plan import revision
 
-from . import Context, _Fields, dialogue, history_ops, library_ops_voices, series, workflows
+from . import Context, _Fields, dialogue, history_ops, library_ops_voices, plugin_ops, series, workflows
 from .context import say
 from .director import Director
 from .planning import Caller
@@ -275,6 +275,19 @@ def mount(app, service):
                             if planner.compatible([item["id"], other])]
         return dict(versioned(actions), scope=title, pending=inbox.visible(ctx),
                     revision=selection_revision(service, ctx, project) if actions else None)
+
+    @router.post("/plugins")
+    def plugins(body: Discovery):
+        """Installed operations, recipes and workflows with their parameters. The network is never used."""
+        return {"plugins": plugin_ops.directory(service.workflow)}
+
+    @router.post("/workflow")
+    def workflow_progress(body: Discovery):
+        """The book workflow job. A context with a book sees that book's job only; any other fixed selection sees none."""
+        ctx = body.context.editor()
+        if ctx.get("book") is None and (ctx.get("project") or ctx.get("voice")):
+            raise HTTPException(422, "Select a book.")
+        return plugin_ops.progress(service.workflow, ctx.get("book"))
 
     def stage(body, ctx, project, scope, *, accepted=False):
         planner = _catalog(service, ctx, project)

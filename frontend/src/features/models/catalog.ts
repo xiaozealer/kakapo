@@ -4,6 +4,9 @@ import { local, serverText, tr, type Localized } from '../../api/shared'
 import { downloadRequest, runtimeName } from './runtimes'
 import { progressParts, type SetupProgress } from './setupProgress'
 export interface Plugin {
+  version?: string
+  task?: string
+  short?: string | null
   external?: ExternalState
   id: string
   name: string
@@ -129,8 +132,22 @@ export interface Narrators {
   current: string
   options: Narrator[]
 }
+export interface RegistryEntry {
+  id: string
+  name: string
+  description: string
+  repository: string
+  version: string
+  kind: 'workflow' | 'worker'
+  operations: string[]
+  backends: string[]
+  code_licence: string
+  sha256: string
+}
+declare function api(url: '/api/plugins/marketplace', body: object): Promise<{ plugins: RegistryEntry[] }>
 declare function api(url: '/api/narrators'): Promise<Narrators>
 declare function loadPlugins(): Promise<void>
+declare function refreshPluginConsumers(): Promise<void>
 declare function loadSetup(): Promise<void>
 declare function refreshSpeech(): Promise<void>
 declare function loadModels(): Promise<void>
@@ -240,12 +257,13 @@ declare function plugGroup(p: Plugin): string
 declare function plugBusy(): boolean
 declare function plugAdds(tasks?: unknown[]): string
 declare function plugDiskLine(p: Plugin): string
+declare function plugAddOpen(): void
+declare function plugAddFromListing(id: string, sha256: string): void
 declare function plugGo(id: string): void
 declare function plugSetup(id: string, folder: string): Promise<void>
 declare function plugStop(id: string): void
 declare function plugLicence(id: string): void
 declare function plugRemove(id: string): void
-declare function setupUseLlm(id: string): void
 declare function findModel(task: string, resume?: undefined, draft?: string, submit?: boolean): void
 declare function chooseNarrator(resume?: Resume): void
 declare function setupNarrator(id: string, resume?: Resume): Promise<void>
@@ -264,6 +282,13 @@ declare function cap(s: string): string
 declare function tj(s: string[]): string
 
 export const commands = {
+  marketplace: () => api('/api/plugins/marketplace', {}),
+  addPlugin: () => plugAddOpen(),
+  async refreshInstalled() {
+    await loadPlugins()
+    await refreshPluginConsumers()
+  },
+  reviewPlugin: (id: string, sha256: string) => plugAddFromListing(id, sha256),
   hubFit: (task: string, repo: string, signal: AbortSignal) =>
     plugCall(
       'GET',
@@ -289,7 +314,6 @@ export const commands = {
   stop: (id: string) => plugStop(id),
   licence: (id: string) => plugLicence(id),
   remove: (id: string) => plugRemove(id),
-  use: (id: string) => setupUseLlm(id),
   models: () => api('/api/models'),
   testModel: (path: string) => api('/api/models/test', { path }),
   // Speech and Model library read different snapshots of plugin availability.
@@ -334,8 +358,27 @@ function previewVoices() {
   if (presets?.length) return presets.map(({ id, label }) => ({ name: id, label }))
   return INFO?.voices.map(({ name }) => ({ name, label: voiceName(name) })) ?? []
 }
+// Model providers own weights or expose a model through a runtime or service.
+// Effect-only workers and declarative workflows have no model to manage.
+function modelProvider(p: Plugin) {
+  if (p.task === 'book_workflow') return false
+  return !!(
+    p.external ||
+    p.runtime ||
+    p.runs_with ||
+    p.short ||
+    p.speech ||
+    p.chat ||
+    p.task === 'llm' ||
+    p.state?.local_server ||
+    p.state?.remote ||
+    p.variant?.download_mb ||
+    p.state?.weights?.length
+  )
+}
 function row(p: Plugin) {
   const job = PLUG.jobs[p.id],
+    provider = modelProvider(p),
     st = p.state ?? {},
     v = p.variant,
     lic = p.licence ?? {}
@@ -387,6 +430,12 @@ function row(p: Plugin) {
   return {
     id: p.id,
     name: p.name || p.id,
+    source: p.source,
+    version: p.version,
+    workflow: p.task === 'book_workflow',
+    provider,
+    inLibrary: provider && plugListed(p),
+    ready: !!st.ready,
     speech: p.speech,
     folder: p.chat?.folder,
     stems: (p.stems ?? []).map((s) => stemName(s)),
@@ -424,7 +473,11 @@ function row(p: Plugin) {
 export type ModelRow = ReturnType<typeof row>
 export function catalog() {
   const data = PLUG.data,
-    plugins = (data?.plugins ?? []).filter(plugListed).sort(plugOrder).map(row)
+    all = data?.plugins ?? [],
+    visible = all.filter(plugListed).sort(plugOrder).map(row),
+    plugins = visible.filter((p) => p.provider)
+  // The Plugins page also shows services awaiting configuration, below the local choices.
+  const remote = all.filter((p) => !plugListed(p)).sort(plugOrder).map(row)
   const groups = Object.entries(GROUPS())
     .map(([task, label]) => {
       const rows = plugins.filter((r) => r.task === task)
@@ -451,6 +504,8 @@ export function catalog() {
     : ''
   return {
     groups,
+    available: !!data,
+    plugins: [...visible, ...remote].filter((p) => p.source !== 'external'),
     audioTasks: (data?.findable ?? [])
       .filter((id) => id !== 'llm')
       .map((id) => ({ id, label: GROUPS()[id] ?? id })),
@@ -462,7 +517,9 @@ export function catalog() {
 }
 export function hub() {
   const groups = GROUPS()
-  const plugins = (PLUG.data?.plugins ?? []).filter((p) => plugListed(p) && plugGroup(p) === HUB.task)
+  const plugins = (PLUG.data?.plugins ?? []).filter(
+    (p) => modelProvider(p) && plugListed(p) && plugGroup(p) === HUB.task,
+  )
   const byId = new Map(plugins.map((p) => [p.id, p]))
   const results = new Set(HUB.rows.map((r) => r.plugin))
   return {

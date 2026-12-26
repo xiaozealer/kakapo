@@ -597,6 +597,11 @@ class Tools:
             phrase = f"{lic.weights}; commercial use {lic.commercial_use}; outputs {lic.outputs}"
             options = {op: schema for op in p.ops
                        if (schema := model_options.schema(p, op))["properties"]}
+            if flow := getattr(p.manifest, "book_workflow", None):  # data for Studio's own queue: nothing here can run it
+                rows.append({"id": p.id, "name": p.name, "serves": [], "options": {}, "ready": True, "runs_here": False, "licence": phrase,
+                             "memory_gb": None, "workflow": {"steps": list(flow.steps), "layers": list(flow.layers), "preview_lines": flow.preview_lines},
+                             "state": "A book workflow. Run it in Studio, or propose it with kakapo mcp."})
+                continue
             rows.append({"id": p.id, "name": p.name, "serves": p.ops, "options": options, "ready": bool(self.s.ready.get(p.id)),
                          **({"host": self.s.remote_host(p)} if p.remote else {}),
                          "runs_here": p.variant is not None and p.variant.backend != "remote", "licence": phrase,

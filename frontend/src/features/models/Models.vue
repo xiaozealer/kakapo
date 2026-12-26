@@ -7,9 +7,10 @@ import ModelFiles from './ModelFiles.vue'
 import ChatHub from './ChatHub.vue'
 import LocalImport from './LocalImport.vue'
 import { useModelStorage, fileSize } from './modelStorage'
+import Plugins from './Plugins.vue'
 import Runtimes from './Runtimes.vue'
 import type { Role } from './catalog'
-import { ref, computed, nextTick, reactive, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, reactive, watch } from 'vue'
 import {
   RefreshCw,
   CloudDownload,
@@ -43,7 +44,7 @@ import {
   type Capability,
   type Series,
 } from './capabilities'
-import { focusRow, revealedModel, localImportRequest } from './reveal'
+import { focusRow, revealModel, revealedModel, localImportRequest } from './reveal'
 import AssistantModel from './AssistantModel.vue'
 import AssistantHooks from './AssistantHooks.vue'
 import AssistantLimits from './AssistantLimits.vue'
@@ -69,8 +70,24 @@ const servers = computed(() =>
 const connected = ref('') // the server connected last: its row in My models offers the next step
 const library = ref<HTMLElement>()
 const notice = ref<HTMLElement>()
-async function showModel(id: string) {
-  showAdd(false)
+const plugins = ref<InstanceType<typeof Plugins>>()
+async function managePlugin(id: string) {
+  section.value = 'plugins'
+  await nextTick()
+  plugins.value?.focusPlugin(id)
+}
+async function showRoles() {
+  section.value = 'ai'
+  await nextTick()
+  document.getElementById('assistant-model')?.focus()
+}
+async function viewProvider(row: Row) {
+  section.value = 'library'
+  revealModel(row.id)
+  await showModel(row.id, !onDisk(row))
+}
+async function showModel(id: string, add = false) {
+  showAdd(add)
   await nextTick()
   focusRow(library.value?.querySelector<HTMLElement>(`[data-plugin="${CSS.escape(id)}"]`))
 }
@@ -153,6 +170,7 @@ async function find(role: Role) {
   hub.value?.focus(role)
 }
 function reveal(id: string, folder?: string) {
+  if (tuningLocked.value || !settings.value?.modelKey(id, folder)) return
   section.value = 'defaults'
   void settings.value?.reveal(id, folder)
 }
@@ -202,6 +220,38 @@ function runtimeChanged(uses?: 'chat' | 'plugins') {
   void selection.refresh()
 }
 const options = useModelOptions(() => selection.data)
+const limits = ref<InstanceType<typeof AssistantLimits>>()
+const tuningLocked = computed(
+  () => props.view.busy || selection.saving || options.saving.value || options.dirty.value,
+)
+// Plugin changes can affect role choices and per-operation defaults while Settings stays open.
+watch(
+  () => JSON.stringify(props.view.plugins.map((p) => [p.id, p.version, p.ready])),
+  () => {
+    if (!selection.saving && !props.view.busy) void selection.refresh()
+  },
+)
+const sheet = () => document.getElementById('setupsheet')
+function checkClose(event: Event) {
+  if (options.saving.value || limits.value?.busy || selection.saving) {
+    event.preventDefault()
+    return
+  }
+  const pages = []
+  if (limits.value?.changed) pages.push(ui('Assistant limits', '助手限额'))
+  if (options.dirty.value) pages.push(ui('Model defaults', '模型默认值'))
+  if (!pages.length) return
+  if (
+    !window.confirm(
+      ui(`Discard unsaved changes to ${pages.join(' and ')}?`, `放弃对${pages.join('和')}的未保存更改？`),
+    )
+  ) {
+    event.preventDefault()
+    section.value = options.dirty.value ? 'defaults' : 'ai'
+  }
+}
+onMounted(() => sheet()?.addEventListener('cancel', checkClose))
+onUnmounted(() => sheet()?.removeEventListener('cancel', checkClose))
 const normalize = (text: string) => text.toLowerCase().replace(/[\s._-]/g, '')
 const term = computed(() => normalize(query.value))
 function matches(...fields: string[]) {
@@ -327,7 +377,20 @@ function sizeLabel(row: Row) {
 }
 </script>
 <template>
-  <SettingsNavigation :adding="adding" @home="showAdd(false)" :lang="lang" :dirty="options.dirty.value" />
+  <SettingsNavigation
+    :ai-dirty="!!limits?.changed"
+    :adding="adding"
+    @home="showAdd(false)"
+    :lang="lang"
+    :dirty="options.dirty.value"
+  />
+  <Plugins
+    v-if="section === 'plugins'"
+    ref="plugins"
+    :lang="lang"
+    :view="view"
+    @view-model="viewProvider"
+  />
   <GeneralSettings v-if="section === 'general'" :lang="lang" />
   <div v-show="section === 'ai'">
     <AssistantModel
@@ -338,7 +401,6 @@ function sizeLabel(row: Row) {
       @find="find"
       @tune="reveal"
     />
-    <button class="linkbtn tune" @click="find('assistant')">{{ words.findChat }}…</button>
     <label v-if="selection.data?.translation" class="translation small">
       <input
         type="checkbox"
@@ -352,7 +414,7 @@ function sizeLabel(row: Row) {
       >
     </label>
     <AssistantMode :lang="lang" />
-    <AssistantLimits :lang="lang" />
+    <AssistantLimits ref="limits" :lang="lang" />
     <AssistantHooks :lang="lang" />
   </div>
   <!-- Keep polling an install if the user switches to Speech or Model library. -->
@@ -497,11 +559,17 @@ function sizeLabel(row: Row) {
               :storage="storage"
               :setting-up="hub?.disabled"
               @setup="setupRuntime"
+              @roles="showRoles"
             >
               <button
                 v-if="settings?.modelKey(model.id)"
                 type="button"
-                :disabled="view.busy"
+                :disabled="tuningLocked"
+                :title="
+                  options.dirty.value
+                    ? ui('Save or discard your model defaults first.', '请先保存或放弃模型默认值的更改。')
+                    : undefined
+                "
                 class="linkbtn tune"
                 @click="reveal(model.id)"
               >
@@ -535,6 +603,8 @@ function sizeLabel(row: Row) {
               :missing-runtime="missingRuntime(chosen(u))"
               :connected="connected === chosen(u).id"
               @setup-runtime="setupRuntime"
+              @roles="showRoles"
+              @manage-plugin="managePlugin"
               @connected="serverConnected"
               @disconnected="serverDisconnected"
               :storage="storage"
@@ -566,7 +636,12 @@ function sizeLabel(row: Row) {
               <button
                 v-if="settings?.modelKey(chosen(u).id, chosen(u).folder)"
                 type="button"
-                :disabled="view.busy"
+                :disabled="tuningLocked"
+                :title="
+                  options.dirty.value
+                    ? ui('Save or discard your model defaults first.', '请先保存或放弃模型默认值的更改。')
+                    : undefined
+                "
                 class="linkbtn tune"
                 @click="reveal(chosen(u).id, chosen(u).folder)"
               >
@@ -627,14 +702,6 @@ function sizeLabel(row: Row) {
           </div>
         </section>
       </template>
-      <div class="group" v-if="view.problems.length">
-        <div class="gr setrow" v-for="problem in view.problems" :key="problem.id">
-          <div class="glabel">
-            <b>{{ problem.id }}</b><span class="hint">{{ tr('Could not be loaded') }}</span>
-            <div class="err">{{ problem.problem.split(problem.folder + '/').join('') }}</div>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </template>

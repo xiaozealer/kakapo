@@ -1069,8 +1069,12 @@ html.macapp.glass #toast { border-radius: 18px; }
 .settings-sidebar { background: var(--side); border-right: 1px solid var(--sep); padding: 22px 12px; overflow-y: auto; }
 #setuptitle { margin: 0 10px 17px; font-size: 17px; }
 #setupbody { padding: 22px 24px; }
-#setupsheet:not([data-adding=true]) :is(#plugaddbtn,#hubbtn),
-#setupsheet:not([data-section=library]) :is(#setupnote,#plugaddbtn,#hubbtn) { display: none; }
+.pa-input { display: flex; gap: 8px; margin-top: 6px; }
+#papreview .hint { overflow-wrap: anywhere; }
+#pachoose { flex-wrap: wrap; }
+#plugaddsheet :is(#palinkform,#pachoose)[hidden] { display: none !important; }
+#setupsheet:not([data-adding=true]) #hubbtn,
+#setupsheet:not([data-section=library]) :is(#setupnote,#hubbtn) { display: none; }
 #speech-settings-panel .kv { grid-template-columns: 105px minmax(0,1fr); }
 #speech-settings-panel .kv > :is(label,span):nth-child(odd) { text-align: left; color: var(--label); font-size: 13px; }
 #speech-settings-panel .field { width: 100%; min-width: 0; }

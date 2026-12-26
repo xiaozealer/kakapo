@@ -75,7 +75,7 @@ def _test_chat(folder):
         raise HTTPException(422, "No usable reply. Check the model files and runtime version, then retry.") from None
 
 
-def mount(app, engine):
+def mount(app, engine, *, on_plugins_changed=None):
     """Register model and plugin endpoints for the same live engine and workspace."""
     model_options_api.mount(app, engine.root)
     settings = WorkspaceSettings(engine.root)
@@ -306,7 +306,7 @@ def mount(app, engine):
 
     chat = chat_hub.mount(app, pin_director)
 
-    router = plugins_api.mount(app, engine.root, in_use=plugin_in_use, before_setup=before_plugin_setup, prepare_narration=prepare_narration)
+    router = plugins_api.mount(app, engine.root, on_change=on_plugins_changed, in_use=plugin_in_use, before_setup=before_plugin_setup, prepare_narration=prepare_narration)
 
     from contextlib import contextmanager
 

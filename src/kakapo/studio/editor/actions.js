@@ -111,9 +111,19 @@ $("direct").onclick = directAll; $("split").onclick = split; $("genall").onclick
 $("activitybtn").onclick = () => { loadModels(); openPop($("modelpop"), $("activity"), "center"); };
 $("speech-settings").onclick = () => { $("modelpop").hidePopover(); openSetup(null, "speech"); };
 $("setupbtn").onclick = () => { $("modelpop").hidePopover(); openSetup(); };
-$("setupdone").onclick = () => $("setupsheet").close();
+function closeSettings() {
+  const sheet = $("setupsheet");
+  if (!sheet.open) return true;
+  if (!sheet.dispatchEvent(new Event("cancel", {cancelable: true}))) return false;
+  sheet.close();
+  return true;
+}
+$("setupdone").onclick = closeSettings;
 $("pldownload").onclick = () => plugLicenceGo(); $("plcancel").onclick = () => $("pluglicsheet").close();
 $("plhfagain").onclick = () => PLUGLIC && plugLicence(PLUGLIC.plugin, PLUGLIC.then);
+$("palinkform").onsubmit = e => { e.preventDefault(); plugAddCheckLink(); };
+$("palink").oninput = () => plugAddReset();
+$("plugaddsheet").addEventListener("cancel", e => { if (plugAdding) e.preventDefault(); });
 $("padir").onchange = e => { plugAddFolder(e.target.files); e.target.value = ""; };
 $("pazip").onchange = e => { plugAddZip(e.target.files[0]); e.target.value = ""; };
 $("hubform").onsubmit = e => { e.preventDefault(); hubSearch(); }; $("hubdone").onclick = () => $("hubsheet").close();

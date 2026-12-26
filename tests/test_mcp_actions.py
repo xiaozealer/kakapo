@@ -47,7 +47,7 @@ def test_automatic_discovery_and_declared_schema():
     studio = Studio()
     server = Server(studio)
     found = listing(server)
-    assert set(found) == NAMES | {"studio_tone_1", "studio_review_1", "studio_rename", "studio_preview_actions"}
+    assert set(found) == NAMES | mcp_actions.READS.keys() | {"studio_tone_1", "studio_review_1", "studio_rename", "studio_preview_actions"}
     schema = found["studio_tone_1"]["inputSchema"]
     assert set(schema["required"]) == {"message", "gain_db"}
     assert schema["properties"]["gain_db"]["minimum"] == -30
@@ -99,7 +99,7 @@ def test_only_explicitly_public_typed_parameters():
                       action("nested", steps={"type": "array", "items": {"type": "object"}}),
                       action("ambiguous/1"), action("ambiguous_1")]
     server = Server(studio, context={"workspace": "studio"})
-    assert not listing(server)
+    assert listing(server).keys() == mcp_actions.READS.keys()
     assert call(server, "studio_no_opt_in", message="Try")["isError"]
 
 

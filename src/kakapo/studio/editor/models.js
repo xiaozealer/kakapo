@@ -115,11 +115,6 @@ async function setupDone(plugin) {  // everything asked for is set up: a speech 
   const go = SETUP.resume, sheet = setupShown(); SETUP.resume = null;
   if (go && sheet && go.still()) { $(sheet).close(); go.run(); }
 }
-async function setupUseLlm(id) {  // a downloaded chat model of the list becomes the chat model, by its folder
-  const x = plugGet(id); if (!x || !x.chat) return;
-  try { SETUP.data = await api("/api/setup/llm", {path: x.chat.folder}); await loadPlugins(); loadModels(); toast(t("Now using {name}: it loads at the next Split into Lines or Direct", {name: x.name}), 5000); }
-  catch (e) { toast(t("Could not switch: {err}", {err: e.message}), 5000); }
-}
 // ---- plugins (docs/PLUGINS.md, "Installing a plugin"): every plugin the studio found is a row of the list above, the
 // studio's own models included; a set-up is a job whose progress shows in its row. A server without /api/plugins: no list.
 const PLUG = {data: null, err: null, jobs: {}, timer: null, disk: null};  // jobs: plugin id -> its set-up job's last status; disk: what the environments take
@@ -130,7 +125,7 @@ const OP_WORDS = () => ({speak: t("speaks text"), separate: t("separates a recor
 const plugGet = id => ((PLUG.data || {}).plugins || []).find(x => x.id === id);
 const plugBusy = () => Object.values(PLUG.jobs).some(j => j.state === "running");  // one set-up at a time on this page
 async function loadPlugins() {
-  try { const r = await fetch("/api/plugins"); if (r.status === 404 || r.status === 405) { PLUG.data = null; $("plugaddbtn").hidden = $("hubbtn").hidden = true; return; }
+  try { const r = await fetch("/api/plugins"); if (r.status === 404 || r.status === 405) { PLUG.data = null; PLUG.err = null; renderPlugins(); return; }
     if (!r.ok) throw srvError((await r.json().catch(() => ({}))).detail, r.statusText);
     PLUG.data = await r.json(); PLUG.err = null; }
   catch (e) { PLUG.err = e.message; }
@@ -171,7 +166,7 @@ const plugGroup = x => x.task && x.task in GROUPS() ? x.task : "other";
 const plugListed = x => !((x.state || {}).remote && !x.state.remote.set_up);
 function renderPlugins() {  // the list, and under it: what could not be loaded, and the disk space
   const d = PLUG.data;
-  $("plugaddbtn").hidden = $("hubbtn").hidden = !d && !PLUG.err;
+  $("hubbtn").hidden = !d && !PLUG.err;
   renderSetup(); hubRender();
 }
 async function plugCall(method, url, signal) {  // JSON back; an error carries the server's sentence
@@ -270,22 +265,42 @@ async function plugStop(id) {
 // found is shown with what a plugin's worker is, and it is copied in only on Add Plugin; set-up stays its row's own step.
 // The server refuses the same and more (paths out of the folder, links); the caps are its MAX_BYTES and MAX_FILES.
 const PLUGADD = {v: null, token: null, max_mb: 50, max_files: 2000};
+let plugAddSequence = 0, plugAdding = false;
 const plugAddSkip = path => {  // what add never copies in, as on the server: .git, __pycache__, .venv*, node_modules, .DS_Store, *.pyc
   const parts = String(path).split("/"), name = parts.pop();
   return name === ".DS_Store" || name.endsWith(".pyc") || parts.some(x => [".git", "__pycache__", "node_modules"].includes(x) || x.startsWith(".venv"));
 };
 const plugMb = mb => mb >= 1000 ? gb(mb) : `${Math.max(1, Math.round(mb))} MB`;
-function plugAddOpen() {
-  plugAddForget(); PLUGADD.v = null;
-  $("papreview").innerHTML = ""; plugAddSay(""); $("pago").disabled = true;
+function plugAddOpen(listing = false) {
+  if (plugAdding) return;
+  plugAddReset();
+  $("palink").value = "";
+  $("palinkform").hidden = $("pachoose").hidden = listing === true;
   openSheet("plugaddsheet");
 }
+function plugAddFromListing(id, sha256) {
+  plugAddOpen(true);
+  plugAddPreview(() => api("/api/plugins/add/link", {id, sha256}));
+}
+function plugAddCheckLink() {
+  const url = $("palink").value.trim();
+  if (!/^https:\/\//i.test(url)) return plugAddSay(t("Use a public HTTPS link."), true);
+  plugAddPreview(() => api("/api/plugins/add/link", {url}));
+}
+function plugAddReset() {
+  if (plugAdding) return;
+  plugAddForget(); PLUGADD.v = null;
+  $("paworker").hidden = false; $("paworkflow").hidden = true;
+  $("papreview").replaceChildren(); plugAddSay(""); $("pago").disabled = true;
+}
 function plugAddSay(text, warn) { const s = $("pastatus"); s.textContent = text; s.classList.toggle("warn", !!warn); }
-function plugAddForget() {  // a staged upload not added is removed on the server at once
-  const tok = PLUGADD.token; PLUGADD.token = null;
+function plugAddForget(stale) {  // a late response can release its own token without cancelling a newer review
+  const tok = stale?.token || PLUGADD.token;
+  if (!stale?.token) { plugAddSequence++; PLUGADD.token = null; }
   if (tok) fetch(`/api/plugins/add/${encodeURIComponent(tok)}`, {method: "DELETE"}).catch(() => {});
 }
 function plugAddFolder(list) {
+  plugAddReset(); $("palink").value = "";
   const files = [...list].filter(f => !plugAddSkip(f.webkitRelativePath || f.name));
   if (!files.length) return plugAddSay(t("There are no files to add in that folder."), true);
   const fd = new FormData();
@@ -294,20 +309,35 @@ function plugAddFolder(list) {
 }
 function plugAddZip(f) {
   if (!f) return;
+  plugAddReset(); $("palink").value = "";
   const fd = new FormData(); fd.append("zip", f, f.name);
   plugAddSend(fd, [f]);
 }
 async function plugAddSend(fd, files) {
   if (files.length > PLUGADD.max_files) return plugAddSay(t("The plugin holds more than {n} files.", {n: PLUGADD.max_files}), true);
   if (files.reduce((a, f) => a + f.size, 0) > PLUGADD.max_mb * 1e6) return plugAddSay(t("The plugin is larger than {size}. Leave out its weights: set-up downloads them.", {size: plugMb(PLUGADD.max_mb)}), true);
-  plugAddForget(); PLUGADD.v = null; $("pago").disabled = true; $("papreview").innerHTML = "";
-  plugAddSay(t("Checking…"));
-  try {
+  await plugAddPreview(async () => {
     const r = await fetch("/api/plugins/add", {method: "POST", body: fd});
     if (!r.ok) throw srvError((await r.json().catch(() => ({}))).detail, r.statusText);
-    PLUGADD.v = await r.json(); PLUGADD.token = PLUGADD.v.token || null;
-  } catch (e) { return plugAddSay(t("Could not add: {err}", {err: e.message}), true); }
-  plugAddRender();
+    return r.json();
+  });
+}
+async function plugAddPreview(stage) {
+  if (plugAdding) return;
+  plugAddReset();
+  const sequence = plugAddSequence;
+  plugAddSay(t("Checking…"));
+  try {
+    const v = await stage();
+    if (sequence !== plugAddSequence || !$("plugaddsheet").open) {
+      if (v.token) plugAddForget(v);
+      return;
+    }
+    PLUGADD.v = v; PLUGADD.token = v.token || null;
+    plugAddRender();
+  } catch (e) {
+    if (sequence === plugAddSequence) plugAddSay(t("Could not add: {err}", {err: e.message}), true);
+  }
 }
 function plugAdds(tasks) {  // the tasks a plugin adds to the Improve and Add menus (its own recipes), in one line; "" when none
   return (tasks || []).length ? t("Adds to the menus: {names}", {names: tj(tasks.map(x => loc(x.title).replace(/…$/, "")))}) : "";
@@ -317,13 +347,19 @@ function plugAddRender() {
   if (!v.ok) {
     $("papreview").innerHTML = `<div class="lbl-top">${esc(v.name ? t("{name} cannot be added:", {name: v.name}) : t("This plugin cannot be added:"))}</div>`
       + (v.problems || []).map(x => `<div class="err">${esc(ts(x))}</div>`).join("");
-    $("pago").disabled = true; return plugAddSay(t("Choose another folder or .zip, or cancel."));
+    $("pago").disabled = true; return plugAddSay("");
   }
   const lic = v.licence || {}, W = OP_WORDS(), use = {yes: t("commercial use allowed"), conditional: t("commercial use under conditions"), no: t("non-commercial use only")};
   const ops = cap(tj((v.operations || []).map(o => W[String(o).split("/")[0]] || o)));
-  const licLine = [lic.weights || t("no licence stated"), use[lic.commercial_use] || "", lic.verified ? "" : t("unverified")].filter(Boolean).join(" · ");
-  const here = !v.runs_here ? t("It does not run on this computer.") : v.download_mb ? t("Setting it up downloads {size}.", {size: plugMb(v.download_mb)}) : t("Setting it up downloads nothing.");
+  const workflow = v.kind === "workflow";
+  $("paworker").hidden = workflow; $("paworkflow").hidden = !workflow;
+  const licLine = workflow ? "" : [lic.weights || t("no licence stated"), use[lic.commercial_use] || "", lic.verified ? "" : t("unverified")].filter(Boolean).join(" · ");
+  const here = workflow ? t("Book workflow. No additional setup required.") : !v.runs_here ? t("It does not run on this computer.") : v.download_mb ? t("Setting it up downloads {size}.", {size: plugMb(v.download_mb)}) : t("Setting it up downloads nothing.");
   const facts = [ops, plugAdds(v.tasks), licLine, here].filter(Boolean);
+  if (v.source_url) {
+    facts.push(v.listed ? t("Registry checksum matched.") : t("Direct download. Check the publisher before installing."));
+    facts.push(v.source_url, "SHA-256 · " + v.sha256);
+  }
   let h = `<div class="group"><div class="gr setrow"><div class="glabel"><b>${esc(v.name || v.id)}</b><span class="hint">${esc(loc(v.about))}</span>`
     + facts.map(x => `<span class="hint meta">${esc(x)}</span>`).join("") + `<span class="hint meta">${esc(v.id)} ${esc(v.version || "")}</span></div></div></div>`;
   if (v.replaces) h += `<div class="banner warn" style="margin-top:8px"><span class="msg">${esc(t("{name} {version} is already added: adding this copy replaces it.", {name: v.replaces.name, version: v.replaces.version}))}</span></div>`;
@@ -332,14 +368,27 @@ function plugAddRender() {
 }
 async function plugAddGo() {
   const v = PLUGADD.v, tok = PLUGADD.token; if (!v || !tok) return;
-  $("pago").disabled = true; plugAddSay(t("Adding…"));
+  if (plugAdding) return;
+  plugAdding = true;
+  for (const id of ["pago", "pacancel", "pacheck", "palink", "padir", "pazip"]) $(id).disabled = true;
+  plugAddSay(t("Adding…"));
   try {  // replace is sent only when the sheet has said that this copy replaces the installed one
     const r = await fetch(`/api/plugins/add/${encodeURIComponent(tok)}/confirm`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({replace: !!v.replaces})});
     if (!r.ok) throw srvError((await r.json().catch(() => ({}))).detail, r.statusText);
   } catch (e) { $("pago").disabled = false; return plugAddSay(t("Could not add: {err}", {err: e.message}), true); }
+  finally {
+    plugAdding = false;
+    for (const id of ["pacancel", "pacheck", "palink", "padir", "pazip"]) $(id).disabled = false;
+  }
   PLUGADD.token = null; $("plugaddsheet").close();
-  toast(t("Added {name}. Set it up in its row to use it.", {name: v.name || v.id}), 5000);
-  loadPlugins();
+  toast(v.kind === "workflow" ? t("Added {name}. Open a book chapter to use it.", {name: v.name || v.id})
+    : t("Added {name}. Open Settings → Plugins to see its status.", {name: v.name || v.id}), 5000);
+  await loadPlugins();
+  await refreshPluginConsumers();
+}
+async function refreshPluginConsumers() {
+  await Promise.all([loadModels(), loadBooks()]);
+  if (BOOKCH && MODE === "book") renderBookHead();
 }
 // the model picker (findModel): what a task opens when no model of its kind is set up here, a group's Find More… and
 // Models' Find a Model…. It lists the models of that kind the studio has (drawn as the Models sheet's own rows, the same
@@ -412,5 +461,6 @@ async function plugRemove(id, check) {  // a model bundled with the studio loses
     await plugCall("DELETE", `/api/plugins/${encodeURIComponent(id)}`); delete PLUG.jobs[id];
     const result = HUB.rows.find(r => r.plugin === id); if (result) result.added = false;
   } catch (e) { toast(t("Could not remove: {err}", {err: e.message}), 5000); }
-  await Promise.all([loadModels(), loadPlugins()]);
+  await loadPlugins();
+  await refreshPluginConsumers();
 }

@@ -23,6 +23,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   setupRuntime: [runtime: string]
+  roles: []
+  managePlugin: [id: string]
   connected: [id: string]
   disconnected: [id: string]
 }>()
@@ -155,7 +157,15 @@ async function narrate(speech: string) {
         :plugin="row.id"
         :voices="row.voices"
       />
-      <slot v-if="!file || open" />
+      <template v-if="!file || open">
+        <slot />
+        <button v-if="storage && row.folder && row.installed" class="linkbtn" @click="emit('roles')">
+          {{ ui('Manage roles in AI models', '在 AI 模型中分配角色') }}
+        </button>
+        <button v-if="storage && row.added" class="linkbtn" @click="emit('managePlugin', row.id)">
+          {{ ui('Manage plugin', '管理插件') }}
+        </button>
+      </template>
     </div>
     <button
       class="btn"
@@ -180,7 +190,6 @@ async function narrate(speech: string) {
       >
         {{ selecting ? ui('Switching…', '正在切换…') : tr('Use for narration') }}
       </button>
-      <button v-else-if="row.action === 'use'" class="btn" @click="api.use(row.id)">{{ tr('Use') }}</button>
       <button
         v-else-if="row.action === 'setup' && (!row.external || row.external.state === 'needs_runtime')"
         class="btn"
@@ -197,16 +206,6 @@ async function narrate(speech: string) {
           tr(row.action === 'current' ? 'In use' : row.model ? 'Installed' : 'Ready')
         }}</span
       >
-      <button
-        v-if="!row.external && storage?.report && row.added && row.removable && !file"
-        class="ib sm"
-        :aria-label="tr('Remove {name}', { name: row.name })"
-        :title="tr('Remove this plugin')"
-        :disabled="storage.locked"
-        @click="api.remove(row.id)"
-      >
-        <Icon name="trash" />
-      </button>
     </div>
     <ModelFiles
       v-if="storage && file && !row.running"

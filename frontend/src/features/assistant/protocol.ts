@@ -42,6 +42,7 @@ export interface Suggestion {
   tool?: string
 }
 export interface ReplyLink {
+  query?: string
   plugin?: string
   label: string
   target: string

@@ -1709,21 +1709,22 @@ runtime: a folder with a worker, a lock and a `[runtime]` table, and no change t
 runtimes (with its own `worker.py` and lock) keeps working as an ordinary plugin; `plugins get <repo> --replace` writes
 it again as a model of the runtime.
 
-The Models sheet can add a plugin too: **Add Plugin…** beside its Done button takes a plugin folder or a `.zip` of one
-(the folder itself, or one level down, as a zip of the folder is). The upload is written to
+Open **Settings → Plugins → Add plugin…** to select a folder, ZIP, public GitHub repository or direct HTTPS ZIP link.
+A ZIP can contain the plugin at its root or one level down. You can also [browse the community marketplace](COMMUNITY.md#find-and-install-plugins).
+Studio checks a marketplace download against the listing’s SHA-256, ID, version and plugin type before you can install it.
+The upload is written to
 `<workspace>/work/tmp/plugin_uploads/` and checked as `plugins check` checks a folder, from its `plugin.toml` alone;
 nothing in it is run. The sheet shows what was found (what it does, its licence, what set-up would download, or that it
 does not run on this computer) and that a plugin's worker is a program you run with your permissions, and only **Add
 Plugin** copies it in, with the same code and refusals as `add`. Paths that lead out of the folder, links in a zip,
 more than 50 MB or 2000 files (a zip as it expands) and a bundled plugin's id are refused; `.git`, `__pycache__`,
 `.venv`, `node_modules` and `.DS_Store` are left out. An installed plugin of the same id is replaced only after the
-sheet says so. An upload not added is deleted when the sheet is cancelled, or after an hour. Adding never runs the
-worker, makes an environment or downloads anything: set-up stays the plugin row's own step.
+sheet says so. An upload not added is deleted when the sheet is cancelled, or after an hour. Installation copies the package without running a worker. Set up any required model separately under **My models**.
 
 `kakapo plugins remove <id>` deletes the plugin's environment, its weights folders and its folder, nothing else
 (an environment that another plugin with the same lock still uses stays until that one goes too). Of a linked plugin
 it deletes the link instead of the folder: your folder is never deleted. Removing one of the studio's own models (the trash in its row)
-deletes its downloaded weights only: it stays listed, and its environment stays. The studio's Models sheet does the
+deletes its downloaded weights only: it stays listed, and its environment stays. The Settings pages do the
 same through `/api/plugins` (list, add, licence, accept, set-up as a job with progress, cancel, delete;
 `/api/plugins/disk` for what the environments take, and its `/share`) and shows what the chosen model for each
 operation can do through `/api/capabilities`.
@@ -1772,7 +1773,7 @@ what = {en = "Make a tone as long as the words", zh = "生成与文字等长的�
 
 ### Book workflow plugins
 
-A book workflow is a standalone, data-only plugin. Copy the [bundled cinematic plugin](../src/kakapo/plugins/kakapo.cinematic-audiobook/plugin.toml) into a new folder, change its ID to match the folder and set its name and description. Replace the workflow section to make a plugin that only adds room tone or other ambience to existing recordings.
+A book workflow is a standalone, data-only plugin. Copy the [Cinematic Audiobook manifest](https://github.com/xiaozealer/kakapo-cinematic-audiobook/blob/main/plugin.toml) into a new folder, change its ID to match the folder and set its name and description. Replace the workflow section to make a plugin that only adds room tone or other ambience to existing recordings.
 
 ```toml
 [book_workflow]
@@ -1785,7 +1786,7 @@ place_voices = false
 preview_lines = 6
 ```
 
-Install the folder like any other plugin. Studio discovers it from the registry and shows it in Books. A workflow has no worker, model, operation or platform variant. The host validates its declaration before offering it. The reader chooses the chapters and can turn individual layers off. The ordinary chapter queue stays independent.
+Install the folder under **Settings → Plugins → Add plugin…**. Studio discovers it locally and shows it in Books. To make it searchable in the marketplace, [submit a listing](COMMUNITY.md#community-registry) from your own release. A workflow has no worker, model, operation or platform variant. The host validates its declaration before offering it. The reader chooses the chapters and can turn individual layers off. The ordinary chapter queue stays independent.
 
 - Choose a subsequence of `split`, `cast`, `direct`, `generate`, `score` and `export`, in that order. Include `score`. Preparing speech requires `generate`. Omit `generate` to score existing recordings. Omit `export` to leave the mix on the timeline.
 - Choose a nonempty subset of `music`, `ambience` and `effects` without duplicates. Sparse music follows emotional highlights. Soft backing lowers the initial mix by 4 dB. Voice placement spreads characters in stereo. The preview accepts 1–20 lines. The defaults for the four optional fields above are true, false, false and 8, respectively.

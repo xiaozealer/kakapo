@@ -19,7 +19,7 @@ def plugins_block(src):
     return src[a:src.index("// ---- playback: one player", a) + len("// ---- ")]  # the next marker ends its last function
 
 
-NEW_MARKUP = ["pluglicsheet", "plugaddbtn"]
+NEW_MARKUP = ["pluglicsheet"]
 
 
 class MorePage(unittest.TestCase):
@@ -88,7 +88,7 @@ class MorePage(unittest.TestCase):
         self.assertIn('id="setuplist"', self.src)
         render = frontend("features/models/catalog.ts", "features/models/ModelRow.vue")
         for part in ("local(st.next)", "local(p.about)", "p.operations", "lic.weights", "api.licence(row.id)",
-                     "api.setup(row.id)", "api.remove(row.id)"):
+                     "api.setup(row.id)"):
             self.assertIn(part, render)
         self.assertIn("r.status === 404", function(self.pl, "loadPlugins"), "a server without plugins: no section")
         self.assertIn("await ask(", function(self.pl, "plugRemove"), "removing asks first, as the studio does")
@@ -159,9 +159,9 @@ class MorePage(unittest.TestCase):
         row = frontend("features/models/catalog.ts", "features/models/ModelRow.vue", "features/models/ModelFiles.vue", "features/models/setupProgress.ts")
         for part in ("{size} download · about {gb} GB memory", "v.memory_gb > card.vram_gb",
                      "{done} of {size}", "progressParts(", "serverText(job.error", "row.fetches ? 'Download' : 'Set Up'",
-                     "api.use(row.id)", "Delete the downloaded weights", "Stopped. Download again"):
+                     "emit('roles')", "Delete the downloaded weights", "Stopped. Download again"):
             self.assertIn(part, row)
-        self.assertIn('api("/api/setup/llm", {path: x.chat.folder})', function(self.script, "setupUseLlm"))
+        self.assertNotIn("api.use(row.id)", row, "role assignment lives in AI models")
 
     def test_a_download_starts_with_no_licence_to_accept(self):
         go = function(self.pl, "plugGo")
@@ -202,7 +202,7 @@ class MorePage(unittest.TestCase):
     def test_the_page_calls_no_removed_route(self):
         for gone in ("/api/setup/install", "/api/setup/stop", 'fetch("/api/setup/" +', "setupInstall", "setupStop", "setupRemove", "SETUP.timer", "mb_done"):
             self.assertNotIn(gone, self.src, gone)
-        self.assertEqual(sorted(set(re.findall(r'"/api/setup[^"]*"', self.script))), ['"/api/setup"', '"/api/setup/llm"'])
+        self.assertEqual(sorted(set(re.findall(r'"/api/setup[^"]*"', self.script))), ['"/api/setup"'])
 
     def test_every_set_up_stage_reads_in_chinese(self):
         server = re.search(r"const SERVER_TEXT = new Set\(\[(.*?)\]\);", self.script, re.S).group(1)
@@ -222,13 +222,16 @@ class MorePage(unittest.TestCase):
                       "sharing its files with the other environments", "ready"):
             self.assertTrue((zh(stage) or "").strip(), stage)
 
-    def test_add_plugin_is_in_the_foot_of_the_sheet(self):
-        foot = self.src[self.src.index('id="setupnote"'):].split("\n")[0]
-        self.assertIn('<button class="btn" id="plugaddbtn" hidden onclick="plugAddOpen()" data-i18n><svg class="i"><use href="#i-plus"/></svg>Add Plugin…</button>'
-                      '<button class="btn primary" id="setupdone"', foot, "beside Done, there whatever the list holds")
-        self.assertIn('$("plugaddbtn").hidden = $("hubbtn").hidden = !d && !PLUG.err;', function(self.pl, "renderPlugins"), "shown when the studio has plugins")
-        self.assertIn('$("plugaddbtn").hidden = $("hubbtn").hidden = true', function(self.pl, "loadPlugins"), "a server without plugins: no button")
-        self.assertIn("Add Plugin…", self.zh)
+    def test_plugin_controls_are_owned_by_the_plugins_page(self):
+        plugins = frontend("features/models/Plugins.vue")
+        models = frontend("features/models/ModelRow.vue", "features/models/Models.vue")
+        self.assertNotIn('id="plugaddbtn"', self.src, "no second Add Plugin in the model library footer")
+        self.assertNotIn("api.remove(row.id)", models)
+        self.assertIn("commands.addPlugin()", plugins)
+        self.assertIn("commands.remove(plugin.id)", plugins)
+        self.assertIn("!view.available", plugins, "disable installation if the server has no plugin support")
+        self.assertIn("emit('viewModel', plugin)", plugins)
+        self.assertIn("emit('managePlugin', row.id)", models)
 
     def test_the_add_plugin_sheet(self):
         sheet = self.src[self.src.index('<dialog id="plugaddsheet"'):]
@@ -270,10 +273,10 @@ class MorePage(unittest.TestCase):
     def test_add_plugin_strings_have_both_languages(self):
         keys = js_keys(self.pl)
         for k in ("Could not add: {err}", "Setting it up downloads {size}.", "{name} {version} is already added: adding this copy replaces it.",
-                  "Added {name}. Set it up in its row to use it."):
+                  "Added {name}. Open Settings → Plugins to see its status."):
             self.assertIn(k, keys, k)
             self.assertTrue(self.zh.get(k, "").strip(), k)
-        for k in ("Add Plugin…", "Add a Plugin", "Add Plugin", "Choose Folder…", "Choose .zip…",  # the first is the button in the sheet's foot
+        for k in ("Add a Plugin", "Add Plugin", "Choose Folder…", "Choose .zip…",
                   "A plugin's worker is a program. Setting it up and using it runs it on this computer, with your permissions. Add only plugins you trust.",
                   "There is no plugin.toml in the folder or the .zip, nor in the one folder inside it; choose the plugin's own folder.",
                   "{1} is bundled with the studio; it cannot be installed over.", "The upload names a path that leads out of the plugin folder ({1}); nothing was added."):

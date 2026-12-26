@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test('preview the opening, then produce an editable mix without remaking the speech', async ({ page, request }) => {
@@ -17,19 +18,33 @@ test('preview the opening, then produce an editable mix without remaking the spe
   const status = async () => (await request.get('/api/books/job')).json()
   const current = async () => (await request.get(url)).json()
   try {
+    const catalog = async () => (await request.get('/api/books/workflows')).json()
+    expect(await catalog()).toEqual([])
+    const uploadPlugin = await request.post('/api/plugins/add', {
+      multipart: {
+        paths: 'plugin.toml',
+        files: { name: 'plugin.toml', mimeType: 'text/plain', buffer: readFileSync('../tests/fixtures/book-workflow/plugin.toml') },
+      },
+    })
+    const proposal = await uploadPlugin.json()
+    expect(proposal.ok, JSON.stringify(proposal)).toBe(true)
+    expect(await catalog()).toEqual([])
+    const installed = await request.post('/api/plugins/add/' + proposal.token + '/confirm', { data: {} })
+    expect(installed.ok(), await installed.text()).toBe(true)
+    expect(await catalog()).toMatchObject([{ id: 'example.production' }])
     const lines = [{ text: 'The horizon grew brighter.', voice: 'NARRATOR', label: 'NARRATOR' }]
     expect((await request.put(url + '/lines', { data: { lines } })).ok()).toBe(true)
     for (const workflow of [
       { id: '../outside', layers: ['music'] },
-      { id: 'kakapo.cinematic-audiobook', layers: ['effects'], preview: true },
-      { id: 'kakapo.cinematic-audiobook', layers: ['effects', 'effects'] },
+      { id: 'example.production', layers: ['effects'], preview: true },
+      { id: 'example.production', layers: ['effects', 'effects'] },
     ]) {
       const invalid = await request.post('/api/books/run', { data: { book: id, chapters: [1, 2], workflow } })
       expect(invalid.status()).toBe(400)
     }
     await page.goto('/')
     await page.locator('[data-bid="' + id + '"]').click()
-    await page.getByRole('button', { name: 'Cinematic audiobook…' }).click()
+    await page.getByRole('button', { name: 'Example production…' }).click()
     const sheet = page.locator('#pksheet')
     await expect(sheet.locator('#pk-list input:checked')).toHaveCount(1)
     await sheet.locator('#pk-brief').fill('Intimate and quiet')
@@ -64,5 +79,8 @@ test('preview the opening, then produce an editable mix without remaking the spe
     expect((await request.get(after.export_url)).ok()).toBe(true)
   } finally {
     await request.delete(base)
+    const removed = await request.delete('/api/plugins/example.production')
+    expect(removed.ok(), await removed.text()).toBe(true)
+    expect(await (await request.get('/api/books/workflows')).json()).toEqual([])
   }
 })

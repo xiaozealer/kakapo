@@ -1,11 +1,13 @@
 """Run the actual queue, local score, preview renderer and project writer on disposable recordings."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import soundfile as sf
 
 from kakapo import books
-from kakapo.runtime import manifest, registry
+from kakapo.runtime import manifest, plugins_cli, registry
 from kakapo.studio import book_production
 from kakapo.studio.books_api import WorkflowSelection
 from kakapo.studio.narration import line_request
@@ -15,11 +17,25 @@ from tests.test_conversation_score import book as book  # noqa: F401
 from tests.test_conversation_score import project, speech, stems
 
 
+def installed(workspace, platform=None):
+    fixture = Path(__file__).parent / "fixtures" / "book-workflow"
+    plugins_cli.install(fixture, workspace, replace=True)
+    return registry.Registry(platform=platform, workspace=workspace)
+
+
+def test_workflow_cli_needs_no_worker(tmp_path, capsys):
+    fixture = str(Path(__file__).parent / "fixtures" / "book-workflow")
+    for args in (["check", fixture, "--run"], ["add", fixture, "--setup"], ["setup", "example.production"]):
+        assert plugins_cli.main(["--workspace", str(tmp_path), *args]) == 0
+        output = capsys.readouterr().out
+        assert "workflow" in output and "add --run" not in output
+
+
 def job(book, monkeypatch, *, chapters=(1,), preview=False, layers=None, brief="", director=None, generate=None, split=None, cast=None,
-        plugin="kakapo.cinematic-audiobook", plugins=None):
+        plugin="example.production", plugins=None):
     monkeypatch.setattr(book_production, "Director", lambda: book.model)
     flow = book.workflow
-    flow.plans.registry = plugins or registry.load(installed=False)
+    flow.plans.registry = plugins or installed(flow.engine.root)
     exports = []
     runner = flow.runner = books.Runner(
         flow.shelf, split, generate, line_request, lambda: list(flow.engine.bank), flow.engine.narrator,
@@ -98,12 +114,13 @@ def test_pause_during_scoring_never_publishes_partial_layers(book, monkeypatch):
 
 
 @pytest.mark.parametrize("platform", ["linux-x86_64", "windows-x86_64", "darwin-arm64"])
-def test_workflow_and_its_guidance_are_discovered_together(platform):
+def test_workflow_and_its_guidance_are_discovered_together(platform, tmp_path):
     from kakapo.studio.conversation import skills
 
-    plugins = registry.Registry(platform=platform, installed=False)
-    plugin = plugins.get("kakapo.cinematic-audiobook")
-    assert plugin.manifest.book_workflow and not plugin.manifest.variants
+    assert not registry.Registry(platform=platform, installed=False).get("example.production")
+    plugins = installed(tmp_path, platform)
+    plugin = plugins.get("example.production")
+    assert plugin.source == "installed" and plugin.manifest.book_workflow and not plugin.manifest.variants
     assert plugin.id + ":produce" in skills.catalog(plugins.plugins())
     assert plugin.id + ":produce" not in skills.catalog([])
 
@@ -131,7 +148,7 @@ layers = ["ambience"]
     (folder / "plugin.toml").write_text(sample, encoding="utf8")
     plugins = registry.Registry(bundled=tmp_path / "empty", installed=folder.parent)
     assert not plugins.problems
-    assert not plugins.get("kakapo.cinematic-audiobook")
+    assert not plugins.get("example.production")
     opts = dict(plugins=plugins, plugin="local.quiet")
     state, exports = job(book, monkeypatch, layers=["ambience"], **opts)
     assert state["state"] == "done" and state["steps"] == ["score"]

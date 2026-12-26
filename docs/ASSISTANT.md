@@ -102,6 +102,36 @@ Studio validates the resolved target and the fields again when you inspect the p
 Check the fields against what you asked for: Studio does not compare them with the request's
 wording. Local Studio chat still lets the author explicitly choose a wider scope.
 
+### Plugins and book workflows
+
+These read tools work in both `mcp` modes. They change nothing and need no approval.
+
+| Tool | What it returns |
+| --- | --- |
+| `studio_list_plugins` | Installed plugins, with IDs, readiness and parameters. Filter by `query` or by `kind` (`workflow`, `recipe` or `operation`). Each entry names the `studio_*` tool that runs it, when one exists. |
+| `studio_book_workflow_status` | Progress and chapter results of the current book workflow. Listen to previews in Studio. |
+| `studio_search_plugin_marketplace` | Listings from the public marketplace. Studio downloads the whole directory, and your search words stay on this computer. |
+
+Ask AI Kakapo “What plugins can score a book?” to see installed matches. Choose **Search marketplace (online)** to look for more. Studio fetches the directory only when you open that search. Review each release in **Settings → Plugins** before installing it. Agents cannot install plugins.
+
+`studio_run_book_workflow` proposes an installed workflow for the open chapter or book. Without `--context`, find the
+book with `list_books` and `get_book`, then use `propose_book_workflow`.
+
+| Parameter | Use |
+| --- | --- |
+| `workflow` | The plugin ID. Optional when one workflow is installed. |
+| `mode` | `preview` makes the opening of one chapter. `produce` completes the chapters. |
+| `chapters`, `whole_book` | A list of included chapters in reading order, or all of them. |
+| `brief` | Your creative direction, up to 1,000 characters. |
+| `layers` | Some of the workflow's backing layers. All of them by default. |
+
+The proposal waits in **⌘K** or **Ctrl+K** on the chapter it names. For several chapters, set the assistant's scope to
+**Entire book** first. Studio shows the steps, chapters and layers, and starts only after you approve. If the script,
+voices, speech model or plugin changed in the meantime, it asks for a new proposal.
+
+The same action works in Studio chat. Ask “Preview this chapter with music and ambience” or “Produce chapters 1 to 3 as
+a cinematic audiobook, with a restrained score.” The assistant offers it when a workflow plugin is installed.
+
 ### Project administration for trusted clients
 
 Omitting `--context` retains the broader legacy tools listed below. These include commands
@@ -129,6 +159,8 @@ For Claude Code, run `claude mcp add kakapo -- kakapo mcp`.
 | Tool | Effect |
 | --- | --- |
 | `list_projects`, `get_project` | Read project details. |
+| `list_books`, `get_book` | Read the book list, or one book's chapters and progress. |
+| `propose_book_workflow` | Propose a workflow for chapters of a book. You approve it in Studio. |
 | `create_project`, `import_audio` | Create a project or add a local file to one. |
 | `list_intents` | List available tasks for a project or clip. |
 | `plan_intent` | Return a plan and its plain-language preview without executing it. |

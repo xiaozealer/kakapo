@@ -315,7 +315,7 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
     from kakapo.studio.archive_api import make_router as make_archive_router
     app.include_router(make_archive_router(engine.root, store=plans.store))  # a project as one .vsproj file, and duplicates
     from kakapo.studio import models_api
-    model_controls = models_api.mount(app, engine)
+    model_controls = models_api.mount(app, engine, on_plugins_changed=plans.refresh)
 
     if key:
         @app.middleware("http")

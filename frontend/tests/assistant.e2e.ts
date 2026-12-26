@@ -64,6 +64,33 @@ test.beforeEach(async ({ page, request }) => {
   )
 })
 
+test('assistant plugin search opens the marketplace only after a click and keeps the query local', async ({ page }) => {
+  const requests: unknown[] = []
+  await page.route('**/api/plugins/marketplace', async (route) => {
+    requests.push(route.request().postDataJSON())
+    await route.fulfill({ json: { plugins: [] } })
+  })
+  await mock(page, (_, route) =>
+    route.fulfill({
+      json: response({
+        action: 'list_plugins',
+        links: [{ target: 'marketplace', label: 'Search marketplace (online)', query: 'ambience' }],
+      }),
+    }),
+  )
+  await studio(page)
+  await page.keyboard.press('Control+j')
+  await ask(page, 'Find plugins for ambience')
+  const search = page.getByRole('button', { name: 'Search marketplace (online)' })
+  await expect(search).toBeVisible()
+  expect(requests).toEqual([])
+  await search.click()
+  await expect(page.locator('#setupsheet')).toHaveAttribute('data-section', 'plugins')
+  await expect(page.getByRole('searchbox', { name: 'Search plugins' })).toHaveValue('ambience')
+  await expect(page.getByRole('button', { name: 'Marketplace', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => requests).toEqual([{}])
+})
+
 test('assistant setup opens the suggested model without starting a download', async ({ page }) => {
   const plugin = 'openmoss.moss-soundeffect-2'
   const writes: string[] = []

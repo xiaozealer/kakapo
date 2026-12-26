@@ -3,8 +3,9 @@
     kakapo mcp [--url http://127.0.0.1:8770]
     kakapo mcp --context '{"workspace":"timeline","project":"p-123456","clip":"c1"}'
 
-With --context the session is restricted to approval-only proposals for that exact selection.
-Without it legacy project tools remain available, alongside proposals for the Studio workspace.
+With --context the session is restricted to approval-only proposals for that exact selection, and a few read tools.
+Without it legacy project tools remain available, alongside proposals for the Studio workspace. propose_book_workflow
+proposes a workflow run for any book: like every studio_ tool, it only waits for the user's approval in Studio.
 
 JSON-RPC 2.0 over stdio, one message per line, as the protocol's stdio transport says: initialize,
 notifications/initialized, ping, tools/list and tools/call. Every tool talks to a running studio over its HTTP API on this
@@ -111,6 +112,7 @@ def _s(desc, **extra):
 
 
 PROJECT = _s("The project's id, as list_projects gives it.")
+BOOK = _s("The book's id, as list_books gives it.")
 TOOLS = [
     {"name": "list_projects", "description": "List the studio's projects with their ids, names, kinds and lengths.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
@@ -148,6 +150,23 @@ TOOLS = [
      "inputSchema": {"type": "object", "properties": {"project": PROJECT, "format": _s("The file format.", enum=["wav", "mp3"], default="wav"),
                                                       "channels": {"type": "integer", "enum": [1, 2], "description": "1 for mono, 2 for stereo."}},
                      "required": ["project"], "additionalProperties": False}},
+    {"name": "list_books", "description": "List the studio's books with their ids, titles, authors and chapter counts.",
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "get_book", "description": "List one book's chapters: numbers, titles, whether they are included, and recording progress.",
+     "inputSchema": {"type": "object", "properties": {"book": BOOK}, "required": ["book"], "additionalProperties": False}},
+    {"name": "propose_book_workflow",
+     "description": "Propose an installed book workflow for chapters of a book. Nothing runs until the user approves it in Studio.",
+     "inputSchema": {"type": "object", "properties": {
+         "book": BOOK, "message": mcp_actions.MESSAGE,
+         "mode": _s("preview: only the opening of one chapter. produce: complete the chapters.", enum=["preview", "produce"]),
+         "workflow": _s("The workflow's plugin id, as studio_list_plugins gives it. Optional when only one is installed."),
+         "chapters": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 1, "maxItems": 100,
+                      "description": "Included chapter numbers in reading order. Leave out with whole_book."},
+         "whole_book": {"type": "boolean", "default": False, "description": "Produce every included chapter instead of a list."},
+         "brief": _s("The user's own creative direction, if they gave any.", maxLength=1000),
+         "layers": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 3,
+                    "description": "Backing layers from the workflow's list. All of them when left out."}},
+         "required": ["book", "message", "mode"], "additionalProperties": False}},
 ]
 NAMES = {t["name"] for t in TOOLS}
 
@@ -161,7 +180,39 @@ def need(args, key, kind=str):
     return v
 
 
+def _book(studio, bid):
+    b = studio.request("GET", f"/api/books/{q(bid)}")
+    return {"id": b.get("id"), "title": b.get("title"), "author": b.get("author"),
+            "chapters": [{**{k: c.get(k) for k in ("n", "title", "include")}, "state": (c.get("progress") or {}).get("state")}
+                         for c in b.get("chapters") or ()]}
+
+
+def _propose_workflow(studio, args):
+    """The scoped proposal for a book the client names. Studio checks every value again and holds the approval."""
+    bid, chapters, whole = need(args, "book"), args.get("chapters"), args.get("whole_book") is True
+    if whole == bool(chapters):
+        raise ToolError("Give the chapters or set whole_book, not both.")
+    if whole:
+        chapters = [c["n"] for c in _book(studio, bid)["chapters"] if c["include"]]
+    if not isinstance(chapters, list) or not chapters or not all(type(n) is int for n in chapters):
+        raise ToolError("Give the chapters as numbers.")
+    context = {"workspace": "script", "book": bid, "chapter": chapters[0]}
+    where = f"chapter {chapters[0]} of this book"
+    if whole or len(chapters) > 1:
+        context["enhance"] = "book"
+        where += " with the scope set to the entire book"
+    asked = {k: v for k, v in args.items() if k != "book" and v is not None}
+    return mcp_actions.Proposals(studio, context, where).call(mcp_actions.RUN, asked)
+
+
 def call_tool(studio: Studio, name: str, args: dict):
+    if name == "list_books":
+        return {"books": [{k: b.get(k) for k in ("id", "title", "author", "chapters")}
+                          for b in studio.request("GET", "/api/books").get("books") or ()]}
+    if name == "get_book":
+        return _book(studio, need(args, "book"))
+    if name == "propose_book_workflow":
+        return _propose_workflow(studio, args)
     if name == "list_projects":
         return studio.request("GET", "/api/projects")
     if name == "get_project":
@@ -245,7 +296,8 @@ class Server:
             if method == "initialize":
                 asked = params.get("protocolVersion")
                 version = asked if asked in PROTOCOL_VERSIONS else PROTOCOL_VERSIONS[0]
-                instructions = "studio_ tools only propose changes. The user must inspect and approve them inside Studio."
+                instructions = ("studio_ tools read public facts or propose changes. The user must inspect and approve every change inside Studio. "
+                                "studio_list_plugins finds installed plugins; studio_search_plugin_marketplace goes online, so use it only when asked.")
                 if not self.scoped:
                     instructions += (" Plan legacy tasks with plan_intent and show the user the preview before run_plan. "
                                      "run_plan and export_project change the project or write a file.")

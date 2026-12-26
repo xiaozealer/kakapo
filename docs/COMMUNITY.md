@@ -4,6 +4,14 @@ Want to build a voice model adapter, a sound generator or a tool for podcast edi
 
 [Try Chimes](#plugin-template) · [Run Nightfall](#nightfall) · [Build Podcast Rescue](PLUGINS.md#podcast-rescue) · [List a release](#community-registry)
 
+## Find and install plugins
+
+Open **Settings → Plugins**. **Installed** lists bundled and added plugins, including ones that need setup. Select **Marketplace** to fetch the public directory and search by name or operation. Select a release to review it. Studio checks its ZIP against the listing before you confirm installation.
+
+For an unlisted plugin, choose **Add plugin…** and paste a public GitHub repository URL or a direct HTTPS link to a ZIP. A repository link uses a release ZIP when available and can fall back to a source archive. For private projects, download the files yourself and select a folder or ZIP. Check the source before installing. A link alone gives no independent assurance of who published the code.
+
+Try [Cinematic Audiobook](https://github.com/xiaozealer/kakapo-cinematic-audiobook). After installation, open a chapter and ask AI Kakapo to “preview the opening with ambience and no music.” [Review the plan](USAGE.md#create-a-cinematic-audiobook) before starting.
+
 ## What to build
 
 These are **project ideas** mapped to the current SDK. Each operation defines what a worker receives and what it must return. One plugin can implement several operations.
@@ -34,6 +42,7 @@ Start with `kakapo plugins new me.singer --op convert_voice/1`. The scaffold is 
 
 ## How plugins fit together
 
+- **Book workflow** — Declare the steps and layers for a [book production](PLUGINS.md#book-workflow-plugins). Studio runs them without a separate Python worker.
 - **Worker** — Implement a supported operation in Python, call a local model, or [wrap a remote API](PLUGINS.md#8-models-that-run-somewhere-else). Declare network access and tell people what leaves their machine.
 - **Recipe** — Add a task with fields such as a voice, language, duration or preset. Studio builds the form and previews the steps. Your plugin must provide at least one step. Studio chooses compatible providers for the others.
 - **Skill** — Give [AI Kakapo guidance](PLUGINS.md#teach-ai-kakapo) about when to use those capabilities. Studio discovers [compatible menu actions](PLUGINS.md#which-recipes-can-the-assistant-call) directly from the recipe. A skill is optional.
@@ -42,9 +51,9 @@ The current SDK works on requests such as a clip, a line or a prompt. Custom edi
 
 ## Try the local examples
 
-**Companion repositories are pending publication.** Nightfall, the Chimes template and the registry are separate projects. The commands below require local copies. To get started with just this checkout, use the [SDK example](../sdk/README.md) or [generate a plugin](PLUGINS.md#quick-start).
+**Nightfall and the Chimes template are pending publication.** The commands below require local copies. To get started with just this checkout, use the [SDK example](../sdk/README.md) or [generate a plugin](PLUGINS.md#quick-start).
 
-**Plugins run with your permissions.** Inspect the code, dependencies and model terms before setup. A listing alone cannot establish trust. The examples below assume the companion folders are next to `kakapo/` and you are in that checkout with its Python environment activated. You can also install a trusted ZIP through **Models → Add Plugin… → Set Up**.
+**Plugins run with your permissions.** Inspect the code, dependencies and model terms before setup. A listing alone cannot establish trust. The examples below assume the companion folders are next to `kakapo/` and you are in that checkout with its Python environment activated. You can also install a trusted ZIP through **Settings → Plugins → Add plugin…**.
 
 ## Nightfall
 
@@ -76,14 +85,14 @@ For a different operation, use [the CLI generator](PLUGINS.md#quick-start). The 
 
 ## Community registry
 
-`kakapo-registry` is a searchable directory. The author hosts the source, handles issues and releases the ZIP. The listing records the operation, backend, licensing information, version, full Git revision and release SHA-256. Listing a standalone plugin requires no Studio CLA. Contributions to Studio follow the [contribution guide](../.github/CONTRIBUTING.md).
+The [community registry](https://github.com/xiaozealer/kakapo-registry) is a searchable directory. The author hosts the source, handles issues and releases the ZIP. The listing records the operation, backend, licensing information, version, full Git revision and release SHA-256. Listing a standalone plugin requires no Studio CLA. Contributions to Studio follow the [contribution guide](../.github/CONTRIBUTING.md).
 
 ```sh
 cd ../kakapo-registry
-python3 registry.py list sfx/1
-python3 registry.py verify kakapo.nightfall ../kakapo-nightfall
+python3 registry.py list book_workflow
+python3 registry.py verify kakapo.cinematic-audiobook ../kakapo-cinematic-audiobook
 ```
 
 **Which repo gets the pull request?** Send starter improvements to `kakapo-plugin-template`, plugin code to the author’s repo, and listing changes to `kakapo-registry`. Studio users can install a trusted ZIP directly.
 
-To submit, build the ZIP and JSON with `registry.py build`, check the release with `verify` and submit only `plugins/publisher.name.json` for review. See `CONTRIBUTING.md` in the registry for the full checklist. Discovery is separate from installation. Studio accepts a folder or ZIP and doesn't automatically fetch community code.
+To submit, build the ZIP and JSON with `registry.py build`, check the release with `verify` and submit only `plugins/publisher.name.json` for review. Follow the [registry submission checklist](https://github.com/xiaozealer/kakapo-registry/blob/main/CONTRIBUTING.md). Once the PR merges, the registry workflow updates the marketplace index. Browsing the directory never installs a plugin.

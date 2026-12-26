@@ -3,7 +3,7 @@ import { ChevronRight } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { messages } from '../../locales/messages'
 import { serverText, tr } from '../../api/shared'
-import { commands, modelSize, type Models, type Role } from './catalog'
+import { commands, modelSize, type Models } from './catalog'
 import { roles, type ModelRoles } from './modelRoles'
 import { runtimeName } from './runtimes'
 import { localOperations } from './capabilities'
@@ -20,7 +20,7 @@ const props = defineProps<{
   busy: boolean
   settingUp?: boolean
 }>()
-const emit = defineEmits<{ setup: [runtime: string] }>()
+const emit = defineEmits<{ setup: [runtime: string]; roles: [] }>()
 const open = ref(false)
 const words = computed(() => messages[props.lang])
 const file = computed(() => props.storage.index.folders.get(props.model.id))
@@ -56,12 +56,6 @@ async function testModel() {
   } finally {
     testing.value = false
   }
-}
-function choose(event: Event) {
-  const field = event.target as HTMLSelectElement
-  const role = field.value as Role
-  field.value = ''
-  void props.selection.apply(role, props.model.id)
 }
 </script>
 <template>
@@ -113,23 +107,13 @@ function choose(event: Event) {
     >
       {{ words.setupRuntime.replace('{runtime}', runtimeName(model.runtime)) }}
     </button>
-    <select
-      v-else-if="!file || open"
-      class="field"
-      :aria-label="words.modelAssign + ' ' + model.label"
-      :disabled="busy || selection.saving || model.weight_bytes === null"
-      @change="choose"
+    <button
+      v-else-if="(!file || open) && model.weight_bytes !== null"
+      class="linkbtn"
+      @click="emit('roles')"
     >
-      <option value="" disabled selected>{{ words.modelAssign }}</option>
-      <option
-        v-for="role in roles"
-        :key="role"
-        :value="role"
-        :disabled="active.includes(role) && !selection.data?.[role]?.follows"
-      >
-        {{ words.hubUse.replace('{role}', selection.names[role]) }}
-      </option>
-    </select>
+      {{ lang === 'zh' ? '在 AI 模型中分配角色' : 'Manage roles in AI models' }}
+    </button>
     <ModelFiles v-if="file" :file="file" :storage="storage" :lang="lang" />
   </div>
 </template>
@@ -169,8 +153,5 @@ summary {
 }
 details span {
   user-select: text;
-}
-select.field {
-  width: 112px;
 }
 </style>

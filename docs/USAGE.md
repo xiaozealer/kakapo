@@ -159,7 +159,9 @@ Choose **Design** next to a speaker or **Design a Voice** in the sidebar. Descri
 
 ### Create a cinematic audiobook
 
-Open a book chapter and choose **Cinematic audiobook…**. Select the chapters to produce, or use **Select All** for the included book. Choose music, ambience and sound effects independently. An optional brief such as “Keep the narration close and quiet. Save the music for emotional turns.” guides new performances and the score.
+Install [Cinematic Audiobook](https://github.com/xiaozealer/kakapo-cinematic-audiobook) from **Settings → Plugins → Marketplace**. Review the release and confirm. The plugin supplies a production plan. You still need to set up the models you want to use.
+
+Open a book chapter and choose **Cinematic audiobook…** (or **Book workflow…** if several are installed). Select the chapters to produce, or use **Select All** for the included book. Choose music, ambience and sound effects independently. An optional brief such as “Keep the narration close and quiet. Save the music for emotional turns.” guides new performances and the score.
 
 - **Preview opening** saves the script, casting and up to eight opening lines of narration in the open chapter. Keep that chapter checked. Compare the original and preview mixes, and listen to the backing alone when available. The preview leaves the chapter's backing and exports unchanged.
 - **Produce** fills in missing recordings, positions characters in stereo, adds editable tracks and exports the current mix for each selected chapter. The full run reads the story again with more context, so the score can differ from the sample. Existing recordings, hand-directed passages and manual backing stay in place. Review or unlock protected chapters before starting.
@@ -190,7 +192,19 @@ kakapo cards                              # voice cards for automatic casting
 
 ## Models as plugins
 
-Open **Models → Add model → Search Hugging Face**. Pick a task and search by name, repository ID or link. **Compatible only** filters by supported runtime and format. If a model needs a new integration, [build a plugin](PLUGINS.md#quick-start). Review code before installing third-party workers.
+Use **Settings** to manage the software, the models it runs and your choices for the current project.
+
+| Page | What you can change |
+| --- | --- |
+| General | Language, conversation history and desktop updates. |
+| AI models | Assign the assistant, Director and Reviewer. Set assistant limits and permissions. |
+| Speech | Choose the narrator model and adjust performance controls supported by that model. |
+| Model defaults | Tune one model and operation, save presets or override defaults for the current project. |
+| My models | Find, download, connect or import models. Manage model files and disk usage. |
+| Plugins | Install, update or remove plugins. Browse the community marketplace or review a link, folder or ZIP. |
+| Runtimes | Manage shared software and versions used by compatible models. |
+
+Open **My models → Add model → Search Hugging Face**. Pick a task and search by name, repository ID or link. **Compatible only** filters by supported runtime and format. If a model needs a new integration, [build a plugin](PLUGINS.md#quick-start). Review code before installing third-party workers.
 
 | To change… | Choose… |
 | --- | --- |
