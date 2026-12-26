@@ -93,20 +93,23 @@ class BookWorkflow:
                                  log=lambda m: print("book:", m, flush=True),
                                  narrator=self.engine.narrator(), known=known, partial=partial, on_chunk=on_chunk, strict=True, before=before)
 
-    def direct(self, lines, nums, should_stop, bid=None, chapter=None):
+    def direct(self, lines, nums, should_stop, bid=None, chapter=None, brief=""):
         """The director on one passage of a chapter, for a book job: as /api/direct with the mode the speech model takes
-        (words for a model directed in words, a real clip's delivery for the others: its manifest's style_text). None when
-        there is no chat model."""
+        (its facts' `direct`: words, a real clip's delivery, or a mood by name). {} without asking the chat model when the
+        speech model takes none of them: the lines are made as they are. None when there is no chat model. brief: how the
+        user wants the whole performance to feel."""
+        fx = self.engine.speech.facts()
+        mode = fx["direct"]
+        if not mode:
+            return {}
         if not self.ensure_llm():
             return None
-        fx = self.engine.speech.facts()
-        mode = "words" if fx["words"] else "clips"
         story = self.story_of(lines)
         if bid and bid != books.OWN:
             from kakapo.book_memory import context
             story = context(story, self.shelf.get(bid), chapter, [lines[i - 1] for i in nums])
         return director.direct(lines, [nums], self.engine.bank, log=lambda m: print("book: direct:", m, flush=True), should_stop=should_stop,
-                               mode=mode, story=story, sounds=director.sounds_for(fx["sounds"]) if mode == "words" else None)
+                               mode=mode, story=story, sounds=None if mode == "clips" else director.sounds_for(fx["sounds"]), facts=fx, brief=brief)
 
     def fit(self, bid, names, mode, design_lines=None):
         """casting.cast's fit arguments for a book: what the whole book says of each character, their lines in it, and

@@ -104,7 +104,7 @@ class DirectReq(BaseModel):
     chapter: int | None = None
     lines: list[dict]  # the whole text: [{label, voice, text}], for context
     nums: list[int]  # 1-based numbers of the lines to direct now (one passage)
-    mode: str = "clips"  # how the direction reaches the model: "clips" or "words" (facts `words`; director.py)
+    mode: str | None = None  # how the direction reaches the model (director.MODES); left out: as the speech model takes it (facts `direct`)
 
 
 class EditReq(BaseModel):
@@ -600,14 +600,20 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
 
     @app.post("/api/direct")
     def direct(r: DirectReq):
-        """The director: how each line should be spoken, from the story around it, and the narrator's real clip to copy it from."""
-        if r.mode not in director.MODES:
+        """The director: how each line should be spoken, from the story around it, as the speech model takes it: in words, by the
+        narrator's real clip to copy, or by a mood. `mode` in the answer says which; "" for a model with none of them, whose lines
+        are left as they are without asking the chat model. A page that sends "clips" for every model not directed in words still
+        gets what its model takes."""
+        if r.mode not in (None, *director.MODES):
             raise HTTPException(400, "mode must be one of " + ", ".join(director.MODES))
-        words = engine.speech.facts()["words"]  # the model is directed in words (its manifest's style_text)
-        if r.mode == "words" and not words:
+        fx = engine.speech.facts()
+        mode = fx["direct"]
+        if r.mode == "words" and mode != "words":
             raise HTTPException(400, "the director's words are for a speech model directed in words: choose one under Models")
-        if r.mode != "words" and words:
+        if r.mode not in (None, "words") and mode == "words":
             raise HTTPException(400, "this speech model is directed in words: the director writes words for each line (mode \"words\")")
+        if not mode:
+            return {"sheets": {}, "stopped": False, "story": None, "model": None, "mode": mode}
         if not ensure_llm():
             raise HTTPException(503, llm.why_not())
         nums = [n for n in r.nums if 1 <= n <= len(r.lines)]
@@ -617,10 +623,10 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
             from kakapo.book_memory import context
             book = books_api.require_book(shelf, r.book_id, r.chapter)
             story = context(story, book, r.chapter, [r.lines[i - 1] for i in nums])
-        sheets = director.direct(r.lines, [nums], engine.bank, log=lambda m: print("direct:", m, flush=True), should_stop=direct_stop.is_set, mode=r.mode,
-                                 story=story, sounds=sounds() if r.mode == "words" else None)
+        sheets = director.direct(r.lines, [nums], engine.bank, log=lambda m: print("direct:", m, flush=True), should_stop=direct_stop.is_set, mode=mode,
+                                 story=story, sounds=None if mode == "clips" else sounds(fx), facts=fx)
         loaded = llm.loaded_path()
-        return {"sheets": sheets, "stopped": direct_stop.is_set(), "story": story, "model": loaded.name if loaded else None}
+        return {"sheets": sheets, "stopped": direct_stop.is_set(), "story": story, "model": loaded.name if loaded else None, "mode": mode}
 
     def story_of(lines):
         """The director's summary of the whole text (director.summarize), made once per text and kept in the audio cache."""
@@ -649,7 +655,7 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
                             ensure_llm=ensure_llm, story_of=story_of, batch_now=batch_now, levels=LEVELS)
     voice_controls = voices_api.mount(app, engine, shelf=shelf, jobs=voice_jobs, editor=editor, url_of=url_of, ensure_llm=ensure_llm, narration=narration, plans=plans,
                      builder=builder, splitter=splitter, bank_builder=bank_builder)
-    book_controls = books_api.mount(app, workflow, library, url_of)
+    book_controls = books_api.mount(app, workflow, library, url_of, studio=lambda: conversation_service)
     from kakapo.studio import conversation
     conversation_service = conversation.mount(app, workflow, url_of, models=model_controls, voices=voice_controls, books=book_controls,
                                               exports=library)

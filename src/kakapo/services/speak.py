@@ -124,15 +124,19 @@ def facts(plugin) -> dict:
     [op.direction.vocabulary]); its Batch setting ([op.options] batch: default and choices) or None; its memory
     figure (the variant here); its name; the sentences it asks the page to show at a control ([op.notes]); and, for a
     model that speaks in its own voices, those voices (`presets`: [{id, label, gender, lang}], each voice of the bank is
-    given one; empty for a model that clones)."""
+    given one; empty for a model that clones). `mood` and `strength`: it takes a mood by name, and how strongly a direction
+    is applied. `direct`: how the director reaches it (director.MODES), by the first it has of words, a clip to copy and a
+    mood by name; "" for a model with none of them, whose lines are made as they are."""
     m, o = plugin.manifest, plugin.manifest.op(OP)
     own = own_voices(o)
     d = o.direction
     words = d.get("style_text", "none") != "none"
+    exemplar, mood = d.get("exemplar", "none") != "none", d.get("mood", "none") != "none"
     batch = _option(plugin, "batch")
     return {"plugin": m.id, "name": m.name, "words": words, "takes": d.get("takes", "none") != "none",
             "sounds": list(o.events) if d.get("events", "none") != "none" else [], "sound_labels": dict(o.event_labels),
-            "mix": d.get("mood", "none") == "native", "delivery": d.get("exemplar", "none") != "none" and not words,
+            "mix": d.get("mood", "none") == "native", "delivery": exemplar and not words,
+            "mood": mood, "strength": d.get("strength", "none") != "none", "direct": "words" if words else "clips" if exemplar else "mood" if mood else "",
             "speed": "speed" in o.x, "speed_range": _range(o.x.get("speed")), "pitch": "target" in o.x, "volume": True, "hold": "hold" in o.x,
             "refs": o.voice.refs_max if o.voice is not None else 1, "reference_pair": accepts_pair(o),
             "vocabulary": dict(o.vocabulary),
@@ -144,6 +148,7 @@ def facts(plugin) -> dict:
 def no_facts(version) -> dict:
     """facts() of a model no manifest describes: nothing beyond the plain line."""
     return {"plugin": None, "name": str(version), "words": False, "takes": False, "sounds": [], "sound_labels": {}, "mix": False, "delivery": False,
+            "mood": False, "strength": False, "direct": "",
             "speed": False, "speed_range": None, "pitch": False, "volume": True, "hold": False, "refs": 1, "reference_pair": False, "vocabulary": {},
             "batch": None, "memory_gb": None, "notes": {},
             "presets": []}

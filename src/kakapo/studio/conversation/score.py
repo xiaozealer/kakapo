@@ -298,6 +298,13 @@ def _settle(bound, stages, intent, verify):
 
 
 def _render(bound, scenes, intent, skipped, analyze, opening, first, cancel):
+    stages, details, ignored, fallback = stage(bound, scenes, intent, analyze, opening, first, cancel)
+    return _present(bound, scenes, stages, details, skipped, ignored, fallback,
+                    effects_only=intent.layers == ("effects",))
+
+
+def stage(bound, scenes, intent, analyze, opening, first, cancel, *, progress=None):
+    """Stage ordinary editable clips. The caller owns the revision-checked commit or audition."""
     t = bound.say
     tracks, stages, details = defaultdict(dict), {}, _coverage(bound, scenes, intent)
     ignored, fallback = 0, False
@@ -309,8 +316,10 @@ def _render(bound, scenes, intent, skipped, analyze, opening, first, cancel):
             raise ValueError(t("Cancelled. No chapter was changed.", "已取消，未改动任何章节。"))
 
     bound.check()
-    for scene in scenes:
+    for index, scene in enumerate(scenes):
         verify()
+        if progress:
+            progress(index, len(scenes))
         n = scene.chapter.n
         if n not in stages:
             original = opening if scene is scenes[0] else scene.view(bound)
@@ -330,7 +339,8 @@ def _render(bound, scenes, intent, skipped, analyze, opening, first, cancel):
             continue
         if any(track.solo for track in change.before.tracks):
             bound.req.ask("Turn off saved solo tracks first so the new layers will be audible.", "请先关闭已保存的独奏，以便听到新音层。")
-        brief = first if scene is scenes[0] else analyze(scene, layers)
+        brief = first if scene is scenes[0] and first is not None else analyze(scene, layers)
+        verify()
         fallback |= brief.fallback
         if "music" in layers and not (intent.force_music or brief.automatic_music):
             layers.remove("music")
@@ -351,8 +361,7 @@ def _render(bound, scenes, intent, skipped, analyze, opening, first, cancel):
     if any(c.touched for c in stages.values()):
         details.append(t("The new layers duck against recorded speech. Check timing and mood by ear.",
                          "新音层随录制的语音自动降低音量。请试听时机和情绪。"))
-    return _present(bound, scenes, stages, details, skipped, ignored, fallback,
-                    effects_only=intent.layers == ("effects",))
+    return stages, details, ignored, fallback
 
 
 def _prepare(studio, request, choice):

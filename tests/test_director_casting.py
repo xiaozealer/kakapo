@@ -107,7 +107,7 @@ class DirectorTest(unittest.TestCase):
         happy = {"mood": "happy", "strength": "medium", "rate": "high", "f0": "normal", "loud": "normal", "why": "glad"}
         out, _ = self.run_mode("clips", happy)  # no happy clip: the closest clip all the same
         self.assertTrue(out["delivery_id"])
-        self.assertEqual(director.MODES, ("clips", "words"))  # "words": for VoxCPM2
+        self.assertEqual(director.MODES, ("clips", "words", "mood"))
         for gone in ("settings", "auto", "manner", "manner2", "loud"):
             with self.assertRaises(ValueError):
                 director.direct([], [[1]], {}, mode=gone)

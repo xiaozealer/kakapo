@@ -79,6 +79,15 @@ class ReviewedQueue(BaseModel):
     revision: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class WorkflowSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+    id: str = Field(min_length=1, max_length=160)
+    brief: str = Field(default="", max_length=1000)
+    preview: bool = False
+    layers: list[str] = Field(min_length=1, max_length=3)
+    lang: Literal["en", "zh"] = "en"
+
+
 class BookRunReq(BaseModel):
     book: str
     chapters: list[StrictInt] | str  # chapter numbers, or "remaining": every chapter that is read and not finished
@@ -88,6 +97,7 @@ class BookRunReq(BaseModel):
     # designing takes minutes a voice); None: as the book's casting says
     design_lines: int | None = None
     expected: ReviewedQueue | None = None
+    workflow: WorkflowSelection | None = None
 
 
 class OwnExportReq(BaseModel):
@@ -120,7 +130,7 @@ def require_book(shelf, bid, n=None):
     return book
 
 
-def mount(app, workflow: BookWorkflow, library, url_of):
+def mount(app, workflow: BookWorkflow, library, url_of, *, studio=None):
     """Books, personal chapters and templates in one workspace."""
     shelf, engine, plans = workflow.shelf, workflow.engine, workflow.plans
     P = engine.root
@@ -241,7 +251,7 @@ def mount(app, workflow: BookWorkflow, library, url_of):
                 continue
             out.append({k: b[k] for k in ("id", "title", "author", "format", "totals", "traditional", "simplify", "updated")} | cover_urls(b)
                        | {"chapters": len(b["chapters"])})
-        return {"books": out, "accept": ebook.ACCEPT, "job": book_jobs.view()}
+        return {"books": out, "accept": ebook.ACCEPT, "job": book_jobs.view(), "workflows": workflows()}
 
     @app.post("/api/books")
     async def add_book(file: UploadFile = File(...)):
@@ -268,6 +278,12 @@ def mount(app, workflow: BookWorkflow, library, url_of):
             c["export_url"] = url_of(os.path.join(shelf.path(bid, "export"), export)) if export else None
         return {**b, **cover_urls(b), "estimate_s_per_char": shelf.stats()["split_s_per_char"], "casting": casting_of(b), "can_design": breeze_ready()}
 
+    @app.get("/api/books/workflows")
+    def workflows():
+        return [{"id": p.id, "title": {"en": p.name, "zh": item.title_zh}, "layers": item.layers,
+                 "steps": item.steps, "preview_lines": item.preview_lines}
+                for p in workflow.plans.registry.plugins() if (item := p.manifest.book_workflow)]
+
     @app.get("/api/books/job")
     def book_job():
         """The book job running, paused, finished or failed: its chapter, step, line and how far it got."""
@@ -284,6 +300,8 @@ def mount(app, workflow: BookWorkflow, library, url_of):
         if reason := workflow.voice_jobs.bank_busy():
             raise HTTPException(409, reason)
         try:
+            if r.workflow and r.expected:
+                raise ValueError("Review the workflow separately from the suggested chapter queue.")
             if r.expected is not None:
                 from .conversation.chapter_queue_ops import verify_queue
 
@@ -300,6 +318,16 @@ def mount(app, workflow: BookWorkflow, library, url_of):
                 ns = [n for n in r.chapters if any(c["n"] == n for c in b["chapters"])]
             else:
                 raise HTTPException(400, 'chapters must be a list of numbers or "remaining"')
+            if r.workflow:
+                from .book_production import Production
+
+                if (r.chapters != ns or len(set(ns)) != len(ns) or (r.workflow.preview and len(ns) != 1)
+                        or "steps" in r.model_fields_set):
+                    raise ValueError("Choose chapters explicitly. Preview one chapter at a time.")
+                if studio is None:
+                    raise ValueError("Book workflows require Studio.")
+                production = Production(studio(), r.workflow)
+                return book_jobs.start(r.book, ns, production.steps, r.default_refs, cancel_line=engine.cancel, production=production)
             return book_jobs.start(r.book, ns, r.steps, r.default_refs, cancel_line=engine.cancel, design_lines=r.design_lines)
         except ValueError as ex:
             raise HTTPException(409 if "already" in str(ex) else 400, str(ex)) from ex

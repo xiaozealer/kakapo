@@ -36,7 +36,7 @@ def make_engine():
 
 def render(L, nums, sheets, name, tag="", alpha=None, on_line=None, eng=None):
     """Generate the lines `nums` (1-based) of the line list L and join them. sheets: director output ({} = undirected):
-    a clip to copy each line's delivery from (mode "clips"), or words and a sound (mode "words": Drama 3, VoxCPM2).
+    a clip to copy each line's delivery from (mode "clips"), words and a sound (mode "words"), or a mood by name.
     Returns {mp3, lines_json, lines, audio_s, secs}. on_line(k, n, message) is called after every line. eng: the speech
     engine to use (default: make_engine()); it is closed at the end."""
     eng = eng or make_engine()
@@ -57,7 +57,10 @@ def render(L, nums, sheets, name, tag="", alpha=None, on_line=None, eng=None):
                     # directed: timbre always from the voice's standing clip, delivery from the director's clip; otherwise the mood pick
                     # in mode "words" the director's words and sound; a line it left plain keeps its mood
                     worded = {"instruct": s_.get("words") or None, "sound": s_.get("sound") or "none"} if "words" in s_ else {}
-                    items.append(dict(text=L[m - 1]["text"], voice=L[m - 1]["voice"], emotion=None if s_ and not (worded and not worded["instruct"]) else mood,
+                    if "mood" in s_:
+                        worded = {"emotion2": s_.get("mood2"), "mood_mix": s_.get("mood_mix") or 0.0, "mood_strength": s_.get("mood_strength"), "sound": s_.get("sound") or "none"}
+                        mood = None if s_["mood"] == "auto" else s_["mood"]
+                    items.append(dict(text=L[m - 1]["text"], voice=L[m - 1]["voice"], emotion=None if s_ and "mood" not in s_ and not (worded and not worded["instruct"]) else mood,
                                       delivery_id=s_.get("delivery_id"), delivery_alpha=alpha, **worded))
                 got = eng.synth_many(items) if group > 1 else [eng.synth(**items[0])]
                 results.update(zip(range(k, k + len(got)), got))

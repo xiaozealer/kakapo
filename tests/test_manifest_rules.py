@@ -261,7 +261,8 @@ def test_every_bundled_manifest_reads_the_same_with_defaults_written_out():
     for path in rg.BUNDLED.glob("*/plugin.toml"):
         data = mf.tomllib.loads(path.read_text(encoding="utf-8"))
         defaults = data.pop("variant_defaults", {})
-        data["variant"] = [defaults | variant for variant in data["variant"]]
+        if "variant" in data:
+            data["variant"] = [defaults | variant for variant in data["variant"]]
         assert mf.parse(data, path).on() == mf.load(path), path
     assert "variant_defaults" in (ROOT / "src/kakapo/plugins/sarulab.utmos22-strong/plugin.toml").read_text(encoding="utf-8")
 

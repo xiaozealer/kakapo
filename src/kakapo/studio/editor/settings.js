@@ -2,11 +2,14 @@
 const DIRECT_HELP = () => ({
   words: t("For {model}, which is directed in words. The director reads the whole text, then gives each character line a few words on how it is said (“slightly slower, soft voice”), or none for an ordinary line. Edit them in the inspector.", {model: voxName()}),
   clips: t("Each line copies the delivery of one of the voice's real clips: the narrator's own way of saying it, when the voice has a clip like it."),
+  mood: t("{model} takes a mood by name. The director reads the whole text, then gives each line a mood and how strong it is, or none for an ordinary line.", {model: voxName()}),
+  "": t("{model} takes no direction: it speaks each line in its own way.", {model: voxName()}),
 });
-// VoxCPM2 and Drama 3 are directed only by the director's words: the menu shows that and cannot be changed; IndexTTS copies delivery clips
-const directMode = () => { if (vox()) return "words"; const m = pref("direction"); return DIRECT_HELP()[m] && m !== "words" ? m : "clips"; };
+// The speech model's manifest says how it is directed ("": it takes no direction). The menu shows that and cannot be changed.
+const directMode = () => INFO?.facts?.direct ?? (vox() ? "words" : "clips");
 function showDirectMode() {
   const sel = $("m-direct");
+  $("dirkv").style = ["words", "clips"].includes(directMode()) ? "" : "display:none";  // the help says it all for the others
   sel.value = directMode(); sel.disabled = vox();
   [...sel.options].forEach(o => { o.disabled = vox() ? o.value !== "words" : o.value === "words"; o.hidden = !vox() && o.value === "words"; });
   $("m-direct-help").textContent = DIRECT_HELP()[directMode()];
@@ -191,9 +194,15 @@ function directionTarget(line) {
   return current => current === line && line.res === take && !line.busy && !composingWords.has(line) && fields() === before;
 }
 function applyDirection(l, x) {  // a line's direction from /api/direct; false when there is none for it
-  if (!x || !(x.delivery_id || typeof x.words === "string")) return false;
+  if (!x || !(x.delivery_id || x.mood || typeof x.words === "string")) return false;
   l.sheet = x.sheet; l.res = null; l.dhow = x.reason || ""; delete l.manner;
+  l.mood2 = null; l.mix = null; l.mstr = null;
   if (typeof x.words === "string") { l.words = x.words; l.sound = x.sound && x.sound !== "none" ? x.sound : ""; l.delivery_id = null; l.delivery_text = null; l.mood = "auto"; return true; }  // VoxCPM2: the words go to the model with the line
+  if (!x.delivery_id && x.mood) {
+    Object.assign(l, {mood: x.mood, mood2: x.mood2 || null, mix: x.mood_mix ?? 0, mstr: x.mood_strength ?? null,
+      words: null, delivery_id: null, delivery_text: null, sound: x.sound && x.sound !== "none" ? x.sound : ""});
+    return true;
+  }
   l.delivery_id = x.delivery_id; l.delivery_text = x.delivery_text;
   return true;
 }
@@ -211,6 +220,7 @@ async function directAll() {
   const speech = INFO.speech;
   const here = () => L === lines() && targets.length === L.length && abChapterShown() && INFO.speech === speech;
   try {
+    if (!directMode()) return toast(DIRECT_HELP()[""], 5000);
     for (let c = 0; c < L.length && !STOP; c += CH) {  // one passage at a time, each with the lines around it as context
       if (!here()) return;
       const el = (Date.now() - t0) / 1000, eta = c ? Math.round(el / c * (L.length - c)) : null;
@@ -229,6 +239,7 @@ async function directAll() {
     }
     toast(STOP ? tn(done, "Stopped: the 1 line directed so far keeps its direction", "Stopped: the {n} lines directed so far keep their direction")
       : directMode() === "words" ? tn(done, "Directed 1 line: a line gets the director's words where the scene calls for them; edit them in the inspector", "Directed {n} lines: a line gets the director's words where the scene calls for them; edit them in the inspector")
+      : directMode() === "mood" ? tn(done, "Directed 1 line by mood; change it in the inspector", "Directed {n} lines by mood; change them in the inspector")
       : clips === done ? tn(done, "Directed 1 line: each copies the delivery of one of the voice's real clips", "Directed {n} lines: each copies the delivery of one of the voice's real clips")
       : tn(done, "Directed 1 line: {k} copy the delivery of one of the voice's real clips", "Directed {n} lines: {k} copy the delivery of one of the voice's real clips", {k: clips}), 5000);
   } catch (e) { toast(t("Directing failed: {err}", {err: e.message}), 5000); }

@@ -64,13 +64,13 @@ def main(argv=None):
     pr.done("split and cast", f"{len(lines)} lines · voices {', '.join(voices)}")
     say(f"{len(lines)} lines -> {lines_path}")
 
-    # ---- 2. direction (LLM): words for a model directed in words (its manifest's style_text), else a clip to copy
+    # ---- 2. direction (LLM): in words, by a clip to copy or by a mood, as the speech model takes it; none for a model with no such control
     pr.start("direct")
     eng = render_lines.make_engine()
     facts = eng.speech.facts()  # what the speech model's manifest says it takes (services/speak.facts)
-    mode = "words" if facts["words"] else "clips"
+    mode = facts["direct"]
     sheets = {}
-    if not args.no_direct:
+    if mode and not args.no_direct:
         sheets = {} if args.fresh else script.read_json(sheets_path, {})
         todo = [n for n in range(1, len(lines) + 1) if str(n) not in sheets]
         if todo:
@@ -80,7 +80,7 @@ def main(argv=None):
             story = director.summarize(lines, log=say)  # the whole text, read once, as context for every passage
             for gi, g in enumerate(groups):  # saved after every passage, so an interrupted run resumes where it stopped
                 sheets.update(director.direct(lines, [g], bank.bank, log=say, story=story, mode=mode,
-                                              sounds=director.sounds_for(facts["sounds"]) if mode == "words" else None))
+                                              sounds=None if mode == "clips" else director.sounds_for(facts["sounds"]), facts=facts))
                 with open(sheets_path, "w") as f:
                     json.dump(sheets, f, ensure_ascii=False, indent=1)
                 done = sum(len(x) for x in groups[:gi + 1])

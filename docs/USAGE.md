@@ -157,6 +157,16 @@ Separate the vocal from the backing. Select the isolated vocal and choose **Chan
 
 Choose **Design** next to a speaker or **Design a Voice** in the sidebar. Describe sound and delivery, for example “Low, weathered voice, slow pace, a catch before the last word.” Audition the result on dialogue before assigning it. The bundled Breeze TTS 2 integration is for research and noncommercial use on Apple silicon.
 
+### Create a cinematic audiobook
+
+Open a book chapter and choose **Cinematic audiobook…**. Select the chapters to produce, or use **Select All** for the included book. Choose music, ambience and sound effects independently. An optional brief such as “Keep the narration close and quiet. Save the music for emotional turns.” guides new performances and the score.
+
+- **Preview opening** saves the script, casting and up to eight opening lines of narration in the open chapter. Keep that chapter checked. Compare the original and preview mixes, and listen to the backing alone when available. The preview leaves the chapter's backing and exports unchanged.
+- **Produce** fills in missing recordings, positions characters in stereo, adds editable tracks and exports the current mix for each selected chapter. The full run reads the story again with more context, so the score can differ from the sample. Existing recordings, hand-directed passages and manual backing stay in place. Review or unlock protected chapters before starting.
+- **Pause** stops at a safe point. Reopen the workflow with the same brief and speech model to continue. Completed narration is reused. If a chapter has unfinished direction from another setup, finish with the original setup or use **Direct Again** first.
+
+The Director uses the selected speech plugin's style instructions, delivery examples or mood controls. A voice without expressive controls can still narrate. A local chat model helps identify speakers, acting choices and sound cues. The built-in instrumental and sound library is limited. An effect needs a passage quote and a second reading that agrees on the event. Unsupported actions may stay silent. Inspect the mix on the timeline and add custom music or effects there.
+
 ### Review a chapter
 
 Use **Next missing** to find lines without audio and **Issues** to inspect flags. Listen to the surrounding lines before replacing a take. Check names, pauses and speaker changes yourself. In **Exports**, look for recordings that have fallen behind the script.

@@ -79,6 +79,7 @@ direct ui.stop_all | Stop generation and playback | mac.Stop
 direct ui.show_running_chapter | Jump to active book job | showJobChapter
 guided tool.plan_chapter_queue | Queue remaining or selected chapters | bookRemaining #pk-go
 direct tool.plan_chapter_queue | Preselect untouched unfinished chapters for confirmation | #pk-left
+manual | Choose a book workflow, brief and preview before producing chapters | bookProduction #pk-preview #pk-recipe #pk-layers
 manual | Chapter search and queue selection within dialogs | BSEL #bk-search #pk-list #pk-all #pk-none
 manual | Duplicate progress bar dispatches existing chapter steps | dynamic.act
 

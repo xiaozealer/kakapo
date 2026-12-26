@@ -376,6 +376,43 @@ class ModelOf:
 
 
 @dataclass(frozen=True)
+class BookWorkflow:
+    """A data-only plugin. Studio executes the reviewed steps against the user's chosen chapters."""
+    title_zh: str
+    steps: tuple
+    layers: tuple
+    place_voices: bool
+    sparse_music: bool
+    soft_backing: bool
+    preview_lines: int
+
+
+def _book_workflow(r, data):
+    where = "[book_workflow]"
+    spec = r.table(data, "book_workflow", where)
+    if set(data) - {"plugin", "about", "licence", "book_workflow"}:
+        r.fail(where, "must be a standalone workflow without workers, models or other operations")
+    if set(spec) - set(BookWorkflow.__annotations__):
+        r.fail(where, "has an unknown setting")
+    order = ("split", "cast", "direct", "generate", "score", "export")
+    steps = r.strs(spec, "steps", where, required=True, choices=order)
+    if "score" not in steps or steps != tuple(k for k in order if k in steps):
+        r.fail(where, "must include score and use each step once in production order")
+    if "generate" not in steps and set(steps).intersection(("split", "cast", "direct")):
+        r.fail(where, "requires generate after preparing narration")
+    layers = r.strs(spec, "layers", where, required=True, choices=("music", "ambience", "effects"))
+    if not layers or len(set(layers)) != len(layers):
+        r.fail(where, "must choose distinct backing layers")
+    count = r.int(spec, "preview_lines", where, required=False, default=8, minimum=1)
+    if count > 20:
+        r.fail(where, "preview_lines must be at most 20")
+    return BookWorkflow(r.str(spec, "title_zh", where), steps, layers,
+                        r.bool(spec, "place_voices", where, required=False),
+                        r.bool(spec, "sparse_music", where, required=False, default=True),
+                        r.bool(spec, "soft_backing", where, required=False), count)
+
+
+@dataclass(frozen=True)
 class Manifest:
     id: str
     name: str
@@ -392,6 +429,7 @@ class Manifest:
     folder: str = ""
     runtime: Runtime | None = None   # [runtime]: this folder is a runtime
     model: ModelOf | None = None     # [model]: this folder is a model of a runtime, data only
+    book_workflow: BookWorkflow | None = None
     skills: tuple = ()               # [plugin] skills: markdown files of workflow guidance for the assistant
 
     def op(self, op):
@@ -1097,8 +1135,11 @@ def check(data: dict, file="plugin.toml", envs=None, trusted=True) -> tuple:
     if p is not None:
         pid = part(lambda: _plugin_id(r, p))
         protocol = part(lambda: _protocol(r, p))
+    workflow = part(lambda: _book_workflow(r, data)) if "book_workflow" in data else None
     variants = data.get("variant")
-    if not isinstance(variants, list) or not variants:
+    if workflow is not None:
+        variants = []
+    elif not isinstance(variants, list) or not variants:
         part(lambda: r.fail("[[variant]]", "is missing: give at least one"))
         variants = []
     runtime, model = part(lambda: _runtime(r, data)), part(lambda: _model(r, data))
@@ -1110,7 +1151,7 @@ def check(data: dict, file="plugin.toml", envs=None, trusted=True) -> tuple:
     if len(set(names)) != len(names):
         part(lambda: r.fail("[[variant]] name", "must differ between variants"))
     ops = data.get("op")
-    if runtime is not None and ops is None:  # a runtime does no work of its own: its models do
+    if (runtime is not None or workflow is not None) and ops is None:  # a runtime does no work of its own: its models do
         ops = []
     elif not isinstance(ops, list) or not ops:
         part(lambda: r.fail("[[op]]", "is missing: give at least one operation"))
@@ -1129,7 +1170,7 @@ def check(data: dict, file="plugin.toml", envs=None, trusted=True) -> tuple:
     if errors:
         return None, errors
     return Manifest(id=pid, protocol=protocol, about=about, licence=licence, variants=tuple(variants), ops=tuple(ops),
-                    catalogue=catalogue, file=str(file), folder=str(Path(file).parent), runtime=runtime, model=model, **head), []
+                    catalogue=catalogue, file=str(file), folder=str(Path(file).parent), runtime=runtime, model=model, book_workflow=workflow, **head), []
 
 
 MAX_SKILLS = 16

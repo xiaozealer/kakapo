@@ -83,7 +83,7 @@ def _purpose(ask, rows):
     return answer if answer in ("practical", "emotional") else None
 
 
-def _request(rows, notes, ask, layers, brief=""):
+def _request(rows, notes, ask, layers, brief="", production_brief=""):
     """Read the music and physical action independently. Skip work for unrequested layers."""
     data = [{"line": i, "speaker": row.role, "text": row.text[:600], "delivery": (row.emotion + " " + row.intent).strip()[:100]} for i, row in enumerate(rows, 1)]
     passage = json.dumps({"cast": notes, "passage": data}, ensure_ascii=False, separators=(",", ":"))
@@ -92,6 +92,8 @@ def _request(rows, notes, ask, layers, brief=""):
         palette = _choice(("ordinary", *ARCS))
         fields = {str(i): palette for i in range(1, len(rows) + 1)}
         role = _ROLE
+        if production_brief:
+            role += "\nUse the producer's taste only where supported by the passage. " + json.dumps(production_brief, ensure_ascii=False)
         if brief:
             role += "\nFollow the editor's soundtrack progression over acting cues. Editor request: " + json.dumps(brief, ensure_ascii=False)
         answer = _ask(ask, role, passage, _object(colors=_object(**fields))).get("colors")
@@ -104,7 +106,10 @@ def _request(rows, notes, ask, layers, brief=""):
                       count=dict(type="integer", minimum=1, maximum=acoustics.MAX_COUNT),
                       side=_choice(SIDES), motion=_choice(MOTIONS), variant=_choice(acoustics.VARIANT_CHOICES))
         fields = {str(i): cue for i, row in enumerate(rows, 1) if row.role == "N"}
-        description = _ask(ask, acoustics.PROMPT, passage, _object(location=_choice(SETTINGS), cues=_object(**fields)),
+        instructions = acoustics.PROMPT
+        if production_brief:
+            instructions += "\nProducer preference (never evidence for a sound): " + json.dumps(production_brief, ensure_ascii=False)
+        description = _ask(ask, instructions, passage, _object(location=_choice(SETTINGS), cues=_object(**fields)),
                            limit=max(560, 90 * len(fields)))
         answer = description.get("cues")
         if isinstance(answer, dict):
@@ -187,7 +192,7 @@ def _changes(rows, colors, rests=()):
 
 
 def read(rows, ask=None, *, notes=(), layers=("music", "ambience", "effects"), force_music=False, palette=None,
-         music_mood="auto", brief=""):
+         music_mood="auto", brief="", production_brief=""):
     layers = set(layers)
     if ask:
         rows = _hushed(rows, ask)
@@ -218,7 +223,7 @@ def read(rows, ask=None, *, notes=(), layers=("music", "ambience", "effects"), f
         purpose = _purpose(ask, rows)
         if purpose == "practical":
             layers.remove("music")
-    colors, cues, location, partial = _request(rows, notes, ask, layers, progression) if ask else ({}, {}, None, True)
+    colors, cues, location, partial = _request(rows, notes, ask, layers, progression, production_brief) if ask else ({}, {}, None, True)
     if predicted:
         colors = predicted
     # The model names the place. Without its answer the scene is a room; Studio reads no place from the text.

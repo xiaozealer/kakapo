@@ -38,7 +38,7 @@ class Passage:
     def scope(self):
         return self.chapter.n, self.indices[0] + 1, self.indices[-1] + 1
 
-    def score(self, director, book, layers, *, force_music=False, direction=None):
+    def score(self, director, book, layers, *, force_music=False, direction=None, production_brief=""):
         ch = self.chapter
         lines = []
         for i in self.indices:
@@ -56,9 +56,9 @@ class Passage:
         notes = [str(item["note"])[:140] for item in cast[:5]]
         director = director.bind(ch.project)
         mood, brief = direction() if direction and "music" in layers else ("auto", "")
-        palette = director.palette(lines, notes) if "music" in layers and mood == "auto" else None
+        palette = director.palette(lines, notes) if "music" in layers and mood == "auto" and not production_brief else None
         return reading.read(lines, director.ask, notes=notes, layers=layers, force_music=force_music,
-                            palette=palette, music_mood=mood, brief=brief)
+                            palette=palette, music_mood=mood, brief=brief, production_brief=production_brief)
 
     def view(self, bound):
         ch = self.chapter

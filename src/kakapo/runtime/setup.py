@@ -585,6 +585,10 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
     ws = _ws(workspace)
     v = plugin.variant
     out = {"plugin": plugin.id, "variant": v.name if v else None, "runs_here": v is not None}
+    if getattr(plugin.manifest, "book_workflow", None):
+        out.update(environment=None, weights=[], missing_mb=0, ready=True, runs_here=True,
+                   next={"en": "Ready in Books.", "zh": "可在书籍中使用。"})
+        return out
     if v is None:
         from kakapo.runtime.manifest import unavailable
 

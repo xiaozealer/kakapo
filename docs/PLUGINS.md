@@ -1770,6 +1770,27 @@ what = {en = "Make a tone as long as the words", zh = "生成与文字等长的�
   strip, where its result goes on the chapter's Music or Sounds track. One that makes speech is not: a chapter's
   narration is its own lines.
 
+### Book workflow plugins
+
+A book workflow is a standalone, data-only plugin. Copy the [bundled cinematic plugin](../src/kakapo/plugins/kakapo.cinematic-audiobook/plugin.toml) into a new folder, change its ID to match the folder and set its name and description. Replace the workflow section to make a plugin that only adds room tone or other ambience to existing recordings.
+
+```toml
+[book_workflow]
+title_zh = "环境声"
+steps = ["score"]
+layers = ["ambience"]
+sparse_music = true
+soft_backing = true
+place_voices = false
+preview_lines = 6
+```
+
+Install the folder like any other plugin. Studio discovers it from the registry and shows it in Books. A workflow has no worker, model, operation or platform variant. The host validates its declaration before offering it. The reader chooses the chapters and can turn individual layers off. The ordinary chapter queue stays independent.
+
+- Choose a subsequence of `split`, `cast`, `direct`, `generate`, `score` and `export`, in that order. Include `score`. Preparing speech requires `generate`. Omit `generate` to score existing recordings. Omit `export` to leave the mix on the timeline.
+- Choose a nonempty subset of `music`, `ambience` and `effects` without duplicates. Sparse music follows emotional highlights. Soft backing lowers the initial mix by 4 dB. Voice placement spreads characters in stereo. The preview accepts 1–20 lines. The defaults for the four optional fields above are true, false, false and 8, respectively.
+- The host owns permissions, queueing, rendering and revision checks. The workflow cannot supply code, model IDs, filenames or chapter selections. The selected speech model supplies the capabilities for direction.
+
 ## 7. Ship it
 
 Pin your requirements in `locks/` (with hashes), put the model's licence text in `MODEL_LICENSE` (or name the repo's

@@ -1,6 +1,6 @@
 // ---- books: an ebook's chapters (books.py). A chapter's lines are saved on the server after every change and its audio is
 // made by a server job, so a reload, a pause, a failure or a restart loses nothing: running the job again goes on from there.
-let BOOKS = [], BOOK = null, BOOKCH = null, BJOB = null, BSEL = null, bookWriter = null, BSAVE_T = null, BJOB_SEEN = "";
+let BOOKS = [], BOOK_WORKFLOWS = [], BOOK = null, BOOKCH = null, BJOB = null, BSEL = null, bookWriter = null, BSAVE_T = null, BJOB_SEEN = "";
 const TINTS = ["#5e5ce6", "#bf5af2", "#ff375f", "#ff9f0a", "#30b0c7", "#34c759", "#0a84ff", "#ac8e68"];
 const coverHtml = (b, size = "") => b.cover_square || b.cover
   ? `<img class="cover ${size}" src="${esc(b.cover)}" alt="" loading="lazy">`
@@ -20,7 +20,7 @@ function chStatus(c) {
   return `<span class="st ${run ? "run" : p.state || "new"}" style="--p:${pct}%" title="${esc(run ? t("being worked on") : stLabel()[p.state || "new"])}" aria-hidden="true"></span>`;
 }
 async function loadBooks({restore = false} = {}) {
-  try { const r = await api("/api/books"); BOOKS = r.books; $("book-file").accept = r.accept; BJOB = r.job; } catch (e) { return; }
+  try { const r = await api("/api/books"); BOOKS = r.books; BOOK_WORKFLOWS = r.workflows || []; $("book-file").accept = r.accept; BJOB = r.job; } catch (e) { return; }
   const last = restore && !workspaceRequest && !BOOK && (pref("bookch") || "").split(":");
   if (last && last.length === 2 && BOOKS.some(b => b.id === last[0])) {
     renderSide();
@@ -317,6 +317,7 @@ function renderBookHead() {
         : j.step === "cast" ? working(t("Casting {names}…", {names: (j.message || "").replace(/^casting /, "")}))
         : j.step === "design" ? working(t("Designing voices · {what}", {what: (j.message || "").replace(/^designing voices for /, "")}))
         : j.step === "direct" ? working(t("Directing the lines · {k} of {n}…", {k: j.done, n: j.total}))
+        : j.step === "score" ? working(t("Scoring passage {k} of {n}…", {k: j.done + 1, n: j.total || "…"}))
         : j.step === "export" ? working(t("Exporting the chapter…"))
         : working(t("Generating line {k} · {done} of {n} done", {k: j.line != null ? j.line + 1 : "…", done, n: L.length}) + (j.eta_s ? " · " + t("about {h} left", {h: hours(j.eta_s)}) : ""));
     btns = `<button class="btn" data-book-pause onclick="bookPause(false)" title="${t("Stop after the line being generated; Resume goes on from there")}">${t("Pause")}</button><button class="btn" data-book-stop onclick="bookPause(true)" title="${t("Stop now, also the line being generated")}">${t("Stop")}</button>`;
@@ -340,6 +341,10 @@ function renderBookHead() {
     msg = flagged ? t("{k} to check. Listen to the marked lines where speech recognition heard different words.", {k: flagged}) : "";
     btns = download ? `<a class="btn" href="${esc(download)}" download>${ic("export")}${t("Download MP3")}</a><button class="btn" onclick="bookExport()">${t("Export Again")}</button>` : `<button class="btn primary" onclick="bookExport()">${ic("export")}${t("Export MP3")}</button>`;
   }
+  if (idle && BOOK_WORKFLOWS.length && c.include !== false && !L.some(l => l.busy)) {
+    const name = BOOK_WORKFLOWS.length === 1 ? BOOK_WORKFLOWS[0].title[LANG] : t("Book workflow");
+    btns += `<button class="btn" onclick="bookProduction()">${ic("sparkles")}${esc(name)}…</button>`;
+  }
   if (idle && done && !L.some(l => l.busy)) btns += `<button class="btn" onclick="reviewChapter()">${t("Review chapter")}</button>`;
   const rest = BOOK && BOOK.id === b.id ? BOOK.chapters.filter(x => x.include && x.progress.state !== "done" && x.n !== c.n).length : 0;
   const more = rest && !here ? `<button class="btn" onclick="bookRemaining()" title="${t("Split, cast, direct, generate and export every chapter that is read and not finished, one after another, in the background")}">${t("Remaining Chapters…")}</button>` : "";
@@ -360,11 +365,11 @@ function renderBookHead() {
   genAllTool();  // Stop while this chapter's job runs
   setHtml($("bh-banner"), (msg ? `<span class="msg">${msg}</span>` : "") + btns);
 }
-async function bookRun(chapters, steps, plan = null) {
+async function bookRun(chapters, steps, plan = null, workflow = undefined) {
   const ch = BOOKCH;
   if (!ch || !(await flushChapter(ch)) || ch !== abBook() || !abChapterShown()) return false;
   const expected = plan ? {chapters: plan.chapters, revision: plan.queueRevision} : undefined;
-  try { BJOB = await api("/api/books/run", {book: ch.book.id, chapters, steps, default_refs: DEFAULT_REF, expected}); } catch (e) { toast(e.message, 5000); return false; }
+  try { BJOB = await api("/api/books/run", {book: ch.book.id, chapters, steps: workflow ? undefined : steps, default_refs: DEFAULT_REF, expected, workflow}); } catch (e) { toast(e.message, 5000); return false; }
   BJOB_SEEN = ""; renderBookHead(); renderSide(); pollBooksSoon(); return true;
 }
 function bookSplit() { if (!INFO.voices.length) return toast(t("This voice bank is empty: add a voice first"), 4000); bookRun([BOOKCH.chapter.n], ["split"]); }
@@ -420,10 +425,64 @@ async function bookExport() {
   }
   ch.exporting = false; renderBookHead();
 }
+let openingSelection = null, waitingForProduction = null;
 let PICK = null;  // the chapters sheet: {book, chapters (read ones), last ticked index}
 const bookProposalChanged = () => toast(t("The project or proposed edit changed. Review a new plan before applying the edit."), 4000);
 const queueChanged = () => toast(t("The chapter list changed. Review the queue again."), 4000);
-async function bookRemaining(plan = null) {  // Suggested chapters only prefill the manual chooser.
+async function bookProduction() {
+  const ch = BOOKCH;
+  let recipes;
+  try { recipes = await api("/api/books/workflows"); } catch (e) { return toast(e.message, 4000); }
+  if (!recipes.length || !ch || BOOKCH !== ch) return;
+  return bookRemaining(null, recipes);
+}
+const backingLayers = () => [...$("pk-layers").querySelectorAll("input:checked")].map(x => x.value);
+function chooseRecipe(previous) {
+  const recipe = PICK.recipes.find(r => r.id === $("pk-recipe").value);
+  const labels = {music: t("Music"), ambience: t("Ambience"), effects: t("Sound effects")};
+  $("pk-title").textContent = recipe.title[LANG];
+  $("pk-layers").innerHTML = recipe.layers.map(k => `<label><input type="checkbox" value="${k}" ${!previous || previous.layers.includes(k) ? "checked" : ""}>${labels[k]}</label>`).join("");
+  const note = recipe.steps.includes("generate")
+    ? t("Preview saves new narration for up to {n} opening lines in the open chapter. Existing recordings stay in place.", {n: recipe.preview_lines})
+    : t("This workflow uses existing recordings. Preview leaves the mix unchanged.");
+  $("pk-note").textContent = note + " " + (recipe.steps.includes("export")
+    ? t("Produce adds editable tracks and exports the mix.") : t("Produce adds editable tracks."));
+  $("pk-listen").replaceChildren();
+  pickChanged();
+}
+function productionOptions(recipes) {
+  $("pk-production").hidden = $("pk-preview").hidden = !recipes;
+  $("pk-title").nextElementSibling.hidden = !!recipes;
+  $("pk-title").textContent = t("Generate Chapters");
+  $("pk-listen").replaceChildren();
+  if (!recipes) return;
+  const job = BJOB?.book === PICK.book && BJOB.workflow && BJOB.chapters.includes(BOOKCH.chapter.n) ? BJOB : null;
+  const prev = job?.workflow;
+  $("pk-recipe-label").hidden = recipes.length === 1;
+  $("pk-recipe").replaceChildren(...recipes.map(r => new Option(r.title[LANG], r.id, false, r.id === prev?.id)));
+  $("pk-brief").value = prev?.brief || "";
+  chooseRecipe(prev);
+  const report = job?.reports?.find(r => r.chapter === BOOKCH.chapter.n);
+  if (report?.error) { $("pk-listen").textContent = ts(report.error); return; }
+  if (report) {
+    const note = document.createElement("p");
+    note.className = "small";
+    note.textContent = t("New clips {n} · Passages {k}", {n: report.added, k: report.passages})
+      + (report.fallback ? t(" · Some cues could not be confirmed. Check the mix.") : "")
+      + (report.skipped ? t(" · Skipped {n} lines", {n: report.skipped}) : "");
+    $("pk-listen").append(note);
+    for (const clip of report.audio || []) {
+      const label = document.createElement("label"), name = document.createElement("span"), audio = document.createElement("audio");
+      name.textContent = clip.label; audio.controls = true; audio.preload = "metadata"; audio.src = clip.url;
+      audio.onplay = () => { for (const player of $("pk-listen").querySelectorAll("audio")) if (player !== audio) player.pause(); };
+      label.append(name, audio); $("pk-listen").append(label);
+    }
+  }
+}
+$("pk-recipe").onchange = () => chooseRecipe(null);
+$("pk-layers").onchange = pickChanged;
+$("pksheet").addEventListener("close", () => $("pk-listen").replaceChildren());
+async function bookRemaining(plan = null, recipes = null) {  // Suggested chapters only prefill the manual chooser.
   const ch = BOOKCH, bid = ch.book.id;
   let b = BOOK;
   if (plan && b?.id !== bid) return queueChanged();
@@ -437,10 +496,17 @@ async function bookRemaining(plan = null) {  // Suggested chapters only prefill 
     if (chs.length !== plan.chapters.length || chs.some(c => c.progress.state === "done") || !await plan.check()) return queueChanged();
     if (BOOKCH !== ch || abBook() !== ch || !abChapterShown() || document.querySelector("dialog[open]")) return;
   }
-  PICK = {book: bid, chapters: chs, last: null, plan};
+  PICK = {book: bid, chapters: chs, last: null, plan, recipes};
+  let restore = [ch.chapter.n];
+  if (recipes && BJOB?.workflow && BJOB.book === bid) {
+    if (BJOB.workflow.preview && openingSelection?.book === bid && openingSelection.chapter === ch.chapter.n) restore = openingSelection.chapters;
+    else if (["paused", "failed"].includes(BJOB.state) && BJOB.chapters.includes(ch.chapter.n)) {
+      restore = BJOB.chapters.filter(n => !BJOB.reports?.some(r => r.chapter === n && !r.error));
+    }
+  }
   const status = c => { const p = c.progress || {}; return p.state === "partial" && p.lines ? t("{pct}% made", {pct: Math.round(100 * p.done / p.lines)}) : stLabel()[p.state || "new"]; };
-  $("pk-list").innerHTML = (chs.map((c, k) => `<label class="bkrow pkrow"><input type="checkbox" data-k="${k}"${c.progress.state === "done" ? "" : " checked"}>${chStatus(c)}<span class="t" title="${esc(c.title)}">${esc(c.title)}</span><span class="small">${esc(status(c))}</span></label>`).join(""));
-  pickChanged(); openSheet("pksheet");
+  $("pk-list").innerHTML = (chs.map((c, k) => `<label class="bkrow pkrow"><input type="checkbox" data-k="${k}"${(recipes ? restore.includes(c.n) : c.progress.state !== "done") ? " checked" : ""}>${chStatus(c)}<span class="t" title="${esc(c.title)}">${esc(c.title)}</span><span class="small">${esc(status(c))}</span></label>`).join(""));
+  productionOptions(recipes); pickChanged(); openSheet("pksheet");
   $("pk-list").querySelector("input:checked")?.closest("label").scrollIntoView({block: "nearest"});
 }
 const pickBoxes = () => [...$("pk-list").querySelectorAll("input")];
@@ -450,7 +516,13 @@ function pickChanged() {
   const n = picked().length;
   $("pk-count").textContent = t("{k} of {n} chosen", {k: n, n: PICK.chapters.length});
   $("pk-go").textContent = tn(n, "Generate 1 Chapter", "Generate {n} Chapters"); $("pk-go").disabled = !n;
+  if (PICK.recipes) {
+    $("pk-go").textContent = t("Produce");
+    $("pk-go").disabled = !n || !backingLayers().length;
+    $("pk-preview").disabled = $("pk-go").disabled || !picked().includes(BOOKCH?.chapter.n);
+  }
   clearTimeout(PICK_T); $("pk-est").textContent = n ? t("Estimating…") : "";
+  if (PICK.recipes) { $("pk-est").textContent = ""; return; }
   if (n) PICK_T = setTimeout(async () => {  // how long, for the chapters ticked now
     const want = picked().join(","); let est;
     try { est = await api(`/api/books/${PICK.book}/estimate?chapters=${want}`); } catch (e) { $("pk-est").textContent = e.message; return; }
@@ -469,7 +541,9 @@ $("pk-all").onclick = () => { pickBoxes().forEach(b => { b.checked = true; }); p
 $("pk-none").onclick = () => { pickBoxes().forEach(b => { b.checked = false; }); pickChanged(); };
 $("pk-left").onclick = () => { pickBoxes().forEach(b => { b.checked = PICK.chapters[+b.dataset.k].progress.state !== "done"; }); pickChanged(); };
 $("pk-cancel").onclick = () => $("pksheet").close();
-$("pk-go").onclick = async () => {
+$("pk-preview").onclick = () => runPicked(true);
+$("pk-go").onclick = () => runPicked(false);
+async function runPicked(preview) {
   const ns = picked(); if (!ns.length || !BOOKCH || BOOKCH.book.id !== PICK.book || abBook() !== BOOKCH || !abChapterShown()) return;
   if (PICK.plan) {
     const pending = PICK, ch = BOOKCH;
@@ -481,9 +555,13 @@ $("pk-go").onclick = async () => {
     }
     if (picked().join(",") !== ns.join(",")) return pickChanged();
   }
+  const workflow = PICK.recipes ? {id: $("pk-recipe").value, brief: $("pk-brief").value.trim(), layers: backingLayers(), preview, lang: LANG} : undefined;
+  if (preview && !workflow) return;
   $("pksheet").close();
-  bookRun(ns, ["split", "cast", "direct", "generate", "export"], PICK.plan);
-};
+  openingSelection = preview ? {book: PICK.book, chapter: BOOKCH.chapter.n, chapters: ns} : null;
+  const started = await bookRun(preview ? [BOOKCH.chapter.n] : ns, undefined, PICK.plan, workflow);
+  if (started && workflow) waitingForProduction = BJOB.job;
+}
 function showJobChapter() { if (BJOB && BJOB.chapter) openChapter(BJOB.book, BJOB.chapter); }
 let BPOLL = 0;
 function pollBooksSoon(ms) {  // fast while a job runs, slower when idle (the assistant or the phone may start one), never while the page is hidden
@@ -492,14 +570,19 @@ function pollBooksSoon(ms) {  // fast while a job runs, slower when idle (the as
 }
 async function pollBooks() {  // the job's progress; when it moves on, the open chapter takes the audio the server made
   let j; try { j = await api("/api/books/job"); } catch (e) { return; }
-  const sig = JSON.stringify([j.state, j.book, j.chapter, j.step, j.done, j.line, j.error]), was = BJOB;
+  const sig = JSON.stringify([j.job, j.state, j.book, j.chapter, j.step, j.done, j.line, j.error]), was = BJOB;
   BJOB = j;
   if (sig === BJOB_SEEN) return;
-  const ended = was && was.state === "running" && j.state !== "running";
+  const ended = (was?.state === "running" || j.job === waitingForProduction) && j.state !== "running";
+  if (ended) waitingForProduction = null;
   BJOB_SEEN = sig;
   if (MODE === "book" && BOOKCH && (j.book === BOOKCH.book.id && j.chapter === BOOKCH.chapter.n || ended)) await refreshChapter();
   if (ended || !was || j.chapter !== was.chapter || j.chapters_done !== was.chapters_done) loadBooks(); else renderSide();
-  if (ended && j.state === "done") toast(j.chapters.length > 1 ? t("The chapters are done") : t("The chapter is done"));
+  if (j.workflow && j.state === "done" && ended && MODE === "book" && BOOKCH?.book.id === j.book && j.chapters.includes(BOOKCH.chapter.n)) {
+    if (j.workflow.preview) await bookProduction();
+    else if (abMixReady() && abBook() === BOOKCH) await pjLoad();
+  }
+  if (ended && j.state === "done" && !j.workflow?.preview) toast(j.chapters.length > 1 ? t("The chapters are done") : t("The chapter is done"));
   if (ended) loadExports();
   if (ended && j.state === "failed") toast(t("The book job stopped: {err}", {err: ts(j.error)}), 6000);
 }
@@ -508,8 +591,10 @@ async function refreshChapter() {
   try { r = await api(`/api/books/${ch.book.id}/chapters/${ch.chapter.n}`); } catch (e) { return; }
   if (BOOKCH !== ch) return;
   const here = bookJobHere();
+  const producing = !here && BJOB?.workflow && BJOB.book === ch.book.id && BJOB.chapters.includes(ch.chapter.n)
+    && !bookWriter?.dirty() && !bookWriter?.pending;
   bookChoices(ch, r);
-  if (!LINES.book.length && r.lines.length) {  // the server split it
+  if ((!LINES.book.length || producing) && r.lines.length) {  // include direction and casting from fast book jobs
     LINES.book = r.lines.map(l => ({...l, ref_id: l.ref_id ?? null, was: l.res ? l.res.path : null})); bookWriter = chapterWriter(BOOKCH, "book", bookSaved); box_reset();
   } else {
     r.lines.forEach((x, i) => {
@@ -519,7 +604,7 @@ async function refreshChapter() {
         l.voice = x.voice;
       }
       if (here && x.text === l.text && !(l.sheet || l.words || l.delivery_id) && (x.sheet || x.words || x.delivery_id)) {  // directed by the job: taken before the page saves the line again
-        for (const f of ["sheet", "dhow", "words", "sound", "delivery_id", "delivery_text", "mood"]) l[f] = x[f] ?? null;
+        for (const f of ["sheet", "dhow", "words", "sound", "delivery_id", "delivery_text", "mood", "mood2", "mix", "mstr"]) l[f] = x[f] ?? null;
         l.key = x.key || null;
       }
       if (x.key && (l.key === x.key || !l.key)) { if (x.res && !l.res) l.res = x.res; if (l.res) l.was = l.res.path; l.failed = x.failed; l.check = x.check; if (!l.key) l.key = x.key; }

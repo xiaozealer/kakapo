@@ -2,11 +2,20 @@
   <div class="sh-head"><h2 id="pk-title" data-i18n>Generate Chapters</h2>
     <p data-i18n>The chapters you tick are split, cast, directed, generated and exported one after another, in the background. You can close the page; Pause or Stop at any time, and running it again goes on where it stopped.</p></div>
   <div class="sh-body">
+    <div id="pk-production" hidden>
+      <label id="pk-recipe-label"><span data-i18n>Book workflow</span> <select id="pk-recipe" class="field"></select></label>
+      <label><span data-i18n>Creative brief (optional)</span>
+        <textarea class="field" id="pk-brief" rows="2" maxlength="1000"></textarea>
+      </label>
+      <div id="pk-layers"></div>
+      <p class="small" id="pk-note"></p>
+      <div id="pk-listen"></div>
+    </div>
     <div class="pk-bar"><button class="btn" id="pk-all" data-i18n>Select All</button><button class="btn" id="pk-none" data-i18n>Select None</button><button class="btn" id="pk-left" title="Tick the chapters that are not finished" data-i18n data-i18n-title>Not Finished</button><span class="small" id="pk-count" role="status"></span></div>
     <div class="group bklist" id="pk-list" aria-label="Chapters" data-i18n-aria></div>
     <p class="small" id="pk-est" style="margin:0 2px;line-height:1.45" role="status"></p>
   </div>
-  <div class="sh-foot"><button class="btn" id="pk-cancel" data-i18n>Cancel</button><button class="btn primary" id="pk-go"></button></div>
+  <div class="sh-foot"><button class="btn" id="pk-cancel" data-i18n>Cancel</button><button class="btn" id="pk-preview" hidden data-i18n>Preview opening</button><button class="btn primary" id="pk-go"></button></div>
 </dialog>
 <dialog id="setupsheet" aria-labelledby="setuptitle">
   <div class="settings-layout">

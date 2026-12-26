@@ -256,6 +256,13 @@ button.step:focus-visible { outline: 2px solid var(--accent); outline-offset: 1p
 .bkrow .small { white-space: nowrap; }
 /* the chapters a whole-book run is to do (Remaining Chapters…) */
 .pk-bar { display: flex; gap: 6px; align-items: center; } .pk-bar .small { margin-left: auto; }
+#pk-production textarea { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 10px; resize: vertical; }
+#pk-layers, #pk-listen label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#pk-layers label { display: inline-flex; align-items: center; gap: 5px; }
+#pk-listen audio { flex: 1; height: 32px; min-width: 150px; }
+#pk-listen label { margin-bottom: 8px; }
+#pk-listen label span { min-width: 104px; }
+#pksheet .sh-foot { flex-wrap: wrap; }
 #pk-list { max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .pkrow { grid-template-columns: 18px 12px minmax(0, 1fr) auto; cursor: default; }
 .pkrow .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pkrow input { margin: 0; }

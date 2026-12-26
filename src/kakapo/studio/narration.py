@@ -71,6 +71,8 @@ def line_request(line, default_refs=None):
         "text": line.get("text", ""),
         "voice": line.get("voice", ""),
         "mood": line.get("mood") or "auto",
+        "mood2": line.get("mood2"), "mood_mix": line.get("mix", line.get("mood_mix")) or 0.,
+        "mood_strength": line.get("mstr", line.get("mood_strength")),
         "ref_id": line.get("ref_id") or (None if line.get("support_ref_id") else (default_refs or {}).get(line.get("voice", ""))),
         "support_ref_id": line.get("support_ref_id"),
         # a direction a book job gave (books.direct_line), as the page would send it

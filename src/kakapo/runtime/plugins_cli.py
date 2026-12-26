@@ -90,6 +90,8 @@ def state_words(p, workspace=None) -> str:
         st = su.state(p, workspace)
     except su.SetupError as e:
         return str(e)
+    if p.manifest.book_workflow:
+        return "ready in Books"
     if st["ready"]:
         return "ready (environment and weights here)"
     if not st["runs_here"]:
@@ -193,7 +195,8 @@ def cmd_list(args, out=None) -> int:
             words += "; " + kit_words(p, args.workspace, checks)
         return words
 
-    rows = [(p.id, p.name, ", ".join(p.ops), p.source + (", linked" if p.linked else "") + ("" if p.variant else " (does not run here)"),
+    rows = [(p.id, p.name, "book workflow" if p.manifest.book_workflow else ", ".join(p.ops),
+             p.source + (", linked" if p.linked else "") + ("" if p.variant or p.manifest.book_workflow else " (does not run here)"),
              state(p), _licence(p.manifest)) for p in plugins]
     head = ("id", "name", "operations", "where", "state", "licence")
     widths = [max(len(r[i]) for r in [head, *rows]) for i in range(len(head) - 1)]

@@ -69,7 +69,8 @@ class Saved:
 class Bound:
     """Server-private revision and operation context. Never deserialize an action from the client."""
 
-    def __init__(self, studio, request):
+    def __init__(self, studio, request, *, running_job=False):
+        self.running_job = running_job
         self.studio = studio
         self.req = request
         self.say = request.say
@@ -98,7 +99,8 @@ class Bound:
                 req.ask("The book or chapter is locked or approved.", "书籍或章节已锁定或已通过审核。")
             if req.context.get("dirty") or req.context.get("unsaved"):
                 req.ask("Save your chapter changes before continuing.", "请先保存章节的更改。")
-            if self.workflow.runner.uses(self.bid, n, include_queue=True):
+            if self.workflow.runner.uses(self.bid, n, include_queue=True) and not (
+                    self.running_job and self.workflow.runner.owns_current(self.bid, n)):
                 req.ask("Wait for the queued chapter job to finish.", "请等待章节任务完成。")
             _, project, clips = scene_copy._saved(shelf, self.bid, n)
             if not project:

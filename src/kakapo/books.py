@@ -624,19 +624,26 @@ def directed(line):
 def direct_line(line, x):
     """A line takes the director's decision x (an /api/direct sheet), as the page's applyDirection does; False when x has
     none. Its request (if the page saved one) says so too, and its key goes: the line is generated with its direction."""
-    if not x or not (x.get("delivery_id") or isinstance(x.get("words"), str)):
+    if not x or not (x.get("delivery_id") or x.get("mood") or isinstance(x.get("words"), str)):
         return False
     line["sheet"], line["dhow"] = x.get("sheet"), x.get("reason") or ""
     line.pop("manner", None)
-    if isinstance(x.get("words"), str):  # Drama 3 / VoxCPM2: the words go to the model with the line
+    for key in ("mix", "mstr", "mood2", "mood_mix", "mood_strength"):
+        line.pop(key, None)
+    if isinstance(x.get("words"), str):
         sound = x.get("sound") if x.get("sound") not in (None, "", "none") else ""
         line.update(words=x["words"], sound=sound, delivery_id=None, delivery_text=None, mood="auto")
         change = {"words": x["words"] or None, "sound": sound or "none", "delivery_id": None, "mood": "auto"}
-    else:  # IndexTTS: the delivery of one of the voice's real clips
+    elif x.get("mood") and not x.get("delivery_id"):
+        change = dict(mood=x["mood"], mood2=x.get("mood2"), mood_mix=x.get("mood_mix") or 0.,
+                      mood_strength=x.get("mood_strength"), words=None, delivery_id=None, sound=x.get("sound") or "none")
+        line.update(mood=change["mood"], mood2=change["mood2"], mix=change["mood_mix"], mstr=change["mood_strength"],
+                    delivery_id=None, delivery_text=None, words=None, sound="" if change["sound"] == "none" else change["sound"])
+    else:
         line.update(delivery_id=x["delivery_id"], delivery_text=x.get("delivery_text"))
         change = {"delivery_id": x["delivery_id"]}
     if isinstance(line.get("req"), dict):
-        line["req"].update(change)
+        line["req"].update({"mood2": None, "mood_mix": 0., "mood_strength": None, **change})
     line.pop("key", None)
     return True
 
@@ -730,6 +737,10 @@ def _stopped(ex):
         raise Paused("" if type(ex).__name__ == "Cancelled" else str(ex)) from ex
 
 
+class IncompleteChapter(ValueError):
+    """A local gap in the script or narration. Other chapters can still finish."""
+
+
 class Runner:
     """Runs book jobs in a thread, one at a time. The work itself is given by the studio (and by stand-ins in the tests):
     split(text, known_names, partial, on_chunk, before) -> (lines, method)   lines: [{label, voice, text, mood}];
@@ -764,14 +775,14 @@ class Runner:
         self.queue, self.status, self.lock = [], {"state": "idle"}, threading.Lock()
         self.pause_flag, self.thread, self.cancel_line = threading.Event(), None, None
 
-    def start(self, bid, chapters, steps, default_refs=None, cancel_line=None, design_lines=None):
+    def start(self, bid, chapters, steps, default_refs=None, cancel_line=None, design_lines=None, production=None):
         """Queue a job; returns its status. chapters: chapter numbers in order. design_lines: characters with fewer lines in
         the book get the closest voice, never a designed one (the cast step)."""
-        steps = [s for s in self.STEPS if s in steps]
+        steps = list(production.steps) if production else [s for s in self.STEPS if s in steps]
         if not steps or not chapters:
             raise ValueError("nothing to do: choose chapters and steps")
         job = {"id": f"{int(time.time() * 1000)}", "book": bid, "chapters": list(chapters), "steps": steps, "default_refs": default_refs or {},
-               "design_lines": design_lines}
+               "design_lines": design_lines, "production": production}
         with self.lock:
             if any(j["book"] == bid and j["chapters"] == job["chapters"] for j in self.queue) or (
                     self.status.get("state") == "running" and self.status.get("book") == bid and self.status.get("chapters") == job["chapters"]):
@@ -810,6 +821,10 @@ class Runner:
                 return True
             return include_queue and any(job["book"] == bid for job in self.queue)
 
+    def owns_current(self, bid, n):
+        """Only this queue's worker may stage its own chapter while it is busy."""
+        return threading.current_thread() is self.thread and self.uses(bid, n)
+
     def _set(self, **kw):
         with self.lock:
             self.status.update(kw)
@@ -827,6 +842,12 @@ class Runner:
                                "chapters_done": 0, "error": None, "message": ""}
             try:
                 steps = job["steps"]
+                if production := job.get("production"):
+                    self._set(workflow=production.settings(), reports=[])
+                    for n in job["chapters"]:
+                        if self.pause_flag.is_set():
+                            raise Paused()
+                        production.check(job["book"], n)
                 if self._design_first(job):  # every chapter split, then cast and designed together (module text)
                     for k, n in enumerate(job["chapters"]):
                         self._set(chapter=n, chapters_done=k)
@@ -839,11 +860,19 @@ class Runner:
                         self._cast(job, n, pending)
                     self._design(job, pending)
                     steps = [s for s in steps if s not in ("split", "cast")]
+                incomplete = []
                 for k, n in enumerate(job["chapters"]):
                     self._set(chapter=n, chapters_done=k)
-                    self._chapter(job, n, steps)
+                    try:
+                        self._chapter(job, n, steps)
+                    except IncompleteChapter as ex:
+                        incomplete.append(n)
+                        self._set(reports=[*self.status["reports"], {"chapter": n, "error": str(ex)}])
                     if self.pause_flag.is_set():
                         raise Paused()
+                if incomplete:
+                    self._set(chapter=incomplete[0], chapters_done=len(job["chapters"]) - len(incomplete), step=None, line=None)
+                    raise ValueError("Check the script or missing audio in chapters " + ", ".join(map(str, incomplete)))
                 self._set(state="done", chapters_done=len(job["chapters"]), step=None, line=None, message="finished")
             except Paused as ex:
                 self._set(state="paused", line=None, message=str(ex) or "paused: run it again to continue")
@@ -865,6 +894,9 @@ class Runner:
     def _chapter(self, job, n, steps=None):
         bid, sh = job["book"], self.shelf
         steps = job["steps"] if steps is None else steps
+        production = job.get("production")
+        if production:
+            production.check(bid, n)
         book = sh.get(bid)
         lines, st = sh.view(bid, n)
         if "split" in steps and not lines:
@@ -892,6 +924,8 @@ class Runner:
             st["lines"], st["split"], st["method"] = new, None, method
             sh.put_state(bid, n, st)
             lines, st = sh.view(bid, n)
+        if production and "score" in steps and not lines:
+            raise IncompleteChapter("There are no lines to produce in this chapter.")
         if "cast" in steps and lines:
             pending = {}
             self._cast(job, n, pending)
@@ -901,6 +935,19 @@ class Runner:
             self._direct(job, n)
         if "generate" in steps and lines:
             self._generate(job, n)
+        if production and "score" in steps:
+            if self.pause_flag.is_set():
+                raise Paused()
+            lines, _ = sh.view(bid, n)
+            if any(not x["res"] for x in lines[:production.limit]):
+                raise IncompleteChapter("Some lines have no audio. Check the failed lines and run the workflow again.")
+            self._set(step="score", message="scoring the chapter", done=0, total=0, line=None, eta_s=None)
+            report = production.score(bid, n, self.pause_flag, self._set)
+            self._set(reports=[*self.status["reports"], report])
+            if self.pause_flag.is_set():
+                raise Paused()
+            if production.preview:
+                return
         if "export" in steps and self.export and lines:
             lines, _ = sh.view(bid, n)
             if all(x["res"] for x in lines):
@@ -913,7 +960,7 @@ class Runner:
         in a later chapter of the job meanwhile."""
         bid, sh = job["book"], self.shelf
         lines, _ = sh.view(bid, n)
-        if not lines:
+        if not lines or (job.get("production") and all(x.get("res") for x in lines)):
             return
         voices, narr = set(self.voices()), self.narrator()
         known = {c: v for c, v in sh.get(bid).get("characters", {}).items() if v in voices and v != narr}
@@ -930,9 +977,9 @@ class Runner:
             if chosen:
                 sh.update(bid, characters=chosen)
                 give.update(chosen)
-        self._give(bid, n, give)
+        self._give(bid, n, give, preserve=bool(job.get("production")))
 
-    def _give(self, bid, n, give):
+    def _give(self, bid, n, give, *, preserve=False):
         """The chapter's lines of these characters that no voice reads yet get theirs ({character: voice})."""
         if not give:
             return
@@ -941,6 +988,8 @@ class Runner:
             st = sh.state(bid, n)
             changed = False
             for x in st.get("lines") or []:
+                if preserve and x.get("key") in st["results"]:
+                    continue
                 if x.get("label") in give and unvoiced(x.get("voice"), voices, narr):
                     if x.get("voice") != give[x["label"]]:
                         for key in ("ref_id", "support_ref_id", "delivery_id"):
@@ -966,7 +1015,7 @@ class Runner:
         if chosen:
             self.shelf.update(bid, characters=chosen)
             for n in job["chapters"]:
-                self._give(bid, n, chosen)
+                self._give(bid, n, chosen, preserve=bool(job.get("production")))
         if self.pause_flag.is_set():
             raise Paused()
 
@@ -978,21 +1027,34 @@ class Runner:
         with sh.lock:
             st = sh.state(bid, n)
             L, start = st["lines"], st.get("directed")
-        if start is None and any(directed(x) for x in L):
+        if not job.get("production") and start is None and any(directed(x) for x in L):
             return
         start = start or 0
-        if start >= len(L):
+        production = job.get("production")
+        end = min(len(L), production.limit) if production and production.limit else len(L)
+        if production and start and st.get("production_direction") not in (None, production.direction_key):
+            raise ValueError("Resume with the same speech model and brief, or direct the chapter again first.")
+        if start >= end:
             return
+
+        def preserve(line, state):
+            return (directed(line) or line.get("key") in state["results"]
+                    or (line.get("req") and line.get("mood") not in (None, "", "auto", "neutral")))
         texts = [x["text"] for x in L]
         talk = [{"label": x.get("label") or x.get("voice"), "voice": x.get("voice"), "text": x["text"], "words": x.get("words") or ""} for x in L]
         t0, made = time.time(), 0
-        for c in range(start, len(L), self.PASSAGE):
+        for c in range(start, end, self.PASSAGE):
             if self.pause_flag.is_set():
                 raise Paused()
-            nums = list(range(c + 1, min(c + self.PASSAGE, len(L)) + 1))
-            self._set(step="direct", done=c, total=len(L), line=None, message=f"directing lines {nums[0]}-{nums[-1]} of {len(L)}")
+            nums = list(range(c + 1, min(c + self.PASSAGE, end) + 1))
+            if production:
+                nums = [i for i in nums if not preserve(L[i - 1], st)]
+                if not nums:
+                    continue
+            self._set(step="direct", done=c, total=end, line=None, message=f"directing lines {nums[0]}-{nums[-1]} of {end}")
             if self.direct_chapter:
-                sheets = self.direct_chapter(talk, nums, self.pause_flag.is_set, bid, n)
+                kwargs = {"brief": production.brief} if production else {}
+                sheets = self.direct_chapter(talk, nums, self.pause_flag.is_set, bid, n, **kwargs)
             else:
                 sheets = self.direct(talk, nums, self.pause_flag.is_set)
             if sheets is None:  # no chat model: the lines are generated as they are
@@ -1005,8 +1067,14 @@ class Runner:
                     return
                 for k, x in (sheets or {}).items():
                     line = st["lines"][int(k) - 1]
+                    if production and (int(k) not in nums or preserve(line, st)):
+                        continue
                     if direct_line(line, x):
                         talk[int(k) - 1]["words"] = line.get("words") or ""
+                if production:
+                    st["production_direction"] = production.direction_key
+                else:
+                    st.pop("production_direction", None)
                 st["directed"] = c if stopped else nums[-1]  # (a count even when stopped: the lines decided are not "by hand")
                 sh.put_state(bid, n, st)
             made += len(nums)
@@ -1021,7 +1089,10 @@ class Runner:
         with sh.lock:
             st = sh.state(job["book"], n)
             changed = False
-            for x in st["lines"]:
+            production = job.get("production")
+            for x in st["lines"][:production.limit if production else None]:
+                if production and (res := st["results"].get(x.get("key"))) and os.path.exists(os.path.join(sh.root, res["path"])):
+                    continue
                 req = self.request(x, job["default_refs"])
                 k = line_key(req)
                 if x.get("key") != k or x.get("req") != req:
@@ -1043,6 +1114,8 @@ class Runner:
                 raise Paused()
             st = self._keyed(job, n)
             lines = st["lines"]
+            if production := job.get("production"):
+                lines = lines[:production.limit]
             todo = [i for i, x in enumerate(lines) if not has(st, x) and x["key"] not in tried]
             done = sum(1 for x in lines if has(st, x))
             self._set(step="generate", done=done, total=len(lines), line=todo[0] if todo else None,

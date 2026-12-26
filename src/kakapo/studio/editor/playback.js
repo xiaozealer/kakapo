@@ -81,12 +81,14 @@ async function directLine(i) {  // one line, with the lines around it as context
   try {
     await syncModel();
     if (!current()) return;
+    if (!directMode()) return toast(DIRECT_HELP()[""], 5000);
     const speech = INFO.speech;
     const r = await api("/api/direct", {lines: L.map(x => ({label: x.label || x.voice, voice: x.voice, text: x.text, words: x.words || ""})), nums: [i + 1], mode: directMode(), ...bookContext()});  // words: a speech broken up keeps them
     if (!current() || speech !== INFO.speech) return;
     const x = r.sheets[i + 1];
     if (r.story) STORY.set(L, r.story);
     if (applyDirection(l, x)) toast(t("Line {n} directed: {how}", {n: i + 1, how: sheetText(x.sheet)}) + (x.delivery_id ? " · " + t("copies a real clip") : ""), 3500);
+    else if (directMode() !== "clips") toast(t("The Director left this line unchanged."), 4000);
     else toast(t("No clip to copy a delivery from for this line's voice: it is spoken in the voice's own way; Edit… can change how it is said"), 5000);
   } catch (e) { toast(t("Directing failed: {err}", {err: e.message}), 5000); }
   finally { l.directing = false; if (L === lines()) render(); }

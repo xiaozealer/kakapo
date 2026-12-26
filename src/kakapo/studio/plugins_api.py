@@ -207,7 +207,7 @@ def _entry(p, workspace, jobs=None) -> dict:
     m, v = p.manifest, p.variant
     lic, c = m.licence, m.catalogue or {}
     e = su._entry(p) if su._catalogued(p) else None
-    task = c.get("task") or rg.task_of(m.ops[0].name)
+    task = "book_workflow" if m.book_workflow else c.get("task") or rg.task_of(m.ops[0].name)
     # `runtime`: the runtime it is a data-only model of ([model]); `runs_with`: the runtime that runs it here, that one
     # or the picked variant's (ADAPTERS.md), None for its own worker; `named_only`: its operations used only when a step
     # or setting names it ([[op]] auto = false), never chosen for it
@@ -279,7 +279,7 @@ def add_preview(root, workspace, reg) -> dict:
                runs_here=v is not None, weights=[] if v is None else [{"name": w.name, "size_mb": w.size_mb} for w in v.weights])
     try:
         st = su.state(p, workspace)
-        out.update(download_mb=st["missing_mb"], next=st["next"])
+        out.update(download_mb=st["missing_mb"], next=st["next"], runs_here=st["runs_here"])
     except su.SetupError as ex:
         out["next"] = {"en": str(ex), "zh": str(ex)}
     have = reg.get(m.id)
