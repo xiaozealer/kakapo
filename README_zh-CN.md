@@ -1,54 +1,26 @@
 ![Kakapo · AI 原生音频工作室](docs/media/readme/banner-zh.svg)
 
-<p align="center"><strong>设计声音、指导表演、为场景配乐。用自然语言告诉 AI Kakapo 你想怎么混音。</strong></p>
+<p align="center"><strong>Kakapo 是一款开源音频工作室。你可以接入自己的大语言模型和音频模型，用日常语言剪辑音频。</strong></p>
 
-<p align="center">
-<a href="#预告片"><img width="32%" src="docs/media/readme/trailer-zh.svg" alt="预告片 · 1:28"></a> <a href="#工作室演示"><img width="32%" src="docs/media/readme/tour-zh.svg" alt="完整演示 · 10:17"></a> <a href="#音频试听"><img width="32%" src="docs/media/readme/gallery-zh.svg" alt="音频试听 · 6 个示例"></a>
-</p>
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>下载 Kakapo</strong></a> · <a href="#快速开始">安装指南</a> · <a href="#试着混一段">试用示例项目，无需下载模型</a> · <a href="README.md">English</a></p>
+
+<a href="docs/media/studio-timeline-zh.png"><img width="54%" src="docs/media/studio-timeline-zh.png" alt="《末班车》的多轨时间线和 AI Kakapo 提供的钢琴音量调整试听"></a> <a href="docs/media/readme/plugin-installed.png"><img width="45%" src="docs/media/readme/plugin-installed.png" alt="工作室设置中的模型和已安装插件，包括语音合成模型和有声书工作流"></a>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/media/readme/mic.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#ai-kakapo">AI Kakapo</a></strong><br>读取当前时间线。说出想改的地方，试听后再应用。</td>
-<td width="50%" valign="top"><img src="docs/media/readme/fx.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#扩展工作室">社区插件</a></strong><br>安装音效或菜单命令。描述想要的效果，AI Kakapo 就能找到合适的插件。</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/media/readme/pod.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#mcp-服务器">MCP 服务</a></strong><br>让 Claude Code 等智能体生成音频，或对选中的片段提出修改建议。</td>
-<td width="50%" valign="top"><img src="docs/media/readme/sound.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#接入自己的音频模型">接入任意音频模型</a></strong><br>按任务切换兼容的 Hugging Face 模型。其他架构可通过插件接入。</td>
+<td width="33%" valign="top"><strong>剪辑音频</strong><br>“剪掉说错的那句，保留开场白和提问。”先听听剪辑处是否自然，再把修改应用到时间线。<br><br><a href="docs/PROJECTS_zh-CN.md#field-notes">跟着剪一段播客 →</a></td>
+<td width="34%" valign="top"><strong>创作音频</strong><br>导入 EPUB，给每个角色分配声音。让配乐戛然而止，再响起三声敲门声。<br><br><a href="#three-knocks">试听《三声敲门声》 · 0:56 →</a></td>
+<td width="33%" valign="top"><strong>扩展 Kakapo</strong><br>用插件接入新模型，或写个滤镜，去掉访谈人声里的低频噪声，保留原来的配乐。<br><br><a href="docs/PLUGINS.md#podcast-rescue">动手写第一个插件 →</a></td>
 </tr>
 </table>
 
-<p align="center"><a href="#快速开始"><strong>安装 Kakapo</strong></a> · <a href="#音频试听">音频试听</a> · <a href="docs/USAGE.md">使用指南</a> · <a href="README.md">English</a></p>
+<p align="center"><a href="#预告片">预告片</a> · <a href="#工作室演示">工作室演示</a> · <a href="#音频试听">音频试听</a> · <a href="#接入自己的音频模型">模型</a> · <a href="#扩展工作室">插件</a> · <a href="#mcp-服务器">MCP</a> · <a href="docs/USAGE.md">使用指南</a></p>
 
 ## 预告片
 
 GitHub 默认静音。请点击播放器中的扬声器图标开启声音。
 
 https://github.com/user-attachments/assets/57fd45c9-b19a-45d9-952a-fe3d5f088064
-
-## 《灯塔》· 从 EPUB 到广播剧
-
-**三声敲门声** · 第二章 · 完整立体声混音 · 0:56
-
-https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
-
-**0:16**，收音机里传来母亲的声音。**0:32**，音乐停了，响起三声敲门声。到 **0:50**，听听她的声音从哪里传来。
-
-### AI Kakapo
-
-Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI Kakapo 按台词安排风声、收音机开关声、杂音、敲门声和脚步声，然后追加了一条指令。
-
-> “给本章开头生成 32 秒的纯音乐。低沉、律动的大提琴，配上令人不安的持续低音，营造心理恐怖的氛围。不要旋律，不要人声。结尾不加音乐，保留已有的音效。”
-
-[![AI Kakapo 对话展示五个音效的时间点和追加大提琴配乐的要求，旁边是剧本和多轨时间线。](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
-
-截图中的五个音效由单独安装的 Sony Woosh 插件生成。该插件仅限非商业用途，未随 Kakapo 一起提供。
-
-<details>
-<summary>放大查看对话 · 五处定时音效和 32 秒配乐</summary>
-
-<a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="请求并预览五处音效"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="已应用的音效与配乐要求"></a>
-
-</details>
 
 ## 工作室演示
 
@@ -77,7 +49,7 @@ https://github.com/user-attachments/assets/89251cc8-f95d-47e0-a7f7-bc9803f80966
 
 ## 音频试听
 
-展开示例并取消静音。完整广播剧请听[《三声敲门声》](#灯塔-从-epub-到广播剧)。
+展开示例并取消静音。完整广播剧请听[《三声敲门声》](#three-knocks)。
 
 <details>
 <summary><strong>表演指导 · 原声与指导后对比</strong></summary>
@@ -127,6 +99,33 @@ https://github.com/user-attachments/assets/9a28cbcd-52cf-4fdb-a325-e6f9ceafcc25
 <summary><strong>Nightfall · 插件音效 · 0:13</strong></summary>
 
 https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
+
+</details>
+
+<a id="three-knocks"></a>
+
+## 《灯塔》· 从 EPUB 到广播剧
+
+**三声敲门声** · 第二章 · 完整立体声混音 · 0:56
+
+https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
+
+**0:16**，收音机里传来母亲的声音。**0:32**，音乐停了，响起三声敲门声。到 **0:50**，听听她的声音从哪里传来。
+
+### AI Kakapo
+
+Kakapo 将 EPUB 拆成四个角色的台词。指导完表演后，我们让 AI Kakapo 按台词安排风声、收音机开关声、杂音、敲门声和脚步声，然后追加了一条指令。
+
+> “给本章开头生成 32 秒的纯音乐。低沉、律动的大提琴，配上令人不安的持续低音，营造心理恐怖的氛围。不要旋律，不要人声。结尾不加音乐，保留已有的音效。”
+
+[![AI Kakapo 对话展示五个音效的时间点和追加大提琴配乐的要求，旁边是剧本和多轨时间线。](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
+
+截图中的五个音效由单独安装的 Sony Woosh 插件生成。该插件仅限非商业用途，未随 Kakapo 一起提供。
+
+<details>
+<summary>放大查看对话 · 五处定时音效和 32 秒配乐</summary>
+
+<a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="请求并预览五处音效"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="已应用的音效与配乐要求"></a>
 
 </details>
 
@@ -186,13 +185,17 @@ Transformers、Diffusers、audio.cpp 等运行环境各自支持多种模型。W
 
 ## 扩展工作室
 
+在**设置 → 插件**中查看已安装的插件，或到**插件市场**搜索[社区注册表](https://github.com/xiaozealer/kakapo-registry)中的插件。也可以点**添加插件…**，粘贴公开的 GitHub 仓库地址或 ZIP 文件的 HTTPS 下载链接。安装前请核实来源。
+
+[电影感有声书插件](https://github.com/xiaozealer/kakapo-cinematic-audiobook)单独发布。该插件和插件市场都需要包含[这次更新](https://github.com/xiaozealer/kakapo/pull/17)的工作室版本，v0.5.5 尚不支持。
+
 **“录音结束时加三秒雷声。”** 安装 [Nightfall](docs/COMMUNITY.md#nightfall) 后，AI Kakapo 可以读取录音结束时间并找到对应的插件，无需在提示中指定插件名。
 
 ```bash
 ./.venv/bin/kakapo plugins new me.rescue --op enhance/1 --backend cpu
 ```
 
-在自己的仓库中开发 [Podcast Rescue](docs/PLUGINS.md#podcast-rescue)，加入滤镜、菜单命令和[技能](docs/PLUGINS.md#teach-ai-kakapo)。运行插件前请检查代码。Nightfall、模板和社区注册表将单独发布。
+在自己的仓库中开发 [Podcast Rescue](docs/PLUGINS.md#podcast-rescue)，加入滤镜、菜单命令和[技能](docs/PLUGINS.md#teach-ai-kakapo)。运行插件前请检查代码。Nightfall 和插件模板将另行发布。
 
 ## MCP 服务器
 
@@ -202,6 +205,7 @@ Transformers、Diffusers、audio.cpp 等运行环境各自支持多种模型。W
 | --- | --- | --- |
 | 生成本地音频 | `mcp-audio` | “列出可用模型，再生成一声钟响。” |
 | 提议修改片段 | `mcp --context …` | “让这个片段淡出。”在工作室里确认。 |
+| 查找插件 | `mcp` | “列出已安装的插件，再到插件市场搜索有声书工作流。” |
 | 管理项目 | `mcp` | 执行编辑和导出混音，仅适用于可信客户端。 |
 
 [使用指南](docs/USAGE.md) · [AI Kakapo](docs/ASSISTANT.md) · [iPhone](docs/IPHONE.md) · [SDK](sdk/README.md) · [社区](docs/COMMUNITY.md) · [架构](docs/ARCHITECTURE.md)

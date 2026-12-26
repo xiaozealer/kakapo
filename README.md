@@ -1,54 +1,26 @@
 ![Kakapo · An AI-native audio studio](docs/media/readme/banner-en.svg)
 
-<p align="center"><strong>Design voices, direct a cast and score a scene. Ask AI Kakapo to edit the mix in your own words.</strong></p>
+<p align="center"><strong>An open-source audio studio where you can bring your own LLM, connect audio models and edit audio in plain English.</strong></p>
 
-<p align="center">
-<a href="#trailer"><img width="32%" src="docs/media/readme/trailer.svg" alt="Trailer · 1:28"></a> <a href="#studio-tour"><img width="32%" src="docs/media/readme/tour.svg" alt="Full studio tour · 10:17"></a> <a href="#audio-gallery"><img width="32%" src="docs/media/readme/gallery.svg" alt="Audio gallery · 6 examples"></a>
-</p>
+<p align="center"><a href="https://github.com/xiaozealer/kakapo/releases"><strong>Download Kakapo</strong></a> · <a href="#quick-start">Install guide</a> · <a href="#try-the-scene">Try a project without downloading models</a> · <a href="README_zh-CN.md">中文</a></p>
+
+<a href="docs/media/studio-timeline.png"><img width="54%" src="docs/media/studio-timeline.png" alt="The Last Train Home timeline with AI Kakapo previewing a quieter piano track"></a> <a href="docs/media/readme/plugin-installed.png"><img width="45%" src="docs/media/readme/plugin-installed.png" alt="Studio settings showing AI models and installed plugins, including speech models and a book workflow"></a>
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/media/readme/mic.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#ai-kakapo">AI Kakapo</a></strong><br>Reads the open timeline. Ask for an edit and audition it before applying.</td>
-<td width="50%" valign="top"><img src="docs/media/readme/fx.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#build-on-the-studio">Community plugins</a></strong><br>Add an effect or menu action. AI Kakapo can discover it by what it does.</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><img src="docs/media/readme/pod.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#mcp-server">MCP server</a></strong><br>Let Claude Code or another agent generate audio or propose an edit to a selected clip.</td>
-<td width="50%" valign="top"><img src="docs/media/readme/sound.svg" width="24" height="24" align="middle" alt=""> &nbsp;<strong><a href="#bring-your-own-audio-model">Any audio model</a></strong><br>Swap compatible Hugging Face models per task. Connect other architectures with a plugin.</td>
+<td width="33%" valign="top"><strong>Edit audio</strong><br>“Cut the false start. Keep the welcome and the question.” Listen to the cut before applying it to your podcast.<br><br><a href="docs/PROJECTS.md#field-notes">Edit a podcast →</a></td>
+<td width="34%" valign="top"><strong>Create audio</strong><br>Turn an EPUB into an audio drama. Cast the voices, then cut the music just before three knocks at the door.<br><br><a href="#three-knocks">Hear Three Knocks · 0:56 →</a></td>
+<td width="33%" valign="top"><strong>Extend Kakapo</strong><br>Connect a new model or write a plugin that filters rumble out of an interview while leaving the music alone.<br><br><a href="docs/PLUGINS.md#podcast-rescue">Build a plugin →</a></td>
 </tr>
 </table>
 
-<p align="center"><a href="#quick-start"><strong>Install Kakapo</strong></a> · <a href="#audio-gallery">Audio gallery</a> · <a href="docs/USAGE.md">Guide</a> · <a href="README_zh-CN.md">中文</a></p>
+<p align="center"><a href="#trailer">Trailer</a> · <a href="#studio-tour">Studio tour</a> · <a href="#audio-gallery">Audio gallery</a> · <a href="#bring-your-own-audio-model">Models</a> · <a href="#build-on-the-studio">Plugins</a> · <a href="#mcp-server">MCP</a> · <a href="docs/USAGE.md">Guide</a></p>
 
 ## Trailer
 
 Turn on sound in each player. GitHub starts videos muted.
 
 https://github.com/user-attachments/assets/57fd45c9-b19a-45d9-952a-fe3d5f088064
-
-## The Lighthouse · From EPUB to audio drama
-
-**Three Knocks** · Chapter 2 · Full stereo mix · 0:56
-
-https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
-
-At **0:16**, Mother speaks through the radio. At **0:32**, the music cuts out. Three knocks. At **0:50**, listen to where her voice comes from.
-
-### AI Kakapo
-
-Kakapo split the EPUB into lines for four voices. After directing the cast, we asked AI Kakapo to place wind, a radio switch, static, knocks and footsteps against the dialogue. Then we asked for one more edit.
-
-> “Generate 32 seconds of instrumental music for the beginning of this chapter. Low pulsing cello and an unsettling sustained bass drone, psychological horror, no melody, no vocals. Leave the ending without music. Keep the existing effects.”
-
-[![AI Kakapo shows the timing of five effects and a follow-up request for a cello score beside the chapter script and multitrack timeline.](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
-
-The five effects shown here used a separate Sony Woosh plugin marked for noncommercial use. Kakapo does not include that plugin.
-
-<details>
-<summary>Read the chat up close · Five timed effects and a 32-second score</summary>
-
-<a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="Request and preview five sound effects"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="Applied effects and follow-up score request"></a>
-
-</details>
 
 ## Studio tour
 
@@ -77,7 +49,7 @@ https://github.com/user-attachments/assets/89251cc8-f95d-47e0-a7f7-bc9803f80966
 
 ## Audio gallery
 
-Open a sample and unmute the player. For the full audio drama, [listen to Three Knocks](#the-lighthouse--from-epub-to-audio-drama).
+Open a sample and unmute the player. For the full audio drama, [listen to Three Knocks](#three-knocks).
 
 <details>
 <summary><strong>Voice direction · Original vs. directed</strong></summary>
@@ -127,6 +99,33 @@ https://github.com/user-attachments/assets/9a28cbcd-52cf-4fdb-a325-e6f9ceafcc25
 <summary><strong>Nightfall · Plugin effects · 0:13</strong></summary>
 
 https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
+
+</details>
+
+<a id="three-knocks"></a>
+
+## The Lighthouse · From EPUB to audio drama
+
+**Three Knocks** · Chapter 2 · Full stereo mix · 0:56
+
+https://github.com/user-attachments/assets/33a80265-9109-496d-a4da-618d7f07f49d
+
+At **0:16**, Mother speaks through the radio. At **0:32**, the music cuts out. Three knocks. At **0:50**, listen to where her voice comes from.
+
+### AI Kakapo
+
+Kakapo split the EPUB into lines for four voices. After directing the cast, we asked AI Kakapo to place wind, a radio switch, static, knocks and footsteps against the dialogue. Then we asked for one more edit.
+
+> “Generate 32 seconds of instrumental music for the beginning of this chapter. Low pulsing cello and an unsettling sustained bass drone, psychological horror, no melody, no vocals. Leave the ending without music. Keep the existing effects.”
+
+[![AI Kakapo shows the timing of five effects and a follow-up request for a cello score beside the chapter script and multitrack timeline.](docs/media/readme/lighthouse-ai.jpg)](docs/media/readme/lighthouse-ai.jpg)
+
+The five effects shown here used a separate Sony Woosh plugin marked for noncommercial use. Kakapo does not include that plugin.
+
+<details>
+<summary>Read the chat up close · Five timed effects and a 32-second score</summary>
+
+<a href="docs/media/readme/lighthouse-cues.jpg"><img width="49%" src="docs/media/readme/lighthouse-cues.jpg" alt="Request and preview five sound effects"></a> <a href="docs/media/readme/lighthouse-score.jpg"><img width="49%" src="docs/media/readme/lighthouse-score.jpg" alt="Applied effects and follow-up score request"></a>
 
 </details>
 
@@ -186,13 +185,17 @@ Choose each [role](docs/ASSISTANT_MODELS.md#choose-local-models-by-role) indepen
 
 ## Build on the studio
 
+Open **Settings → Plugins** to see what’s installed. Search the [community registry](https://github.com/xiaozealer/kakapo-registry) in **Marketplace**, or choose **Add plugin…** and paste a public GitHub repository URL or an HTTPS link to a ZIP. Review the source before installing.
+
+[Cinematic audiobook](https://github.com/xiaozealer/kakapo-cinematic-audiobook) ships separately. Both the plugin and Marketplace require a Studio build with [the plugin update](https://github.com/xiaozealer/kakapo/pull/17). They aren’t available in v0.5.5.
+
 **“Add three seconds of thunder right where this recording ends.”** With [Nightfall](docs/COMMUNITY.md#nightfall) installed, AI Kakapo can read the end time and discover the right plugin without its name in the request.
 
 ```bash
 ./.venv/bin/kakapo plugins new me.rescue --op enhance/1 --backend cpu
 ```
 
-Build [Podcast Rescue](docs/PLUGINS.md#podcast-rescue) in your own repo. Add a filter, a menu action and a [skill](docs/PLUGINS.md#teach-ai-kakapo). Review plugin code before running it. Nightfall, the template and community registry are pending separate publication.
+Build [Podcast Rescue](docs/PLUGINS.md#podcast-rescue) in your own repo. Add a filter, a menu action and a [skill](docs/PLUGINS.md#teach-ai-kakapo). Review plugin code before running it. Nightfall and the template are pending separate publication.
 
 ## MCP server
 
@@ -202,6 +205,7 @@ Connect Claude Code or another MCP client. [Setup and permissions →](docs/ASSI
 | --- | --- | --- |
 | Generate local audio | `mcp-audio` | “List ready models and make a bell sound.” |
 | Propose a clip edit | `mcp --context …` | “Fade out this clip.” Review it in Studio. |
+| Find plugins | `mcp` | “List installed plugins and search the marketplace for audiobook workflows.” |
 | Manage a project | `mcp` | Run edits and export mixes. Trusted clients only. |
 
 [User guide](docs/USAGE.md) · [AI Kakapo](docs/ASSISTANT.md) · [iPhone](docs/IPHONE.md) · [SDK](sdk/README.md) · [Community](docs/COMMUNITY.md) · [Architecture](docs/ARCHITECTURE.md)
