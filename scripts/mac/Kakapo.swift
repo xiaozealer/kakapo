@@ -239,6 +239,7 @@ enum AppLanguage {
 
 /// The app's own words in Chinese (the page has its own, in index.html; the same terms are used here).
 let ZH: [String: String] = [
+    "Check for Updates…": "检查更新…", "Download AI Tools…": "下载 AI 工具…",
     "About Kakapo": "关于 Kakapo", "Settings…": "设置…", "Models…": "模型…", "Hide Kakapo": "隐藏 Kakapo",
     "Hide Others": "隐藏其他", "Show All": "全部显示", "Quit Kakapo": "退出 Kakapo",
     "File": "文件", "Open Book…": "打开书籍…", "Export MP3": "导出 MP3", "Open in Browser": "在浏览器中打开", "Show Log": "显示日志",
@@ -1350,11 +1351,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             item("Quit Kakapo", #selector(NSApplication.terminate(_:)), "q"),
         ])
         if config.runtimeRoot != nil && config.installedRuntime?.hasSuffix("/editor") == true {
-            appMenu.insertItem(item(fileText("Download AI Tools…", "下载 AI 工具…"), #selector(downloadAI), target: self), at: 4)
+            appMenu.insertItem(item("Download AI Tools…", #selector(downloadAI), target: self), at: 4)
         }
         #if KAKAPO_UPDATES
         if appUpdates != nil {
-            appMenu.insertItem(item(fileText("Check for Updates…", "检查更新…"), #selector(checkForAppUpdates), target: self), at: 1)
+            appMenu.insertItem(item("Check for Updates…", #selector(checkForAppUpdates), target: self), at: 1)
         }
         #endif
         _ = sub("File", [
