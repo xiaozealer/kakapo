@@ -74,11 +74,17 @@ function desktopFlush() {
   if (!desktopPending) desktopPending = write().finally(() => { desktopPending = null; });
   return desktopPending;
 }
+function desktopBusy() {
+  return !!(BUSY || REC || DS_JOB || BUILD_WATCH || plugBusy() || BJOB?.state === "running" || PJ.busy || PJ.speaking ||
+    PJ.job && !PJ_DONE.includes(PJ.job.st?.state) || Object.values(LINES).some(list => list.some(l => l.busy || l.pending)));
+}
+function desktopUpdateBlocked() {
+  return desktopBusy() || !!(desktopLoadError || PJ.drag || edIsOpen() || document.querySelector("dialog[open]:not(#setupsheet)") ||
+    (!OWNCH && ($("src").value.trim() || LINES.own.length)) || (!BOOKCH && bookWriter?.dirty()));
+}
 async function desktopClose() {
   if (!desktopState) return true; // startup failed before editing became available
-  if ((BUSY || REC || DS_JOB || BUILD_WATCH || plugBusy() || BJOB?.state === "running" || PJ.busy || PJ.speaking ||
-       PJ.job && !PJ_DONE.includes(PJ.job.st?.state) || Object.values(LINES).some(list => list.some(l => l.busy || l.pending))) &&
-      !window.confirm(t("Work is in progress. Stop it and close Kakapo?"))) return false;
+  if (desktopBusy() && !window.confirm(t("Work is in progress. Stop it and close Kakapo?"))) return false;
   return desktopSave();
 }
 async function desktopSave() {
@@ -92,7 +98,7 @@ async function desktopSave() {
       !OWNCH || flushChapter(OWNCH), !BOOKCH || flushChapter(BOOKCH),
       ...Array.from(PJ_TEXT.values(), edit => pjTextSave(edit)), ...desktopWrites,
     ]);
-    await desktopFlush();
+    if (desktopState) await desktopFlush();
     if (results.every(result => result !== false) && !PJ_TEXT.size && !desktopWrites.size &&
         !(OWNCH && ownWriter.dirty()) && !(BOOKCH && bookWriter.dirty())) return true;
   } catch { /* keep the editor and exportable in-memory drafts */ }

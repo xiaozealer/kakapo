@@ -195,6 +195,8 @@ manual | Draft word selection and playback | Recording.edit.all Recording.edit.p
 manual | Draft form values | Choices.edit.set EditForm.edit.rate EditForm.edit.set EditForm.edit.set.sayFactor EditForm.edit.text EditForm.edit.text.text
 manual | Draft form lifecycle | EditForm.edit.remove EditForm.edit.cancel EditForm.edit.commit Recording.edit.cancel Recording.edit.clear Recording.edit.remove Recording.edit.merge
 manual | Recording editor code and instruction drafting | Recording.edit.mode Recording.edit.code Recording.edit.note Recording.edit.plan
+manual | Check for signed desktop updates and choose automatic checks or previews | AppUpdates.send AppUpdates.toggle.automatic AppUpdates.toggle.preview mac.checkForAppUpdates
+manual | Approve downloading the optional Mac AI tools | mac.downloadAI
 manual | Expand supporting material and options | VoiceAudition.expanded Recording.edit.expand.showHelp Recording.edit.expand.showIns Recording.edit.expand.showTakes Settings.edit.expand.showSet
 manual | Editor-specific sampler parameters | Recording.edit.clean Settings.display Settings.edit.opt Settings.edit.opt.num_steps Settings.edit.opt.ode_method Settings.edit.opt.seed Settings.edit.opt.use_xvector Settings.edit.reset
 manual | Audition and approve current local recording draft | #edgo #edprev Recording.edit.remake Recording.edit.discard

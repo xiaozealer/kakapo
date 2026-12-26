@@ -23,7 +23,16 @@ if [ -n "$SWIFTC" ]; then
   mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
   # through xcrun, which names the SDK to the linker: an app that does not say which SDK it was built with is run by
   # macOS as an old app (WebKit then leaves out newer features, such as the popovers the studio's page uses)
-  xcrun --sdk macosx swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos12.0" -o "$NEW/Contents/MacOS/Kakapo" \
+  SPARKLE=()
+  if [ -n "${KAKAPO_UPDATE_PUBLIC_KEY:-}" ] && [ -n "${KAKAPO_UPDATE_TAG:-}" ]; then
+    source "$HERE/mac/sparkle.sh"
+    sparkle_sdk "$TMP/sdk"
+    # The icon renderer below also loads Sparkle at launch.
+    mkdir -p "$NEW/Contents/Frameworks"
+    ditto "$TMP/sdk/Sparkle.framework" "$NEW/Contents/Frameworks/Sparkle.framework"
+    SPARKLE=(-D KAKAPO_UPDATES -F "$TMP/sdk" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks "$HERE/mac/AppUpdates.swift")
+  fi
+  xcrun --sdk macosx swiftc ${SPARKLE[@]+"${SPARKLE[@]}"} -O -swift-version 5 -target "$(uname -m)-apple-macos12.0" -o "$NEW/Contents/MacOS/Kakapo" \
     "$HERE/mac/Kakapo.swift" "$HERE/mac/FileEditor.swift" "$HERE/mac/FileService.swift" \
     -framework Cocoa -framework WebKit -framework AVFoundation -framework SwiftUI -framework Security
   # the icon. With Xcode (26 or later) it is the Liquid Glass one: the layers of scripts/mac/Kakapo.icon (an Icon
@@ -111,6 +120,9 @@ EOF
   plutil -replace CFBundleShortVersionString -string "${VERSION:-0}" "$PLIST"
   plutil -replace CFBundleVersion -string "${VERSION:-0}" "$PLIST"
   if [ -n "$GLASS" ]; then plutil -insert CFBundleIconName -string Kakapo "$PLIST"; fi  # the icon in Assets.car
+  if [ "${#SPARKLE[@]}" -gt 0 ]; then
+    configure_updates "$PLIST" "$KAKAPO_UPDATE_TAG" "$VERSION" "$TMP/sdk"
+  fi
   plutil -lint "$PLIST" >/dev/null
 else
   if [ -z "${KAKAPO_APPLET:-}" ]; then

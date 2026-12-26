@@ -54,6 +54,11 @@ def refresh(tag, release_id, files):
                 digest = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
             if uploaded[name]["state"] != "uploaded" or uploaded[name]["digest"] != digest:
                 raise SystemExit(f"Upload verification failed for {name}")
+        # Stop advertising the old signatures before the first file is replaced.
+        if any(path.suffix == ".dmg" for path in files):
+            for name in ("kakapo-update.json", "kakapo-appcast.xml"):
+                if name in current:
+                    gh("api", "-X", "DELETE", f"{base}/assets/{current[name]['id']}")
         for name, path in staged.items():
             old = current.get(path.name)
             if old:
@@ -93,4 +98,11 @@ def attach(tag, release_id, files=None):
 
 if __name__ == "__main__":
     more = desktop(os.environ["TAG"], sys.platform) if sys.argv[1:] == ["desktop"] else None
-    attach(os.environ["TAG"], os.environ["RELEASE_ID"], more)
+    tag = os.environ["TAG"]
+    attach(tag, os.environ["RELEASE_ID"], more)
+    if os.environ.get("GITHUB_OUTPUT"):
+        package = more[0] if more else installers(tag)[0]
+        with package.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print(f"{sys.platform if more else 'mac'}={digest}", file=output)

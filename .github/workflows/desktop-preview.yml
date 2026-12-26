@@ -14,7 +14,7 @@ jobs:
       matrix:
         os: [windows-2025, ubuntu-22.04, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       HF_HUB_OFFLINE: '1'
       PYTHONUTF8: '1'
@@ -30,6 +30,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: desktop/package-lock.json
+      - name: Create a disposable update key for this runner
+        run: node desktop/test/upgrade.mjs --init
       - name: Build installer including private Python and editor
         working-directory: desktop
         shell: bash
@@ -87,6 +89,7 @@ jobs:
           # Chromium can hold its profile open until the main process has exited.
           $profileRoot = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'editor-smoke')
           $env:TEMP = $env:TMP = $profileRoot.FullName
+          $env:KAKAPO_EXPECT_UPDATER = '1'
           $app = Start-Process $exe -ArgumentList '--smoke-test' -PassThru -RedirectStandardOutput stdout.log -RedirectStandardError stderr.log
           $done = $app.WaitForExit(160000)
           if (!$done) { throw 'Windows desktop smoke test timed out' }
@@ -105,9 +108,18 @@ jobs:
           sudo apt-get install -y ./desktop/dist/*.deb
           # As on a new Ubuntu 24.04 desktop. The package has to bring its own permission for the sandbox.
           if [ "${{ matrix.os }}" = ubuntu-24.04 ]; then sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1; fi
-          xvfb-run -a '/opt/Kakapo Preview/kakapo-desktop' --smoke-test
+          KAKAPO_EXPECT_UPDATER=1 xvfb-run -a '/opt/Kakapo Preview/kakapo-desktop' --smoke-test
       # Ubuntu 24.04 does not let an AppImage use the sandbox, and the smoke test rightly fails without it.
       - name: Open the Linux AppImage editor and verify a save
         if: matrix.os == 'ubuntu-22.04'
         timeout-minutes: 4
         run: xvfb-run -a squashfs-root/AppRun --smoke-test
+      - name: Build a second desktop version with the same test key
+        run: node desktop/test/upgrade.mjs --build
+      - name: Upgrade and roll back the installed Debian package
+        if: runner.os == 'Linux'
+        run: bash desktop/test/upgrade-linux.sh
+      - name: Upgrade and roll back the installed Windows desktop app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./desktop/test/upgrade-windows.ps1

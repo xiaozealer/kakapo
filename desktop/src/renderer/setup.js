@@ -27,7 +27,15 @@ function showMode() {
     }
   }
 }
-bridge.onStatus(({ busy, error, previous, defaultWorkspace }) => {
+get('check').textContent = t('Check for updates', '检查更新')
+get('check').onclick = () => bridge.update('check')
+get('back').onclick = () => bridge.update('back')
+bridge.onStatus(({ busy, error, previous, defaultWorkspace, updates }) => {
+  // Kept outside the editor, so a version that cannot open Studio can still be replaced.
+  get('updates').hidden = busy || !updates
+  get('back').hidden = !updates?.back
+  get('back').textContent = t(`Go back to ${updates?.back}`, `恢复到 ${updates?.back}`)
+
   if (!mode.length) {
     if (defaultWorkspace) mode.add(new Option(t('Built-in editor', '内置编辑器'), 'bundled'))
     mode.add(new Option(t('Custom installation', '自定义安装'), 'native'))

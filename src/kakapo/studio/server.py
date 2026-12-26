@@ -656,6 +656,14 @@ def create_app(engine, sample_ep="", builder=None, splitter=None, bank_builder=N
     exports_api.mount(app, engine, shelf, library, takes, url_of, in_workspace, LEVELS)
 
     # ---------------- the model: progress, stop, memory
+    @app.get("/api/desktop/update-ready")
+    def update_ready():
+        # Read only. Neither a browser nor a plugin can request an install over HTTP.
+        busy = (workflow.runner.busy() or voice_jobs.bank_busy() or voice_jobs.processes or voice_jobs.design_lock.locked()
+                or plans.has_unfinished_jobs() or model_controls[0].updating() or loading.locked()
+                or engine.lock.locked() or engine.progress or editor.progress)
+        return {"ready": not busy}
+
     @app.get("/api/progress")
     def progress():
         """The line being generated (stage, fraction, seconds so far) and the state of the speech model."""

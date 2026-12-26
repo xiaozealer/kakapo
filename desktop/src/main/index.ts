@@ -1,11 +1,17 @@
-import { app, BrowserWindow, dialog, Menu, powerMonitor } from 'electron'
+import { app, BrowserWindow, dialog, Menu, powerMonitor, shell } from 'electron'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bundledLaunch, localLaunch, startBackend } from './backend.ts'
+import { installed } from './installer.ts'
+import { type Identity, releasesPage } from './manifest.ts'
 import { captureSetup, smokeTest } from './smoke.ts'
-import { createStudio, flush } from './studio.ts'
+import { canRestart, createStudio, flush } from './studio.ts'
+import { createUpdateHost, type UpdateHost, updateRequest } from './update-host.ts'
+
+// Set by the build. Null unless the release pinned an update key.
+declare const __UPDATE_IDENTITY__: Identity | null
 
 type Selection = { mode: 'native'; installation: string; workspace: string }
   | { mode: 'bundled'; workspace: string }
@@ -22,6 +28,8 @@ const locationFile = join(app.getPath('userData'), 'last-workspace.json')
 const defaultWorkspace = app.isPackaged ? join(app.getPath('userData'), 'Workspace') : ''
 let setup: BrowserWindow
 let studio: BrowserWindow | undefined
+let studioOrigin = ''
+let updates: UpdateHost | undefined
 let backend: ReturnType<typeof startBackend> | undefined
 let editorReady = false
 let ending = false
@@ -54,12 +62,50 @@ async function closeStudio(win: BrowserWindow, origin: string) {
   } finally { saving = false }
 }
 
+/** Give up the workspace and the bundled Python so an installer can replace them. Only once the editor has saved. */
+async function releaseForUpdate() {
+  if (ending || saving) return false
+  const owner = backend
+  const win = studio
+  if (!owner) return true
+  if (!editorReady || !win) return false
+  saving = true
+  try {
+    if (!await canRestart(win, studioOrigin) || ending || backend !== owner) return false
+    editorReady = false
+    backend = studio = undefined
+    win.destroy()
+    await owner.stop()
+    return true
+  } finally { saving = false }
+}
+
+function setMenu() {
+  const t = (en: string, cn: string) => zh ? cn : en
+  const preferences = updates?.preferences
+  function toggle(name: 'automatic' | 'preview') {
+    updates!.setPreferences({ ...preferences!, [name]: !preferences![name] })
+    setMenu()
+  }
+  const releases = () => void shell.openExternal(releasesPage).catch(() => {})
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { role: 'editMenu' }, { role: 'windowMenu' },
+    { role: 'help', submenu: preferences ? [
+      { label: t('Check for Updates…', '检查更新…'), click: () => void updates!.check() },
+      { label: t('Check Automatically Every Day', '每天自动检查'), type: 'checkbox', checked: preferences.automatic, click: () => toggle('automatic') },
+      { label: t('Include Preview Versions', '包括预览版本'), type: 'checkbox', checked: preferences.preview, click: () => toggle('preview') },
+      ...(updates!.previous ? [{ label: t(`Go Back to ${updates!.previous}…`, `恢复到 ${updates!.previous}…`), click: () => updates!.back() }] : []),
+      { type: 'separator' }, { label: t('Kakapo Releases', 'Kakapo 发布页面'), click: releases }
+    ] : [{ label: t('Kakapo Releases', 'Kakapo 发布页面'), click: releases }] }
+  ]))
+}
+
 function status(busy: boolean, error = '') {
   let previous
   if (!busy && !error) {
     try { previous = JSON.parse(readFileSync(locationFile, 'utf8')) } catch { /* first launch */ }
   }
-  setup.webContents.send('setup:status', { busy, error, previous, defaultWorkspace })
+  setup.webContents.send('setup:status', { busy, error, previous, defaultWorkspace, updates: updates && { back: updates.previous } })
   if (!smoke) setup.show()
 }
 
@@ -96,7 +142,7 @@ function launchPlan(selection: Selection) {
 }
 
 async function open(selection: Selection) {
-  if (backend || ending) return
+  if (backend || ending || updates?.applying) return
   status(true)
   let owner: ReturnType<typeof startBackend> | undefined
   try {
@@ -106,7 +152,12 @@ async function open(selection: Selection) {
     const endpoint = await owner.ready
     if (smoke) console.log('Studio backend ready.')
     if (ending) return
-    const win: BrowserWindow = studio = createStudio(endpoint, owner.token, zh)
+    studioOrigin = endpoint.origin
+    const win: BrowserWindow = studio = createStudio(endpoint, owner.token, zh, async request => {
+      const result = await updateRequest(updates, request)
+      setMenu()
+      return result
+    })
     const page = win.webContents
     let offline = false
     let prompting = false
@@ -156,7 +207,14 @@ async function open(selection: Selection) {
 
 async function start() {
   zh = app.getLocale().startsWith('zh')
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'editMenu' }, { role: 'windowMenu' }]))
+  const eligible = app.isPackaged && __UPDATE_IDENTITY__ && installed(process.platform, process.arch, process.execPath)
+  if (smoke && process.env.KAKAPO_EXPECT_UPDATER === '1' && !eligible)
+    throw Error('The installer did not produce an updatable desktop app.')
+  if (!smoke && eligible && __UPDATE_IDENTITY__)
+    updates = createUpdateHost(__UPDATE_IDENTITY__, {
+      zh, release: releaseForUpdate, resume: () => status(false), quit: () => void exit()
+    })
+  setMenu()
   // The AppImage launcher adds this switch where Linux blocks the sandbox, as Ubuntu 24.04 does. The .deb has permission.
   if (app.commandLine.hasSwitch('no-sandbox')) {
     if (smoke) throw Error('Chromium started without its sandbox.')
@@ -192,14 +250,21 @@ async function start() {
       return void exit(1)
     void open(selection)
   })
+  page.ipc.on('setup:update', (event, action) => {
+    if (!trusted(event)) return
+    if (action === 'check') void updates?.check()
+    else if (action === 'back') updates?.back()
+  })
   setup.on('close', event => {
     event.preventDefault()
+    if (updates?.applying) return
     if (editorReady && studio) studio.close()
     else void exit()
   })
   powerMonitor.on('resume', () => backend?.ping())
   await setup.loadFile(file)
   status(false)
+  updates?.start()
   if (smoke) {
     if (!await page.executeJavaScript("!!window.kakapoSetup && !window.kakapoDesktop && !!document.forms[0].onsubmit"))
       throw Error('Setup page did not initialize.')
@@ -226,6 +291,7 @@ async function start() {
 if (!app.requestSingleInstanceLock()) app.exit(smoke ? 1 : 0)
 else {
   app.on('second-instance', () => {
+    if (updates?.applying) return updates.show()
     const active = editorReady && studio ? studio : setup
     if (!active) return
     if (active.isMinimized()) active.restore()
@@ -235,6 +301,7 @@ else {
   app.on('before-quit', event => {
     if (ending) return
     event.preventDefault()
+    if (updates?.applying) return
     if (editorReady && studio) studio.close()
     else void exit()
   })

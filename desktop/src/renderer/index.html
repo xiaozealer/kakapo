@@ -21,6 +21,8 @@
   #migration { margin-bottom:16px; border-left:3px solid #b8e78a; padding-left:12px }
   #location { display:block; margin-top:5px; overflow-wrap:anywhere; color:#b8e78a; user-select:text }
   #error { color:#ffbaa2; overflow-wrap:anywhere; margin:12px 0 }
+  footer { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px }
+  footer button { font-size:12px; padding:6px 10px; color:#adbbb5 }
   progress { width:100%; accent-color:#b8e78a }
   [hidden] { display:none }
 </style>
@@ -36,5 +38,6 @@
   <div id="error" role="alert"></div>
   <button type="submit"></button>
 </form>
+<footer id="updates" hidden><button type="button" id="check"></button><button type="button" id="back"></button></footer>
 <script type="module" src="./setup.js"></script>
 </html>

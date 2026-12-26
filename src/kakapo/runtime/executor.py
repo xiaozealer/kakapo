@@ -392,6 +392,10 @@ class Executor:
                 raise PlanError(f"Step {i}: {ex}") from None
         return project
 
+    def has_unfinished_jobs(self):
+        with self._lock:
+            return any(not j.finished for j in self.jobs.values())
+
     def _trim_jobs(self):
         done = [j for j in self.jobs.values() if j.finished]
         for j in sorted(done, key=lambda j: j.finished)[:max(0, len(done) - KEEP_JOBS)]:

@@ -43,6 +43,8 @@ def test_published_release(build, monkeypatch, scenario):
     assets = {1: "manual.pdf"}
     if scenario != "empty":
         assets.update({i: file.name for i, file in enumerate(files, 2)})
+    if scenario in ("replace", "bad digest", "upload error"):
+        assets.update({6: "kakapo-appcast.xml", 7: "kakapo-update.json"})
     original = assets.copy()
     digests = {}
 

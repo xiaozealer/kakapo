@@ -62,6 +62,8 @@ Use `bash scripts/launch.sh status` to check the server and selected models. Use
 
 Open [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) and expand **Assets** under the preview you want. Pick the macOS disk image, the experimental desktop app for Windows or Linux, or the setup program for Linux or Windows WSL2 with an NVIDIA GPU. Models are downloaded separately.
 
+**Updating Kakapo** · In desktop builds with [signed updates](design/DESKTOP_UPDATES.md), choose **Settings → General → Check for updates…**. Daily checks are optional. You decide when to download and restart. Version 0.5.5 and earlier need one more manual installation to get the updater.
+
 **Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
 **Mac preview builds** · On Apple silicon, open the DMG and drag Kakapo to Applications. At first launch, choose **Download Editor** (about 80 MB) or **Editor + AI Tools**. To add AI tools later, choose **Kakapo → Download AI Tools…**, then reopen the app. Use **Models** to download the models you want. Once installed, the editor starts offline. To try a project, download [Last Train Home](media/last-train.vsproj) separately. The app stores your workspace in `~/.local/share/kakapo` by default.

@@ -17,6 +17,8 @@ concurrency:
   cancel-in-progress: false
 env:
   TAG: ${{ inputs.tag }}
+  KAKAPO_UPDATE_PUBLIC_KEY: ${{ vars.KAKAPO_UPDATE_PUBLIC_KEY }}
+  KAKAPO_UPDATE_TAG: ${{ inputs.tag }}
   RELEASE_ID: ${{ inputs.release_id }}
 
 jobs:
@@ -41,6 +43,8 @@ jobs:
 
   release:
     needs: verify
+    outputs:
+      mac: ${{ steps.upload.outputs.mac }}
     if: github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: macos-15
     timeout-minutes: 45
@@ -85,6 +89,7 @@ jobs:
         working-directory: source
         run: bash scripts/make_installers.sh "$TAG"
       - name: Recheck the tag and CI before attaching all three installers
+        id: upload
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -95,6 +100,9 @@ jobs:
   # installers are in place, so a failure here leaves those as they are.
   desktop:
     needs: [verify, release]
+    outputs:
+      win32: ${{ steps.upload.outputs.win32 }}
+      linux: ${{ steps.upload.outputs.linux }}
     if: github.ref == 'refs/heads/main' && github.ref_protected
     strategy:
       fail-fast: false
@@ -139,8 +147,41 @@ jobs:
         working-directory: source
         run: python scripts/windows/native_editor.py smoke --python desktop/dist/${{ runner.os == 'Windows' && 'win-unpacked/resources/runtime/python.exe' || 'linux-unpacked/resources/runtime/bin/python3.13' }}
       - name: Recheck the tag and CI before attaching the installer
+        id: upload
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python -I .github/scripts/release_guard.py
           python -I .github/scripts/release_assets.py desktop
+
+  # The published rebuild replaces the draft files. Sign only the final bytes.
+  updates:
+    needs: [verify, release, desktop]
+    if: github.ref == 'refs/heads/main' && github.ref_protected && inputs.release_id != '' && vars.KAKAPO_UPDATE_PUBLIC_KEY != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Verify tag and main checks
+        env:
+          BUILD_SHA: ${{ needs.verify.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .github/scripts/release_guard.py
+      - name: Sign verified desktop updates and publish the feeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KAKAPO_UPDATE_PRIVATE_KEY: ${{ secrets.KAKAPO_UPDATE_PRIVATE_KEY }}
+          MAC: ${{ needs.release.outputs.mac }}
+          WINDOWS: ${{ needs.desktop.outputs.win32 }}
+          LINUX: ${{ needs.desktop.outputs.linux }}
+        run: node .github/scripts/sign_updates.mjs

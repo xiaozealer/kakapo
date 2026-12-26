@@ -90,7 +90,7 @@ def test_workflow_permissions_runners_and_pins():
             assert isinstance(rights, dict)
             writes = {k for k, v in rights.items() if v == "write"}
             expected = {"ci": set(), "desktop-preview": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(),
-                        "release-published": {"actions"}, "release": {"contents"} if key in ("release", "desktop") else set()}
+                        "release-published": {"actions"}, "release": {"contents"} if key in ("release", "desktop", "updates") else set()}
             assert writes == expected[file.stem]
             if "contents" in writes:
                 assert job["environment"] == "release"
@@ -129,6 +129,25 @@ def test_the_desktop_app_is_added_after_the_installers_and_its_build_has_no_toke
     *build, attach = job["steps"]
     assert "GH_TOKEN" in attach["env"] and "release_guard.py" in attach["run"] and "release_assets.py desktop" in attach["run"]
     assert "github.token" not in json.dumps([*build, job["env"]])
+
+
+def test_update_signing_only_receives_the_secret_after_all_published_installers_are_verified():
+    release = workflow("release")
+    job = release["jobs"]["updates"]
+    assert job["needs"] == ["verify", "release", "desktop"]
+    assert "inputs.release_id != ''" in job["if"] and "vars.KAKAPO_UPDATE_PUBLIC_KEY != ''" in job["if"]
+    assert job["permissions"] == {"actions": "read", "contents": "write"}
+    checkout, node, guard, sign = job["steps"]
+    assert checkout["uses"].startswith("actions/checkout@") and "ref" not in checkout["with"]
+    assert checkout["with"]["sparse-checkout"] == ".github/scripts"
+    assert node["uses"].startswith("actions/setup-node@")
+    assert guard["run"] == "python3 -I .github/scripts/release_guard.py"
+    assert guard["env"]["BUILD_SHA"] == "${{ needs.verify.outputs.sha }}"
+    assert sign["run"] == "node .github/scripts/sign_updates.mjs"
+    for name, output in {"MAC": "release.outputs.mac", "WINDOWS": "desktop.outputs.win32", "LINUX": "desktop.outputs.linux"}.items():
+        assert sign["env"][name] == "${{ needs." + output + " }}"
+    assert sign["env"].pop("KAKAPO_UPDATE_PRIVATE_KEY") == "${{ secrets.KAKAPO_UPDATE_PRIVATE_KEY }}"
+    assert "KAKAPO_UPDATE_PRIVATE_KEY" not in json.dumps(release)
 
 
 def test_mac_release_provisions_the_compiler_required_by_the_installers():
