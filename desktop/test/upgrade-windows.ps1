@@ -69,14 +69,15 @@ function Test-Editor([string]$version) {
   if ($LASTEXITCODE -or $bundled -ne $version) { throw "The bundled editor is '$bundled', not $version. Both have to change for the second build." }
   $folder = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "upgrade-smoke-$([Guid]::NewGuid().ToString().Substring(0, 8))")).FullName
   $output, $errors = (Join-Path $folder 'stdout.log'), (Join-Path $folder 'stderr.log')
-  $before = @{ PATH = $env:PATH; TEMP = $env:TEMP; TMP = $env:TMP }
+  $before = @{ PATH = $env:PATH; TEMP = $env:TEMP; TMP = $env:TMP; KAKAPO_EXPECT_UPDATER = $env:KAKAPO_EXPECT_UPDATER }
   try {
     $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
     $env:TEMP = $env:TMP = $folder
+    $env:KAKAPO_EXPECT_UPDATER = '1'
     $app = Start-Process $exe -ArgumentList '--smoke-test' -PassThru -RedirectStandardOutput $output -RedirectStandardError $errors
     $null = $app.Handle # Keeps the exit code readable.
     $done = $app.WaitForExit(160000)
-  } finally { foreach ($name in $before.Keys) { Set-Item "env:$name" $before[$name] } }
+  } finally { foreach ($name in $before.Keys) { [Environment]::SetEnvironmentVariable($name, $before[$name]) } }
   Get-Content -LiteralPath $output, $errors | Write-Host
   if (!$done) { throw "The $version smoke test timed out." }
   $app.WaitForExit()
@@ -86,7 +87,7 @@ function Test-Editor([string]$version) {
   Stop-App
 }
 
-function Install-Version([string]$version, [string[]]$arguments) {
+function Install-Version([string]$from, [string]$version, [string[]]$arguments) {
   # An update replaces the folder. A file left from the old version could be loaded by the new one.
   $stale = Join-Path $install 'resources\runtime\from-the-old-version.py'
   Set-Content -LiteralPath $stale 'old'
@@ -112,10 +113,14 @@ function Install-Version([string]$version, [string[]]$arguments) {
   foreach ($file in $kept.Keys) {
     if (!(Test-Path -LiteralPath $file) -or (Get-FileHash -LiteralPath $file).Hash -ne $kept[$file]) { throw "The update changed or removed $file." }
   }
-  $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
+  $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json -AsHashtable
   Write-Host "Update settings: $($saved | ConvertTo-Json -Compress)"
   if ($saved.automatic -ne $false) { throw 'The update lost the saved preferences.' }
-  if ($saved.PSObject.Properties['pending']) { throw "$version did not record that the update finished." }
+  if ($saved.ContainsKey('pending')) { throw "$version did not recognise its own update." }
+  # upgrade.mjs records what it installs in this same file, and the app the installer opened has to settle it. After an
+  # update it offers the version before it. After going back it does not, and skips the version it left.
+  $expected = if ($arguments) { $null, "v$from" } else { "v$from", $null }
+  if ($saved['previous'] -ne $expected[0] -or $saved['skipped'] -ne $expected[1]) { throw "$version recorded the wrong earlier version." }
   Test-Editor $version
 }
 
@@ -148,13 +153,11 @@ try {
   $choice = Join-Path $userData 'last-workspace.json'
   @{ mode = 'bundled'; workspace = $elsewhere } | ConvertTo-Json -Compress | Set-Content -LiteralPath $choice -Encoding utf8NoBOM
   $kept[$choice] = (Get-FileHash -LiteralPath $choice).Hash
-  if (!(Test-Path -LiteralPath $settings)) {
-    # Also keeps the opened app from checking GitHub during the test.
-    '{"automatic":false,"preview":false,"checked":0}' | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
-  }
+  # With daily checks off, the opened app also leaves GitHub alone during the test.
+  '{"automatic":false,"preview":false,"checked":0}' | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 
-  Install-Version $new @()
-  Install-Version $old @('--back')
+  Install-Version $old $new @()
+  Install-Version $new $old @('--back')
   Write-Host "Kakapo Windows upgrade passed: $old to $new and back, launch, saved data and editor."
 } catch {
   Write-Host "Failed: $_"

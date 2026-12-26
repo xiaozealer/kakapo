@@ -66,19 +66,29 @@ if (action === '--init') {
   }
   files.set(listURL, () => Response.json(list))
   const back = action === '--back'
+  // Use the installed app's profile. Only the installed executable may settle a pending update.
+  const root = platform === 'win32' ? process.env.APPDATA : process.env.XDG_CONFIG_HOME
+  const folder = join(root, 'kakapo-desktop', 'Updates')
+  if (action) {
+    const saved = JSON.parse(readFileSync(join(folder, 'updates.json'), 'utf8'))
+    assert.equal(saved.pending, undefined, 'The installed app did not finish its update')
+    assert.equal(saved.automatic, false)
+    if (back) assert.equal(saved.previous, first)
+    else assert.equal(saved.skipped, second)
+  }
   const updates = new Updates({
-    tag: back ? second : first, platform, key, folder: join(base, 'Updates'),
+    tag: back ? second : first, platform, key, folder,
     fetch: async url => files.get(url)(), changed: state => console.log(state.phase, state.error ?? '')
   })
   if (action === '--verify') {
-    assert.equal(updates.state.phase, 'updated')
-    assert.equal(updates.state.back, true)
+    assert.equal(updates.previous, undefined)
     console.log('Confirmed rollback to ' + first)
   } else {
     if (back) {
       assert.equal(updates.previous, first)
       updates.offerBack()
     } else {
+      updates.setPreferences({ automatic: false, preview: false })
       assert(await updates.check(true))
     }
     await updates.download()
