@@ -21,8 +21,10 @@ async function send(request: UpdateRequest) {
     busy.value = false
   }
 }
-function toggle(key: 'automatic' | 'preview') {
+function toggle(key: 'automatic' | 'preview', event: Event) {
   if (!status.value) return
+  const input = event.target as HTMLInputElement
+  input.checked = status.value[key]
   const { automatic, preview } = status.value
   void send({ action: 'preferences', automatic, preview, [key]: !status.value[key] })
 }
@@ -37,11 +39,11 @@ onMounted(() => send({ action: 'status' }))
       </button>
     </div>
     <label
-      ><input type="checkbox" :checked="status.automatic" :disabled="busy" @change="toggle('automatic')" />
+      ><input type="checkbox" :checked="status.automatic" :disabled="busy" @change="toggle('automatic', $event)" />
       {{ ui('Check for app updates daily', '每天检查应用更新') }}</label
     >
     <label
-      ><input type="checkbox" :checked="status.preview" :disabled="busy" @change="toggle('preview')" />
+      ><input type="checkbox" :checked="status.preview" :disabled="busy" @change="toggle('preview', $event)" />
       {{ ui('Include preview releases', '包括预览版') }}</label
     >
     <p class="small">

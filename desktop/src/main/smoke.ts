@@ -1,7 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { flush } from './studio.ts'
+import { canRestart, flush } from './studio.ts'
 
 // Opt-in only for the disposable smoke workspace. Capture the app content, never the desktop.
 const screenshots = process.env.KAKAPO_SMOKE_SCREENSHOTS
@@ -77,6 +77,7 @@ export async function smokeTest(win: BrowserWindow, origin: string, scratch: str
   const ok = await page.executeJavaScript(`(async () => {
     if (window.require || window.process || window.kakapoSetup || !window.isSecureContext) return false
     if (typeof window.kakapoDesktop?.pickModelFolder !== 'function') throw Error('No model folder picker')
+    if (await window.kakapoDesktop.updates({ action: 'status' }) !== null) throw Error('Updates must stay off in a smoke test')
     const state = await fetch('/api/desktop/state')
     const info = await fetch('/api/info')
     const range = await fetch('/audio?path=range.wav', { headers: { Range: 'bytes=3-5' } })
@@ -104,6 +105,18 @@ export async function smokeTest(win: BrowserWindow, origin: string, scratch: str
   if (saved.preferences.lang !== 'zh' || saved.preferences.timelineHeight !== '220') throw Error('Desktop state did not reach disk.')
   const text = await page.executeJavaScript("api('/api/books/' + OWN_BOOK + '/chapters/' + OWNCH.chapter.n).then(c => c.text)")
   if (text !== 'Kakapo 录音') throw Error('Closing lost a pending edit.')
+  // An update may only restart an editor that says it is idle and saved. The first-run chooser counts as unfinished, and
+  // may still be on its way.
+  let idle = false
+  for (let i = 0; i < 20 && !idle; i++) {
+    await page.executeJavaScript("for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close()")
+    idle = await canRestart(win, origin)
+    if (!idle) await new Promise(resolve => setTimeout(resolve, 500))
+  }
+  if (!idle) throw Error('An idle editor refused to restart for an update.')
+  await page.executeJavaScript("document.body.append(Object.assign(document.createElement('dialog'), { id: 'smoke-open', open: true }))")
+  if (await canRestart(win, origin)) throw Error('An open dialog did not put the update off.')
+  await page.executeJavaScript("document.getElementById('smoke-open').remove()")
   await captureSample(win)
   console.log('Kakapo desktop smoke passed: editor, HTTPS, API, audio range, recording worklet, preferences, pending chapter save.')
 }

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'none'; base-uri 'none'">
+<title>Kakapo</title>
+<style>
+  :root { color-scheme: dark; font: 14px/1.45 system-ui; color:#e8eeec; background:#121917 }
+  body { margin:0; padding:24px; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; gap:12px }
+  h1 { font-size:19px; margin:0; letter-spacing:-.3px }
+  p { color:#adbbb5; margin:0; white-space:pre-line }
+  pre { flex:1; min-height:0; overflow:auto; margin:0; padding:12px; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere;
+    border:1px solid #303c36; border-radius:7px; user-select:text }
+  progress { width:100%; accent-color:#b8e78a }
+  footer { margin-top:auto; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px }
+  button { font:inherit; border:1px solid #47564f; padding:8px 14px; border-radius:7px; background:#202a25; color:inherit; cursor:pointer }
+  button:hover { border-color:#b8e78a }
+  button.primary { background:#b8e78a; color:#101a10; font-weight:600 }
+  [hidden] { display:none }
+</style>
+<h1 id="title" role="status"></h1>
+<p id="detail"></p>
+<progress id="progress" aria-labelledby="title" hidden></progress>
+<pre id="notes" tabindex="0" hidden></pre>
+<footer id="buttons"></footer>
+<script type="module" src="./update.js"></script>
+</html>

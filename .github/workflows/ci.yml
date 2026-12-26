@@ -48,6 +48,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Check Windows and Linux update handling
+        run: |
+          npm ci --prefix desktop --ignore-scripts
+          node --test desktop/test/updates.test.mjs tests/update_signing.test.mjs
       - name: Build and test the Studio frontend
         working-directory: frontend
         run: |
@@ -124,8 +128,18 @@ jobs:
           python -m pip install uv==0.13.10
           /bin/bash scripts/install.sh  # the Mac's own Bash 3.2, whatever else the runner has
           uv pip check --python .venv/bin/python
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
       - name: Build and verify the native Mac disk image
-        run: bash scripts/make_dmg.sh
+        run: |
+          export KAKAPO_UPDATE_PUBLIC_KEY="$(node -p "require('node:crypto').generateKeyPairSync('ed25519').publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('base64')")"
+          bash scripts/make_dmg.sh
+      - name: Verify the feed and disk image signatures with Sparkle
+        run: |
+          source scripts/mac/sparkle.sh
+          sparkle_sdk "$RUNNER_TEMP/sparkle"
+          SPARKLE_BIN="$RUNNER_TEMP/sparkle/bin" node --test tests/update_signing.test.mjs
       - name: Start the editor and check the packaged UI
         run: |
           unset KAKAPO_MODELS

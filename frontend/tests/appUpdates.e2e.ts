@@ -27,6 +27,16 @@ test('native update controls and safe restart', async ({ page }) => {
   await page.evaluate(() => document.body.appendChild(document.createElement('dialog')).showModal())
   expect(await ready(true)).toBe(false)
   await page.evaluate(() => document.querySelector<HTMLDialogElement>('body > dialog:last-child')!.remove())
+  await page.keyboard.press('Escape')
+  const message = page.locator('#assistant-panel textarea').last()
+  if (!(await message.isVisible())) {
+    await page.evaluate(() => window.dispatchEvent(new Event('studio:assistant')))
+  }
+  await message.fill('Unsent edit instructions')
+  expect(await ready(true)).toBe(false)
+  await expect(message).toHaveValue('Unsent edit instructions')
+  await message.fill('')
+  await expect.poll(() => ready(true)).toBe(true)
   await page.route('**/api/desktop/update-ready', (route) => route.fulfill({ json: { ready: false } }))
   expect(await ready(true)).toBe(false)
   await page.route('**/api/desktop/update-ready', (route) => route.abort())

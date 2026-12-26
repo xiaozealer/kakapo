@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Endpoint } from './backend.ts'
 import { allowedResource, approvedLink, matchesPin, owned } from './policy.ts'
 
-export function createStudio({ origin, fingerprint }: Endpoint, token: string, zh: boolean) {
+export function createStudio({ origin, fingerprint }: Endpoint, token: string, zh: boolean, updates: (request: unknown) => unknown) {
   const isolated = session.fromPartition('studio-' + randomUUID(), { cache: false })
   isolated.setCertificateVerifyProc(({ hostname, certificate }, done) => {
     done(matchesPin(hostname, certificate.data, fingerprint) ? 0 : -2)
@@ -53,6 +53,11 @@ export function createStudio({ origin, fingerprint }: Endpoint, token: string, z
       })
       return !result.canceled && editor() ? result.filePaths[0] ?? null : null
     } finally { choosingModel = false }
+  })
+  page.ipc.handle('studio:updates', (event, request) => {
+    const frame = event.senderFrame
+    if (!trusted() || frame !== page.mainFrame || frame.url !== origin + '/') throw Error('Not allowed')
+    return updates(request)
   })
   page.on('will-frame-navigate', event => event.preventDefault())
   page.on('will-redirect', event => event.preventDefault())
@@ -110,4 +115,16 @@ export function flush(win: BrowserWindow, origin: string) {
     page.ipc.on('studio:flushed', reply)
     page.send('studio:flush', nonce)
   })
+}
+
+/** Only for a confirmed installation: `true` makes the editor save and then check again that nothing is running.
+ * Anything but a clear yes means no. */
+export async function canRestart(win: BrowserWindow, origin: string) {
+  const page = win.webContents
+  if (page.isDestroyed() || page.isCrashed() || !owned(page.getURL(), origin)) return false
+  const answer = page.executeJavaScript('window.kakapoCanRestartForUpdate?.(true)').catch(() => false)
+  let timer
+  const late = new Promise<false>(resolve => { timer = setTimeout(() => resolve(false), 45000) })
+  try { return await Promise.race([answer, late]) === true && !win.isDestroyed() }
+  finally { clearTimeout(timer) }
 }

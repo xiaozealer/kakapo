@@ -75,7 +75,13 @@ final class AppUpdates: NSObject, SPUUpdaterDelegate {
                 return reply(nil, "Invalid update preferences")
             }
             defaults.set(daily, forKey: "checkUpdatesDaily")
-            defaults.set(previews, forKey: "previewUpdates")
+            if !previews && preview && target?.prerelease == true && controller.updater.sessionInProgress {
+                // Sparkle can already have a user-approved install staged for the next quit.
+                alert(fileText("Finish or dismiss the current preview update before turning off previews.",
+                               "请先完成或关闭当前预览版更新，然后再关闭预览版选项。"))
+            } else {
+                defaults.set(previews, forKey: "previewUpdates")
+            }
         case "check": check(manual: true)
         default: return reply(nil, "Unknown update request")
         }
@@ -139,6 +145,7 @@ final class AppUpdates: NSObject, SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> { preview ? ["preview"] : [] }
 
     func updater(_ updater: SPUUpdater, shouldProceedWithUpdate item: SUAppcastItem, updateCheck: SPUUpdateCheck) throws {
+        if updateCheck == .updatesInBackground && !automatic { throw URLError(.cancelled) }
         guard let target, item.versionString == PublishedBuild.build(target.tag_name),
               item.channel == (target.prerelease ? "preview" : nil), !target.prerelease || preview,
               item.fileURL?.absoluteString == target.root + "Kakapo-\(target.tag_name)-macOS-arm64.dmg" else {
