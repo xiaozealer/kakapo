@@ -6,13 +6,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from kakapo import llm_builtin
 from kakapo.runtime import chat_options, metadata_advice, setup
 from kakapo.runtime import model_options as mo
 from kakapo.runtime import option_discovery as options
 from kakapo.studio import model_options_api as api
 
 
-def test_recommendations_follow_the_checkpoint_and_never_change_the_sampler(tmp_path):
+def test_recommendations_follow_the_checkpoint_and_never_change_the_sampler(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm_builtin, "engine", lambda: "mlx")
     folder = tmp_path / "import"
     folder.mkdir()
     (folder / "config.json").write_text('{"generation_config":{"temperature":0.4,"top_k":12}}')
@@ -71,7 +73,7 @@ def test_suggest_resolves_server_side_and_is_only_called_explicitly(tmp_path, mo
     (tmp_path / ".voice-source.json").write_text(json.dumps(dict(repo="owner/name", revision=revision)))
     monkeypatch.setattr(api.registry, "load", lambda **kw: SimpleNamespace(plugins=lambda: []))
     monkeypatch.setattr(api.config, "llm_folders", lambda: [tmp_path])
-    monkeypatch.setattr(api.llm_builtin, "engine", lambda: "mlx")
+    monkeypatch.setattr(llm_builtin, "engine", lambda: "mlx")
     calls = []
 
     def suggest(repo, workspace, fields, *, revision):

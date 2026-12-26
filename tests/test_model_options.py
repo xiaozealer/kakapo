@@ -91,6 +91,7 @@ def test_mlx_sampling_is_scoped_to_exact_local_folder(tmp_path, monkeypatch):
     assert llm_builtin._sampler() is None
     mo.save(tmp_path, a, scope="defaults", values={"temperature": .4, "top_k": 15, "min_p": .08})
     assert llm_builtin._sampler() == dict(temp=.4, top_k=15, top_p=0, min_p=.08)
+    assert llm_builtin._sampler({"type": "object"}) is None
     monkeypatch.setitem(llm_builtin._STATE, "path", folders[1])
     assert llm_builtin._sampler() is None
     with pytest.raises(ValueError):
@@ -145,7 +146,8 @@ class SettingsExecution(ExecutorCase):
         assert run["states"]["style"] == "expected"
 
 
-def test_reasoning_is_derived_per_template_and_checked_on_reload(tmp_path):
+def test_reasoning_is_derived_per_template_and_checked_on_reload(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm_builtin, "engine", lambda: "mlx")
     from kakapo.runtime import chat_options
 
     a, b = [tmp_path / prefix / "local" for prefix in ("first", "second")]
@@ -174,7 +176,8 @@ def test_reasoning_is_derived_per_template_and_checked_on_reload(tmp_path):
     assert chat_options.fields(a) == {}
 
 
-def test_custom_effort_and_setting_origins_follow_template(tmp_path):
+def test_custom_effort_and_setting_origins_follow_template(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm_builtin, "engine", lambda: "mlx")
     from kakapo.runtime import chat_options
 
     template = """{% if reasoning_effort not in ['off', 'quick', 'thorough'] %}invalid{% endif %}"""

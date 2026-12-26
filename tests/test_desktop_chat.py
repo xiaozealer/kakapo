@@ -100,7 +100,20 @@ def test_what_the_editor_cannot_check_is_still_refused_when_it_is_no_chat_model(
     assert chat_runtimes.options({"model_type": "qwen3_5", "architectures": ["Qwen3_5ForConditionalGeneration"], "text_config": {}}, "torch") == ["torch"]
 
 
-def test_set_up_makes_it_once_and_leaves_nothing_half_made(desktop, monkeypatch):
+def test_custom_code_is_refused_before_suggesting_setup(desktop):
+    folder = chat_model(desktop)
+    (folder / "config.json").write_text(json.dumps({"model_type": "qwen3", "model_file": "custom.py"}))
+    assert "Custom model code is disabled" in llm_builtin.problem(folder)
+
+
+@pytest.mark.parametrize("force_cpu", [False, True])
+def test_set_up_makes_it_once_and_leaves_nothing_half_made(desktop, monkeypatch, force_cpu):
+    if force_cpu:
+        monkeypatch.setenv("KAKAPO_BACKEND", "cpu")
+        monkeypatch.delenv("KAKAPO_DEVICE", raising=False)
+        monkeypatch.setattr(config, "nvidia_gpus", lambda: ({"name": "GPU"},))
+        assert config.host_backends() == ("cpu",)
+        assert config.device() == "cpu"
     home = Path(config.listening_runtime()).parents[1]
     monkeypatch.setattr(models, "uv", lambda: "uv")
     ran = []
@@ -192,3 +205,46 @@ def test_a_voice_is_built_in_the_environment_that_can_measure_it(studio, monkeyp
         time.sleep(0.02)
     python = config.listening_runtime()
     assert ran == [(python, "kakapo.pipeline.addvoice", python)]
+
+@pytest.mark.parametrize("gpu", [False, True])
+def test_chat_settings_follow_the_selected_loader_on_desktop(desktop, monkeypatch, gpu):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from kakapo.runtime import chat_discovery
+    from kakapo.studio import model_options_api
+
+    monkeypatch.setattr(config, "nvidia_gpus", lambda: ({"name": "Test GPU"},) if gpu else ())
+    folder = chat_model(desktop)
+    (folder / "chat_template.jinja").write_text("{% if enable_thinking %}think{% endif %}")
+    monkeypatch.setitem(llm_builtin._STATE, "path", folder)
+    monkeypatch.setitem(llm_builtin._STATE, "used_options", [])
+    assert chat_runtimes.resolve(folder, llm_builtin.engine()) == "torch"
+    assert not llm_builtin.capabilities().native_tools
+    report = chat_discovery.inspect(folder)
+    assert report["subject"]["backend"] == ("cuda" if gpu else "cpu")
+    assert "reasoning_effort" not in report["tasks"][0]["capabilities"]
+    assert llm_builtin._torch_sampling() == {"do_sample": False}
+    app = FastAPI()
+    model_options_api.mount(app, desktop)
+    url = "/api/model-options"
+    with TestClient(app) as client:
+        row = next(r for r in client.get(url).json()["profiles"] if r["model"] == str(folder))
+        assert set(row["schema"]["properties"]) == {"top_k", "top_p", "min_p", "temperature"}
+        def save(**values):
+            return client.post(url, json=dict(model=str(folder), op="chat/1", scope="defaults", values=values))
+        assert save(reasoning_effort="high").status_code == 422
+        assert save(temperature=0.7, top_k=5, top_p=0.75, min_p=0.02).is_success
+        assert llm_builtin._torch_sampling() == dict(do_sample=True, temperature=0.7, top_k=5, top_p=0.75, min_p=0.02)
+        assert llm_builtin._torch_sampling({"type": "object"}) == {"do_sample": False}
+        assert not llm_builtin._STATE["used_options"]
+        assert save(temperature=0.2).is_success
+        assert llm_builtin._torch_sampling() == dict(do_sample=True, temperature=0.2, top_k=0, top_p=1.0, min_p=None)
+        assert llm_builtin._STATE["used_options"] == ["temperature"]
+        assert save(temperature=2, top_p=1, min_p=1, top_k=5).is_success
+        settings = llm_builtin._torch_sampling()
+        assert all(isinstance(settings[k], float) for k in ("temperature", "top_p", "min_p"))
+        assert isinstance(settings["top_k"], int)
+        assert save(temperature=0, top_k=2).is_success
+        assert llm_builtin._torch_sampling() == {"do_sample": False}
+        assert not llm_builtin._STATE["used_options"]

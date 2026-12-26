@@ -178,7 +178,8 @@ def inspect(folder, state=None):
     facts = _config(cfg)
     status = "expected" if "architecture" in facts and runtime else "unknown"
     by = None
-    if runtime == "mlx-lm" and cfg.get("model_type") not in manager.runtime_spec(runtime)["model_types"]:
+    known = manager.runtime_spec(runtime).get("model_types") if runtime in manager.chat_runtimes() else None
+    if known is not None and cfg.get("model_type") not in known:
         status = "unknown"  # label() may return the default loader for a new architecture.
     if version and runtime in manager.chat_runtimes():
         support = manager.cached_support(runtime, version, cfg, state)
@@ -187,7 +188,8 @@ def inspect(folder, state=None):
         elif support and "architecture" in facts:
             status = "expected"
             facts["architecture"] = discovery.fact(cfg["model_type"], "runtime", "verified")
-    options = chat_options.fields(folder)
+    profile = chat_runtimes.profile(chat_runtimes.for_loader(runtime)) if runtime else None
+    options = chat_options.fields(folder) if profile and profile.native_tools else {}
     if effort := options.get("reasoning_effort"):
         facts["reasoning_effort"] = discovery.fact(effort["enum"], "config")
     if key:
@@ -198,5 +200,5 @@ def inspect(folder, state=None):
             if run.get("capabilities", {}).get("tools") is True:
                 facts["tools"] = discovery.fact(True, "runtime", "verified")
     return _report({"kind": "chat-folder", "id": folder.name, "name": config.llm_label(folder), "version": revision,
-                    "source": "local", "family": cfg.get("model_type"), "variant": None, "backend": config.backend(),
+                    "source": "local", "family": cfg.get("model_type"), "variant": None, "backend": config.host_backends()[0],
                     "runtime": {"id": runtime, "version": version}}, facts, status, key, by)

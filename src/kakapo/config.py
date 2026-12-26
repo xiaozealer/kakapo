@@ -183,7 +183,7 @@ def backend() -> str:
     the builds of this backend and the speech engine starts their workers."""
     # The PyTorch distribution also contains the CPU fallback for the legacy speech workers.
     b = (os.environ.get("KAKAPO_BACKEND") or host_backends()[0]).strip().lower()
-    if b == "cpu" and not os.environ.get("KAKAPO_BACKEND"):
+    if b == "cpu":
         b = "cuda"
     if b not in BACKENDS:
         raise SystemExit(f"KAKAPO_BACKEND must be one of {', '.join(BACKENDS)}, not {b!r}")
@@ -192,10 +192,12 @@ def backend() -> str:
 
 def device() -> str:
     """The compute device for the audiobook steps' PyTorch libraries (FunASR, the quality scorer):
-    KAKAPO_DEVICE, else Apple GPU, else CUDA, else CPU. The speech model does not use PyTorch."""
+    KAKAPO_DEVICE, else forced CPU, else Apple GPU, CUDA or CPU. The speech model does not use PyTorch."""
     forced = os.environ.get("KAKAPO_DEVICE")
     if forced:
         return forced
+    if os.environ.get("KAKAPO_BACKEND", "").strip().lower() == "cpu":
+        return "cpu"
     import torch
 
     if torch.backends.mps.is_available():

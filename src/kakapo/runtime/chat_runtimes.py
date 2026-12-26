@@ -7,6 +7,8 @@ import shutil
 import sys
 import threading
 import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from kakapo import config
@@ -23,24 +25,36 @@ def _matches(rule, cfg):
             and all(type(cfg.get(key)) is int and cfg[key] >= 0 for key in rule.get("nonnegative", ())))
 
 
-def options(cfg, engine, managed=True, *, inspect_managed=False):
-    """Start with stable discovery metadata and let a probed active runtime refine it. A worker checks
-    its own loader with managed=False. Only reviewed layouts are offered to the MLX-VLM adapter."""
-    if (not isinstance(cfg, dict) or cfg.get("model_file") or not isinstance(cfg.get("model_type"), str)
-            or not re.fullmatch(r"[\w-]+", cfg["model_type"])):
-        raise ValueError("Choose a model with a built-in architecture. Custom model code is disabled.")
-    if engine == TORCH:
-        if managed and isolated(TORCH):  # the library that knows is in the worker's environment, which checks again
-            names = cfg.get("architectures") or [""]
-            if "quantization" in cfg or not (str(names[0]).endswith("ForCausalLM")
-                                             or str(names[0]).endswith("ForConditionalGeneration") and isinstance(cfg.get("text_config"), dict)):
-                raise ValueError("Choose a Transformers causal language model without MLX quantization.")
-            return [TORCH]
-        from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING_NAMES
-        if cfg["model_type"] not in MODEL_FOR_CAUSAL_LM_MAPPING_NAMES or "quantization" in cfg:
-            raise ValueError("Choose a Transformers causal language model without MLX quantization.")
-        return ["torch"]
+@dataclass(frozen=True)
+class ChatEngine:
+    """Capabilities of the implementation. A particular checkpoint still has to pass its own checks."""
+    backends: tuple[str, ...]
+    library: str
+    loaders: tuple[str, ...]
+    match: Callable
+    packages: tuple[str, ...]
+    native_tools: bool = False
+    listening: bool = False
+    hidden_states: bool = False
+    managed_versions: bool = False
 
+
+def _torch_options(cfg, managed, inspect_managed):
+    if managed and isolated(TORCH):  # the library that knows is in the worker's environment, which checks again
+        names = cfg.get("architectures")
+        architecture = names[0] if isinstance(names, list) and names and isinstance(names[0], str) else ""
+        causal = architecture.endswith("ForCausalLM")
+        conditional = architecture.endswith("ForConditionalGeneration") and isinstance(cfg.get("text_config"), dict)
+        if "quantization" in cfg or not (causal or conditional):
+            raise ValueError("Choose a Transformers causal language model without MLX quantization.")
+        return [TORCH]
+    from transformers.models.auto.modeling_auto import MODEL_FOR_CAUSAL_LM_MAPPING_NAMES
+    if cfg["model_type"] not in MODEL_FOR_CAUSAL_LM_MAPPING_NAMES or "quantization" in cfg:
+        raise ValueError("Choose a Transformers causal language model without MLX quantization.")
+    return [TORCH]
+
+
+def _mlx_options(cfg, managed, inspect_managed):
     found = []
     if managed:
         from kakapo.runtime import runtime_manager
@@ -70,6 +84,48 @@ def options(cfg, engine, managed=True, *, inspect_managed=False):
             raise ValueError(f"For this architecture on Mac, search for {hint}.")
         raise ValueError("This architecture is unavailable in the installed MLX runtime.")
     return found
+
+
+# An engine is implemented by Studio. Hub metadata may select one of its
+# compatible loaders but cannot introduce a new engine or enable capabilities.
+ENGINES = {
+    "mlx": ChatEngine(("mlx",), "mlx", ("mlx-lm", "mlx-vlm"), _mlx_options, ("mlx_lm", "xgrammar"),
+                      native_tools=True, listening=True, hidden_states=True, managed_versions=True),
+    TORCH: ChatEngine(("cuda", "cpu"), "transformers", (TORCH,), _torch_options, ("torch", "transformers", "xgrammar")),
+}
+
+
+def default_engine():
+    backend = config.host_backends()[0]
+    for name, spec in ENGINES.items():
+        if backend in spec.backends:
+            return name
+    raise ValueError(f"No local chat engine for backend {backend!r}.")
+
+
+def for_loader(runtime):
+    for name, spec in ENGINES.items():
+        if runtime in spec.loaders:
+            return name
+    raise ValueError("Unknown chat loader.")
+
+
+def profile(engine):
+    if engine not in ENGINES:
+        raise ValueError("Unknown chat engine.")
+    return ENGINES[engine]
+
+
+def options(cfg, engine, managed=True, *, inspect_managed=False):
+    """Match without running model code. An isolated worker checks its own loader again."""
+    if (not isinstance(cfg, dict) or cfg.get("model_file") or not isinstance(cfg.get("model_type"), str)
+            or not re.fullmatch(r"[\w-]+", cfg["model_type"])):
+        raise ValueError("Choose a model with a built-in architecture. Custom model code is disabled.")
+    spec = profile(engine)
+    matches = [name for name in spec.match(cfg, managed, inspect_managed) if name in spec.loaders]
+    if not matches:
+        raise ValueError("No compatible local chat loader.")
+    return matches
 
 
 def _managed(cfg, found, inspect_managed):
@@ -102,14 +158,22 @@ def metadata(path):
     return obj
 
 
-def resolve(folder, engine, *, for_load=False):
-    if engine == "mlx" and (runtime := _pinned(folder)):
-        return runtime
+def _model_config(folder):
     cfg = metadata(folder / "config.json")
+    if cfg.get("model_file"):
+        raise ValueError("Choose a model with a built-in architecture. Custom model code is disabled.")
+    return cfg
+
+
+def resolve(folder, engine, *, for_load=False):
+    spec = profile(engine)
+    cfg = _model_config(folder)
+    if spec.managed_versions and (runtime := _pinned(folder)) in spec.loaders:
+        return runtime
     try:
         available = options(cfg, engine)
     except ValueError:
-        if not for_load or engine != "mlx":
+        if not for_load or not spec.managed_versions:
             raise
         # Try the installed loader before rejecting a model missing from
         # the shipped catalogue. Known negative probes are respected.
@@ -123,17 +187,22 @@ def resolve(folder, engine, *, for_load=False):
     return available[0]
 
 
+def checked_label(folder):
+    """Inspect the loader without starting a worker. Surface configuration errors before suggesting setup."""
+    cfg = _model_config(folder)
+    engine = default_engine()
+    spec = profile(engine)
+    if spec.managed_versions and (runtime := _pinned(folder)) in spec.loaders:
+        return runtime
+    if len(spec.loaders) > 1 and any(rule["model_type"] == cfg.get("model_type") for rules in FAMILIES.values() for rule in rules):
+        return resolve(folder, engine)
+    return spec.loaders[0] if cfg.get("model_type") or len(spec.loaders) == 1 else None
+
+
 def label(folder):
-    """Only inspect competing loaders for managed families. Never load model weights here."""
+    """Best-effort loader label for catalogues that can include incomplete models."""
     try:
-        cfg = metadata(folder / "config.json")
-        if config.backend() != "mlx":
-            return "torch"
-        if runtime := _pinned(folder):
-            return runtime
-        if any(rule["model_type"] == cfg.get("model_type") for rules in FAMILIES.values() for rule in rules):
-            return resolve(folder, "mlx")
-        return "mlx-lm" if cfg.get("model_type") else None
+        return checked_label(folder)
     except (OSError, ValueError, RecursionError):
         return None
 
@@ -189,13 +258,17 @@ def isolated(runtime, folder=None):
     from kakapo.runtime import runtime_manager
 
     if runtime == TORCH:  # the desktop app's own Python is the editor's, without PyTorch
-        from kakapo import llm_builtin
-
-        return not config.has_packages(llm_builtin.PACKAGES[TORCH])
+        return not config.has_packages(profile(TORCH).packages)
     if runtime not in runtime_manager.chat_runtimes():
         return False
     chosen = runtime_manager.binding(runtime, folder)
     return chosen is None or chosen["python"] is not None
+
+
+def ready(runtime, folder=None):
+    """An in-process loader has no separate executable. Missing isolated workers need explicit setup."""
+    for_loader(runtime)
+    return not isolated(runtime, folder) or bool(executable(runtime, folder))
 
 
 def worker_python(runtime, folder=None):

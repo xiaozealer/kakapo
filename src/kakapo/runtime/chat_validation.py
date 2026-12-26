@@ -89,10 +89,10 @@ def inspect(folder, runtime) -> dict:
 
 def _tokenizer(folder, cfg, runtime):
     from kakapo import llm_builtin
-    from kakapo.runtime import config_preflight
+    from kakapo.runtime import chat_runtimes, config_preflight
 
     try:
-        return llm_builtin._tokenizer(folder, cfg, "torch" if runtime == "torch" else "mlx")
+        return llm_builtin._tokenizer(folder, cfg, chat_runtimes.for_loader(runtime))
     except Exception as exc:
         raise ValueError(f"The tokenizer does not load: {config_preflight.short(exc)}") from None
 

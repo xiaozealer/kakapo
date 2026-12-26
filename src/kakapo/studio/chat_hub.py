@@ -131,11 +131,11 @@ def _search(query):
         for m in api.list_models(search=query, sort="downloads", limit=40, **filters):
             if re.fullmatch(REPO, m.id):
                 candidates.setdefault(m.id.casefold(), m)
-    mac = llm_builtin.engine() == "mlx"
+    library = llm_builtin.capabilities().library
 
     def rank(m):
         gguf = m.library_name == "gguf" or "gguf" in m.id.lower()
-        return (gguf, "conversational" not in (m.tags or ()), mac and m.library_name != "mlx")
+        return (gguf, "conversational" not in (m.tags or ()), m.library_name != library)
 
     return [m.id for m in sorted(candidates.values(), key=rank)]
 

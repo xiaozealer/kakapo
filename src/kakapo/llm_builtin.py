@@ -1,15 +1,9 @@
-"""The chat model the studio runs itself: no server, nothing to install beside the studio.
+"""Local chat generation for Studio.
 
-The model is a folder in Hugging Face format (as a fine-tune is saved) or, on a Mac, an MLX conversion: config.llm_path().
-What runs it follows the studio's backend (config.backend()):
-  mlx    Apple silicon uses a managed MLX-LM or MLX-VLM worker.
-  cuda   everywhere else: Hugging Face transformers on PyTorch, on the NVIDIA GPU (bfloat16), or on the CPU when there
-         is none (float32, slowly). A Studio without PyTorch, as the desktop app, runs it in a worker (chat_worker) in
-         the environment that comes with Kakapo Director.
-In both, xgrammar, the library vLLM constrains its answers with, keeps every answer to the request's JSON schema: before
-each token it marks the tokens the schema allows next and the others are ruled out. Temperature 0 (the most likely allowed
-token), and no thinking: the prompt is the model's chat template around one user message with enable_thinking off, as
-the studio's fine-tuned model was trained.
+The selected chat engine declares its loaders and capabilities in runtime/chat_runtimes.py.
+Studio uses an in-process loader or an isolated worker, depending on its installed packages.
+Structured text steps request greedy decoding with an xgrammar constraint. Free text can
+use sampling preferences saved for the selected checkpoint.
 
 One thread owns the model and does all the work on it (MLX arrays belong to the thread that made them); requests from
 other threads wait in its queue and are answered in turn, so the director's parallel calls are safe. The model stays
@@ -28,8 +22,9 @@ from contextvars import copy_context
 from pathlib import Path
 
 from kakapo import activity, cancellation, config, director_profile, model_stream, response_parser
+from kakapo.runtime import chat_runtimes
 
-PACKAGES = {"mlx": ("mlx_lm", "xgrammar"), "torch": ("torch", "transformers", "xgrammar")}  # Only for in-process loads.
+PACKAGES = {name: spec.packages for name, spec in chat_runtimes.ENGINES.items()}
 WORKING_GB = 1.2  # memory beside the weights while answering a long passage (measured: 1.4 GB loaded, 2.6 GB at the peak)
 LAST_USED = {"t": 0.0}
 _STATE = {"path": None, "identity": None, "engine": None, "model": None, "tokenizer": None, "compiler": None, "eos": (),
@@ -44,8 +39,13 @@ class Unavailable(RuntimeError):
 
 
 def engine() -> str:
-    """What runs the model here: "mlx" (mlx-lm) with the studio's mlx backend, else "torch" (transformers on PyTorch)."""
-    return "mlx" if config.backend() == "mlx" else "torch"
+    """The local engine selected for this host."""
+    return chat_runtimes.default_engine()
+
+
+def capabilities():
+    """What the selected implementation can attempt. Individual models may support less."""
+    return chat_runtimes.profile(engine())
 
 
 def problem(path=None) -> str:
@@ -55,9 +55,12 @@ def problem(path=None) -> str:
         return f"there is no chat model in {config.llm_dir()}: download one under Models, or put a model's folder there"
     if not config.is_llm_folder(path):
         return f"{path} is not a chat model's folder"  # config.json, tokenizer.json and safetensors weights
-    from kakapo.runtime import chat_runtimes
-
-    runtime = chat_runtimes.label(path)
+    try:
+        runtime = chat_runtimes.checked_label(path)
+    except (OSError, json.JSONDecodeError, UnicodeError, RecursionError):
+        return "Cannot read the chat model configuration."
+    except ValueError as exc:
+        return str(exc)
     if runtime and chat_runtimes.isolated(runtime, path):
         # Dependencies belong to the isolated worker, not the host interpreter.
         if not chat_runtimes.executable(runtime, path):
@@ -190,18 +193,17 @@ def _load_torch(path):
 
     device = config.device()
     # bfloat16 on the GPU, as the fine-tune was trained and scored; the CPU computes in float32
-    model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16 if device == "cuda" else torch.float32).to(device).eval()
+    model = AutoModelForCausalLM.from_pretrained(path, local_files_only=True, trust_remote_code=False, use_safetensors=True,
+                                                dtype=torch.bfloat16 if device == "cuda" else torch.float32).to(device).eval()
     tokenizer = _tokenizer(path, None, "torch")
     ends = model.generation_config.eos_token_id
     eos = sorted({tokenizer.eos_token_id, *(ends if isinstance(ends, (list, tuple)) else [ends])} - {None})
     return model, tokenizer, tokenizer, eos, model.get_output_embeddings().weight.shape[0], f"PyTorch on {device}"
 
 
-def _read_model(path, *, mlx_loader=None, bundled=False):
-    from kakapo.runtime import chat_runtimes
-
-    eng = engine()
-    if mlx_loader is None and not bundled:
+def _read_model(path, *, mlx_loader=None, bundled=False, worker_runtime=None):
+    eng = chat_runtimes.for_loader(worker_runtime) if worker_runtime is not None else engine()
+    if worker_runtime is None and mlx_loader is None and not bundled:
         try:
             runtime = chat_runtimes.resolve(path, eng, for_load=True)
         except ValueError as exc:
@@ -368,15 +370,34 @@ def _release_buffers(mx):
         mx.clear_cache()
 
 
-def _sampler():
+def _sampling(schema):
     from kakapo.runtime.model_options import chat_settings
 
-    values = chat_settings(config.workspace(), _STATE.get("path"))
-    if not values.get("temperature"):
+    values = chat_settings(config.workspace(), _STATE.get("path")) if schema is None else {}
+    sampling = {}
+    if values.get("temperature"):
+        # JSON may encode whole-valued sliders as integers. Transformers requires floats.
+        sampling = {k: float(values[k]) for k in ("temperature", "top_p", "min_p") if values.get(k)}
+        if values.get("top_k"):
+            sampling["top_k"] = values["top_k"]
+    _STATE["used_options"] = list(sampling)
+    return sampling
+
+
+def _torch_sampling(schema=None):
+    values = _sampling(schema)
+    if not values:
+        return {"do_sample": False}
+    # Transformers inherits omitted cutoffs from the checkpoint. Studio's zero means disabled.
+    return {"do_sample": True, "top_p": 1.0, "top_k": 0, "min_p": None, **values}
+
+
+def _sampler(schema=None):
+    values = _sampling(schema)
+    if not values:
         return None
     from mlx_lm.sample_utils import make_sampler
 
-    _STATE["used_options"] = [k for k in ("temperature", "top_p", "top_k", "min_p") if values.get(k)]
     return make_sampler(temp=values["temperature"], top_p=values.get("top_p", 0), top_k=values.get("top_k", 0),
                         min_p=values.get("min_p", 0))
 
@@ -406,7 +427,7 @@ def _answer_mlx(prompt, schema, max_tokens, deadline):
     parse = grammar is None and response_parser.declared(tokenizer)
     prose = None if parse else model_stream.answer(tokenizer=tokenizer)
     try:
-        sampler = _sampler() or (lambda logprobs: mx.argmax(logprobs, axis=-1))
+        sampler = _sampler(schema) or (lambda logprobs: mx.argmax(logprobs, axis=-1))
         for token, _ in generate_step(mx.array(ids), model, max_tokens=max_tokens, sampler=sampler, logits_processors=masks):
             cancellation.checkpoint()
             if token in _STATE["eos"]:
@@ -479,7 +500,7 @@ def _answer_torch(prompt, schema, max_tokens, deadline):
 
     try:
         with torch.inference_mode():
-            got = model.generate(**asked, max_new_tokens=max_tokens, do_sample=False, eos_token_id=eos, pad_token_id=eos[0], stopping_criteria=[Late()],
+            got = model.generate(**asked, max_new_tokens=max_tokens, **_torch_sampling(schema), eos_token_id=eos, pad_token_id=eos[0], stopping_criteria=[Late()],
                                  logits_processor=[_TorchMask(grammar, n)] if grammar else None)[0, n:].tolist()
         ended = bool(got) and got[-1] in eos
         out = got[:-1] if ended else got

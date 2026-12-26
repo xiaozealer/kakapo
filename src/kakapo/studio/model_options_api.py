@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from kakapo import config, llm_builtin
+from kakapo import config
 from kakapo.project.store import ProjectStore
 from kakapo.runtime import model_options, registry
 
@@ -27,7 +27,7 @@ def mount(app, workspace):
         if project is not None and not ProjectStore(workspace).exists(project):
             raise HTTPException(404, "The project is no longer available.")
         plugins = registry.load(workspace=workspace).plugins()
-        folders = config.llm_folders() if llm_builtin.engine() == "mlx" else ()
+        folders = config.llm_folders()
         return list(model_options.catalog(plugins, folders, workspace=workspace))
 
     def view(entries, project):
