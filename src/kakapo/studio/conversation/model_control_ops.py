@@ -172,10 +172,11 @@ def _manage(chat, steps):
     if stage and mode != "stop" or mode == "stop" and not stage:
         raise ProjectError.refused(t("Check the current setup job in Models.", "请在模型面板查看当前安装任务。"))
     if mode == "remove":
-        if active or (plugin.source != "installed" and not state["installed"]):
+        if active or (plugin.source not in ("installed", "external") and not state["installed"]):
             raise ProjectError.refused(t("Choose an inactive installed model.", "请选择未在使用的已安装模型。"))
         title = t("Review removal", "确认移除")
         detail = (t("Remove the installed plugin and its local weights.", "移除已添加的插件和本机权重。") if plugin.source == "installed"
+                  else t("Remove it from Kakapo. The original files stay in their folder.", "只从模型库中移除，原文件仍保留在原文件夹中。") if plugin.source == "external"
                   else t("Remove the downloaded weights. The bundled model stays listed.", "移除已下载的权重，保留内置模型条目。"))
     elif mode == "stop":
         title, detail = t("Stop model setup", "停止模型安装"), t("Only this running setup will stop.", "仅停止该安装任务。")

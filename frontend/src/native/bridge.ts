@@ -5,7 +5,10 @@ export {}
 declare global {
   interface Window {
     webkit?: {
-      messageHandlers?: { app?: { postMessage(message: { do: 'bars' | 'drag' | 'zoom' }): void } }
+      messageHandlers?: {
+        app?: { postMessage(message: { do: 'bars' | 'drag' | 'zoom' }): void }
+        pickModelFolder?: { postMessage(message: null): Promise<string | null> }
+      }
     }
   }
 }

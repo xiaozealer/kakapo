@@ -28,3 +28,19 @@ def test_local_model_label(tmp_path, monkeypatch, folder, label):
     assert option["label"] == director.selected() == llm_providers.Folder.label(str(path)) == label
     assert option["loaded"] and Path(option["id"]) == path
     assert llm_providers.Folder.options() == [(str(path), label)]
+
+
+def test_cache_choices_show_repo_and_only_selected_revisions(tmp_path, monkeypatch):
+    snapshots = tmp_path / "models--org--my-voice" / "snapshots"
+    first, second, unused = [snapshots / (c * 40) for c in "abc"]
+    for rev in (first, second, unused):
+        rev.mkdir(parents=True)
+        for file in ("config.json", "tokenizer.json", "model.safetensors"):
+            (rev / file).touch()
+    monkeypatch.setattr(config, "llm_dir", lambda: tmp_path / "library")
+    monkeypatch.setattr(config, "llm_chosen", lambda: first)
+    monkeypatch.setattr(config, "reviewer_chosen", lambda: second)
+    monkeypatch.setattr(llm_providers, "folder", lambda: None)
+    assert config.llm_folders() == [first, second]
+    assert config.llm_label(first) == "org/my-voice · aaaaaaaa"
+    assert config.llm_label(second) == "org/my-voice · bbbbbbbb"

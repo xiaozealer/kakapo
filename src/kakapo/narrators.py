@@ -35,12 +35,14 @@ def options(registry, workspace=None, room=None) -> list:
         server = remote_config.is_local_server(p)
         ready = bool(state["ready"])
         env = state["environment"] or {}
+        if p.source == "external" and state["next"] and not state["ready"] and not all(w["present"] for w in state["weights"]):
+            continue  # its folder is not there now
         if not ready and not server and (remote_config.is_remote(p) or not (env.get("ready") or env.get("makes"))):
             continue
         m, v = p.manifest, p.variant
         out.append({
             "plugin": p.id, "speech": speak.model_id(p), "name": p.name, "about": {"en": m.about.en, "zh": m.about.zh},
-            "way": SERVER if server else DOWNLOAD, "ready": ready,
+            "way": SERVER if server else DOWNLOAD, "ready": ready, "in_place": p.source == "external",
             "download_mb": 0 if server else state["download_mb"], "experimental": rg.experimental(v, registry.platform),
             **memory.hardware(v.memory_gb, room, measured=v.measured, server=remote_config.is_service(p)),
             "makes_voices": starter.designs(p),
@@ -71,9 +73,9 @@ def view(registry, workspace, current=None) -> dict:
 
 def in_use(rows, choice=None) -> dict | None:
     """The narrator the studio would start with: the one chosen before while it is ready, else the first that is ready.
-    A local server counts only when it was chosen (config.speech_model)."""
+    A local server and a model used in place count only when chosen (config.speech_model)."""
     ready = [r for r in rows if r["ready"]]
-    return next((r for r in ready if r["speech"] == choice), None) or next((r for r in ready if r["way"] != SERVER), None)
+    return next((r for r in ready if r["speech"] == choice), None) or next((r for r in ready if r["way"] != SERVER and not r.get("in_place")), None)
 
 
 def remember(workspace, speech, replace=True) -> bool:

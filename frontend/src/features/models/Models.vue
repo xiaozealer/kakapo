@@ -43,7 +43,7 @@ import {
   type Capability,
   type Series,
 } from './capabilities'
-import { focusRow, revealedModel } from './reveal'
+import { focusRow, revealedModel, localImportRequest } from './reveal'
 import AssistantModel from './AssistantModel.vue'
 import AssistantHooks from './AssistantHooks.vue'
 import AssistantLimits from './AssistantLimits.vue'
@@ -54,6 +54,7 @@ const hub = ref<InstanceType<typeof ChatHub>>()
 const ui = (en: string, zh: string) => (props.lang === 'zh' ? zh : en)
 const adding = ref(false)
 function showAdd(add: boolean) {
+  localImportRequest.value = undefined
   adding.value = add
   if (add) connected.value = ''
   discover.value = false
@@ -94,13 +95,25 @@ async function serverDisconnected(id: string) {
   await nextTick()
   notice.value?.focus() // the row and its button are about to leave this list
 }
-const onDisk = (r: Row) => r.installed || storage.index.plugins.has(r.id)
+const onDisk = (r: Row) => !!r.external || r.installed || storage.index.plugins.has(r.id)
 function missingRuntime(row: Row) {
   const local = row.folder && selection.data?.llm.options.find((m) => m.id === row.folder)
   return local && local.needs_setup ? local.runtime : undefined
 }
 const discover = ref(false)
 const importing = ref(false)
+const importSession = ref(0)
+watch(localImportRequest, async (request) => {
+  if (!request) return
+  section.value = 'library'
+  adding.value = true
+  cleanup.value = discover.value = false
+  query.value = ''
+  importSession.value++
+  importing.value = true
+  await nextTick()
+  focusRow(library.value?.querySelector<HTMLElement>('.import-local'))
+})
 function togglePanel(panel: 'importing' | 'discover') {
   importing.value = panel === 'importing' && !importing.value
   discover.value = panel === 'discover' && !discover.value
@@ -411,6 +424,8 @@ function sizeLabel(row: Row) {
       <p v-if="storage.error" role="alert" class="small warn">{{ storage.error }}</p>
       <LocalImport
         v-if="adding && importing"
+        :key="importSession"
+        :request="localImportRequest"
         :lang="lang"
         :busy="view.busy || storage.locked || !!hub?.disabled"
         :selection="selection"

@@ -195,6 +195,7 @@ class MorePage(unittest.TestCase):
     def test_removing_a_model_or_a_plugin(self):
         rm = function(self.pl, "plugRemove")
         self.assertIn('t("Its {size} of weights are deleted from this computer. You can download it again later."', rm, "a bundled model")
+        self.assertIn('t("Remove it from Kakapo. The original files stay in their folder.")', rm, "a model used in place")
         self.assertIn('t("Its folder, its environment and its downloaded weights are deleted from this computer.")', rm, "one you added")
         self.assertIn('toast(t("Could not remove: {err}"', rm, "a 409's sentence")
 

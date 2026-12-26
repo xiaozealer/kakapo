@@ -314,7 +314,8 @@ def _order(step, named):
     if d is not None:
         out.append(d)
     if STEPS[step][1] is not None:
-        out += sorted((x for x in reg.plugins() if x.source != "bundled" and x.manifest.serves(op)), key=lambda x: x.id)
+        # one used in place (runtime/external.py) answers only when it is the one named
+        out += sorted((x for x in reg.plugins() if x.source not in ("bundled", "external") and x.manifest.serves(op)), key=lambda x: x.id)
     seen, kept = set(), []
     for p in out:
         if p.id not in seen:

@@ -13,6 +13,7 @@ if (location.protocol === 'file:') {
   type Flush = () => Promise<boolean>
   let flush: Flush | undefined
   contextBridge.exposeInMainWorld('kakapoDesktop', Object.freeze({
+    pickModelFolder: () => ipcRenderer.invoke('studio:pick-model-folder'),
     onBeforeClose(callback: Flush) {
       if (typeof callback !== 'function') throw TypeError('Expected a save callback')
       flush = callback

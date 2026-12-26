@@ -49,7 +49,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from kakapo import budgets
-from kakapo.runtime import model_options, protocol, remote_config, runtime_plugins, voice_levels
+from kakapo.runtime import external, model_options, protocol, remote_config, runtime_plugins, voice_levels
 from kakapo.runtime.timings import Timings
 
 
@@ -105,7 +105,7 @@ def weights_identity(variant) -> str:
         return ""
     names = []
     for w in variant.weights:
-        name = w.repo or w.name
+        name = external.SOURCE if w.source == external.SOURCE else w.repo or w.name  # in place: named by its content alone
         if w.revision:
             name += "@" + w.revision
         if w.only or w.skip:
@@ -217,16 +217,23 @@ class Pool:
 
     def settings(self, plugin, *, should_stop=None) -> dict:
         """The worker's reported settings; when never seen, the worker is started and loaded to learn them."""
+        if external.is_external(plugin):
+            external.require(plugin, self.workspace)  # before a caller looks up a cached take: the key cannot know of a file changed since
         s = self.known_settings(plugin)
         if s is not None:
             return s
         c = self.client(plugin)
         lane = None if remote_config.is_remote(plugin) else self.gpu
         with _acquire(lane, should_stop), _acquire(c.lock, should_stop):
-            if not c.loaded:
-                c.start()
-            elif c.settings is None:
-                c.load()
+            try:
+                if not c.loaded:
+                    c.start()
+                elif c.settings is None:
+                    c.load()
+            except (protocol.WorkerError, RuntimeError, OSError) as ex:
+                if external.is_external(plugin):
+                    raise self._private(ex, external.get(plugin.id, self.workspace)) from None
+                raise
             s = dict(c.settings or {})
         self._remember(c.settings_key, s)
         return s
@@ -305,6 +312,8 @@ class Pool:
 
         params = self.load_params(plugin)
         extra = {"files": plugin_stamp(plugin)}
+        if external.is_external(plugin):
+            extra["external"] = external.require(plugin, self.workspace)
         if remote_config.is_service(plugin):
             params = remote_config.load_params(self.workspace, plugin, params)
             e = remote_config.get(self.workspace, plugin.id)
@@ -325,6 +334,8 @@ class Pool:
             base.pop(remote_config.KEY_ENV, None)
             if plugin is not None:
                 base.update(identity_env(plugin))
+                if external.is_external(plugin):
+                    external.isolate(base, plugin, ws)
             if remote and plugin is not None:
                 base.update(remote_config.worker_env(ws, plugin))
             return base
@@ -396,8 +407,8 @@ class Pool:
                     with voice_levels.inputs(op, items) as prepared:
                         if stopped():
                             raise protocol.Cancelled("stopped")
-                        r = c.run(op, prepared, options=options, job=job, expected=expected,
-                                  **({"listener": listener} if listener is not None else {}))
+                        r = self._run(c, plugin, op, prepared, options=options, job=job, expected=expected,
+                                      **({"listener": listener} if listener is not None else {}))
                         if op == "convert_voice/1" and not stopped():
                             # Match the original performance, before any private boost for inference.
                             voice_levels.match_outputs(items, r.get("items") or [])
@@ -426,6 +437,38 @@ class Pool:
         if (options or getattr(c, "loaded_option_names", ())) and not plugin.remote:
             if any(isinstance(x, dict) and x.get("ok") is True for x in r.get("items", ())):
                 model_options.observe(self.workspace, plugin, c, op, options)
+        return r
+
+    @staticmethod
+    def _private(ex, record):
+        """The same kind of error, its words without the folder of a model used in place."""
+        if record is None:
+            return ex
+        if isinstance(ex, protocol.WorkerError):
+            ex.message = external.private(ex.message, record)
+            ex.args = (ex.message,)
+            return ex
+        said = external.private(ex, record)
+        return ex if said == str(ex) else RuntimeError(said)
+
+    def _run(self, c, plugin, op, items, **kw):
+        """c.run(). For a model used in place, what was made counts only if the files are still the ones the worker was
+        started for, and no message carries the folder's path (it may be kept with a project)."""
+        if not external.is_external(plugin):
+            return c.run(op, items, **kw)
+        record = external.get(plugin.id, self.workspace)
+        if record is None:
+            raise external.Unavailable(external.MISSING)
+        started = json.loads(c.origin)["external"]
+        try:
+            r = c.run(op, items, **kw)
+        except (protocol.WorkerError, RuntimeError, OSError) as ex:
+            raise self._private(ex, record) from None
+        if external.require(plugin, self.workspace) != started:
+            raise external.Unavailable(external.CHANGED)
+        for x in r.get("items") or []:
+            if isinstance(x, dict) and isinstance(x.get("error"), dict) and x["error"].get("message"):
+                x["error"]["message"] = external.private(x["error"]["message"], record)
         return r
 
     def runs(self, plugin) -> list:

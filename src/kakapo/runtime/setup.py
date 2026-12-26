@@ -58,7 +58,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from kakapo import config, models, portable
-from kakapo.runtime import lockfiles, runtime_plugins
+from kakapo.runtime import external, lockfiles, runtime_plugins
 from kakapo.storage import atomic_write
 
 DONE = models.DONE_MARK
@@ -321,12 +321,15 @@ def _own_path(plugin, w, ws) -> Path:
 def weights_paths(plugin, workspace=None) -> dict:
     """{weights name: absolute folder} of the picked variant: what `load` is given as its "weights". Weights the host
     keeps for today's catalogue (`store`) are where models.py keeps them; every other entry is
-    <models>/plugins/<plugin id>/<weights name>."""
+    <models>/plugins/<plugin id>/<weights name>. A model used in place is read from the user's folder and nowhere else
+    (external.Unavailable when none is registered). Only for reading: what may be written or deleted is owned_paths
+    and kept_paths."""
     v = plugin.variant
     if v is None:
         return {}
     ws = _ws(workspace)
-    paths = {w.name: str(_kept_path(w) if w.store else _own_path(plugin, w, ws)) for w in v.weights}
+    paths = {w.name: external.folder_of(plugin, ws) if w.source == external.SOURCE else
+             str(_kept_path(w) if w.store else _own_path(plugin, w, ws)) for w in v.weights}
     if any(w.shared for w in v.weights) and _catalogued(plugin):
         shared = models.directories(_entry(plugin))[1]
         for w in v.weights:
@@ -396,6 +399,8 @@ def convert_command(plugin, w, workspace=None) -> list:
 
 
 def _present(plugin, w, ws) -> bool:
+    if w.source == external.SOURCE:
+        return external.state(plugin, ws)[0] == "ready"
     if _with_kept(plugin, w):
         return all(_present(plugin, k, ws) for k in plugin.variant.weights if k.store)
     if w.store:
@@ -594,9 +599,10 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
                           "path": path,
                           "ready": ready and package_ready(plugin),
                           "makes": kind == "own" or makes_env(plugin)}  # set-up makes it when it is missing
-    paths = weights_paths(plugin, ws)
+    # where a model used in place is stays between the user and this computer: this answer goes further
+    paths = {w.name: None for w in v.weights} if external.is_external(plugin) else weights_paths(plugin, ws)
     ws_list = [{"name": w.name, "source": w.source, "repo": w.repo or None, "size_mb": w.size_mb, "path": paths[w.name],
-                "kept_by": "models" if w.store and _catalogued(plugin) else "plugin", "present": _present(plugin, w, ws),
+                "kept_by": "user" if w.source == external.SOURCE else "models" if w.store and _catalogued(plugin) else "plugin", "present": _present(plugin, w, ws),
                 "converted": _converted(plugin, w, ws), "gated": w.gated} for w in v.weights]
     for w, row in zip(v.weights, ws_list):  # not here yet: a copy of its repo on this computer ("whole": a finished download; "found": not known to be whole)
         row["on_computer"] = None if not discover or row["present"] or w.store not in ("", "dir") else _on_computer(plugin, w, ws)
@@ -606,6 +612,8 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
             row["problem"] = files.problem(_kept_path(w) if w.store else _own_path(plugin, w, ws), w.files)
     out["weights"] = ws_list
     missing = round(sum(w["size_mb"] for w in ws_list if not w["present"]), 1)
+    if external.is_external(plugin):
+        missing = 0.0  # never a download
     out["missing_mb"] = missing
     out["download_mb"] = round(sum(w["size_mb"] for w in ws_list if not w["present"] and w["on_computer"] != "whole"), 1)  # at most: what a found copy has is not fetched again
     env_ok = out["environment"]["ready"]
@@ -616,6 +624,10 @@ def state(plugin, workspace=None, *, discover=True, env_check=env_ready) -> dict
     out["next"] = _next(plugin, kind, env_ok or out["environment"]["makes"], env_ok, weights_ok, out["download_mb"],
                         checked=any(w["on_computer"] == "found" for w in lacking),
                         whole=bool(lacking) and all(w["on_computer"] == "whole" for w in lacking), convert=convert, fetched=not lacking)
+    if external.is_external(plugin):
+        out["download_mb"] = 0.0
+        if problem := external.state(plugin, ws)[1]:
+            out["next"] = dict(problem)
     out["catalogue"] = plugin.manifest.catalogue.get("id") if _catalogued(plugin) else None  # its row in the Models sheet
     if kind == "remote" or v.network == "loopback":
         from kakapo.runtime import remote_config
@@ -889,6 +901,11 @@ def set_up(plugin, workspace=None, progress=None, should_stop=None, run=None, fe
         raise SetupError(f"{name} has no build that runs on this computer.")
     if v.network == "loopback":
         raise SetupError(f"{name} uses an existing local server. Connect it under Models.")
+    if external.is_external(plugin):  # only its runtime is installed: its files are there, or there is nothing to set up
+        if local_folder is not None:
+            raise SetupError("This model already uses a folder on this computer.")
+        if problem := external.state(plugin, ws)[1]:
+            raise SetupError(problem["en"])
     if local_folder is not None:
         from kakapo.runtime import local_weights
 
@@ -1226,6 +1243,8 @@ def describe(plugin, workspace=None, env=None) -> dict:
     from kakapo.runtime.pool import identity_env
 
     told = {**(config.child_env() if env is None else env() if callable(env) else dict(env)), **identity_env(plugin)}
+    if external.is_external(plugin):
+        external.isolate(told, plugin, ws)
     c = WorkerClient(plugin.command(py), protocol=1, name=plugin.name, log_path=str(log), env=told, watch_idle=False)
     if runtime_plugins.runtime_id(plugin):
         runtime_plugins.track(c, py)
@@ -1257,16 +1276,19 @@ def owned_paths(plugin, workspace=None):
     """The plugin's own weights across variants. Programs owned by a runtime stay with that runtime."""
     root = _models_dir(_ws(workspace)) / "plugins" / plugin.id
     return sorted({root / w.name for v in plugin.manifest.variants for w in v.weights
-                   if not w.store and not w.owner and NAME.match(w.name) and w.name not in (".", "..")})
+                   if not w.store and not w.owner and w.source != external.SOURCE and NAME.match(w.name) and w.name not in (".", "..")})
 
 
 def remove(plugin, workspace=None, *, weights_only=False) -> list:
     """Delete what set_up made for the plugin: its own environments (every variant's), its weights folders under
     <models>/plugins/<id>/, and, for one of the studio's own models, the weights the studio keeps for it (kept_paths).
     Never one of the studio's own environments (other models and the studio's own steps run in them), nor the plugin's
-    folder. An environment several plugins share by their lock goes with the last of them. Returns the paths deleted."""
+    folder. An environment several plugins share by their lock goes with the last of them. Returns the paths deleted.
+    Raises OSError, with nothing deleted, when a model used in place needs any of the weights (external.guard)."""
     ws = _ws(workspace)
     gone = []
+    if weights := [p for p in [*kept_paths(plugin), *owned_paths(plugin, ws)] if os.path.lexists(p)]:
+        external.guard(*weights)
     if _catalogued(plugin):
         e = _entry(plugin)
         if e is not None:
@@ -1278,7 +1300,7 @@ def remove(plugin, workspace=None, *, weights_only=False) -> list:
         if d.is_dir() or d.is_symlink():
             if portable.is_link(root) or portable.is_link(root.parent):
                 raise OSError("Cannot remove weights inside a linked plugin folder.")
-            models.remove_folder(d)
+            models.remove_folder(d, workspace=ws)
             gone.append(str(d))
     try:
         root.rmdir()  # only when nothing else is in it

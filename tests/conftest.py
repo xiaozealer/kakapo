@@ -16,7 +16,9 @@ def one_request_at_a_time():
                # A developer's own hooks never run in the tests. Tests that need hooks set their own folder.
                "KAKAPO_CONFIG_HOME": "/nonexistent/kakapo-test-config",
                # Installed runtimes are read from here: none, unless a test makes its own folder.
-               "KAKAPO_RUNTIMES": "/nonexistent/kakapo-test-runtimes"}
+               "KAKAPO_RUNTIMES": "/nonexistent/kakapo-test-runtimes",
+               # The models someone uses in place here are neither listed nor protected in a test.
+               "KAKAPO_LOCAL_MODELS": "/nonexistent/kakapo-test-local-models"}
     with mock.patch.object(llm, "slots", lambda default=1: 1), mock.patch.dict("os.environ", nowhere):
         for name in ("KAKAPO_MODELS", "HF_HUB_CACHE", "TORCH_HOME"):  # this shell's own, if any
             os.environ.pop(name, None)

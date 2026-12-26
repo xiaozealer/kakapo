@@ -211,8 +211,18 @@ def llm_dir() -> Path:
 LLM_FOLDERS = {"director-0.8b": "kakapo-director-0.8b", "director-2b": "kakapo-director-2b"}  # catalogue id -> its folder in llm_dir()
 
 
+def _snapshot_repo(path: Path) -> str:
+    """Recognize Hub snapshot paths without treating every sibling revision as a new chat model."""
+    repo = path.parent.parent.name
+    if path.parent.name == "snapshots" and re.fullmatch(r"models--[\w.-]+", repo):
+        return repo[8:].replace("--", "/")
+    return ""
+
+
 def llm_label(folder) -> str:
     """Display name only. Keep the original path for selection, loading and model provenance."""
+    if repo := _snapshot_repo(Path(folder)):
+        return f"{repo} · {Path(folder).name[:8]}"
     name = Path(folder).name
     match = re.fullmatch(r"moss(?:[ _-]audio)?[ _-]?(4|12)b", name, re.IGNORECASE)
     return f"Director {match[1]}B" if match else name
@@ -235,9 +245,15 @@ def llm_folders() -> list:
     with the folders beside it, so a newer checkpoint put next to the one in use can be chosen. By name."""
     from kakapo import llm_providers
 
-    # A model kept elsewhere brings the folders beside it, whichever role it was chosen for.
-    parents = [llm_dir()] + [p.parent for p in (llm_chosen(), llm_providers.folder(), reviewer_chosen()) if p]
+    parents = [llm_dir()]
     found = {}
+    for folder in (llm_chosen(), llm_providers.folder(), reviewer_chosen()):
+        if not folder:
+            continue
+        if not _snapshot_repo(folder):
+            parents.append(folder.parent)
+        elif is_llm_folder(folder):
+            found[str(folder.resolve())] = folder
     for parent in parents:
         try:
             for p in sorted(parent.iterdir()):
@@ -552,7 +568,7 @@ def speech_model() -> str:
         ):
             return v
     for p in speak.narrators(reg):
-        if remote_config.is_local_server(p):
+        if remote_config.is_local_server(p) or p.source == "external":  # the user's own folder: only when chosen, too
             continue
         try:
             if setup.state(p)["ready"]:

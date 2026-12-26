@@ -156,7 +156,7 @@ class Plugin:
     """A plugin that loaded: its manifest, the variant picked here (None when none runs here), and where it came from."""
     manifest: mf.Manifest
     variant: mf.Variant | None
-    source: str                      # bundled | installed
+    source: str                      # bundled | installed | external (the user's own folder: runtime/external.py)
     folder: str
     linked: str | None = None        # installed with --link: the author's folder its files are read from
     code: str = ""                   # a model of a runtime ([model]): the runtime's folder, its worker and locks
@@ -303,7 +303,7 @@ class Registry:
     def __init__(self, backend=None, platform=None, workspace=None, bundled=BUNDLED, installed=None, envs=None):
         """backend: default config.backend(). platform: e.g. "darwin-arm64" to pick only variants that run on it; None
         (default) ignores platforms, as models.entries does. installed: the installed plugins' folder (default
-        installed_dir(workspace)); False for none."""
+        installed_dir(workspace)); False for none. The models used in place (runtime/external.py) come with the default."""
         if backend is None:
             from kakapo import config
 
@@ -311,6 +311,7 @@ class Registry:
         self.backend, self.platform = backend, platform
         self.bundled_dir = Path(bundled) if bundled else None
         self.installed_dir = None if installed is False else Path(installed) if installed else installed_dir(workspace)
+        self.workspace, self.in_place = workspace, installed is None
         self._envs = envs
         self._plugins: dict[str, Plugin] = {}
         self.problems: list[Problem] = []
@@ -319,47 +320,54 @@ class Registry:
 
     def _scan(self):
         every = {}  # plugin id -> its variants, those still previews too
-        for source, root in (("bundled", self.bundled_dir), ("installed", self.installed_dir)):
-            if root is None or not root.is_dir():
-                continue
-            for folder in sorted(p for p in root.iterdir() if (p.is_dir() or p.is_symlink()) and not p.name.startswith((".", "_"))):
-                linked = None
-                if source == "installed" and folder.is_symlink():  # added with --link: the author's folder, checked again
-                    linked = os.path.realpath(folder)
-                    why = _link_problem(folder, linked)
-                    if why:
-                        self.problems.append(Problem(str(folder), why))
-                        continue
-                try:
-                    m = mf.load(folder / "plugin.toml", self._envs, trusted=source == "bundled", platform=self.platform)
-                except mf.ManifestError as e:
-                    self.problems.append(Problem(str(folder), str(e)))
-                    continue
-                except Exception as e:  # a broken installed plugin is reported, never fatal
-                    self.problems.append(Problem(str(folder), f"{folder / 'plugin.toml'}: the file could not be read ({e})."))
-                    continue
-                # Optional workers use a Studio-owned manifest. Never load a third-party
-                # manifest with bundled privileges or import a worker into the host.
-                if source == "bundled" and any(v.env for v in m.variants):
-                    from kakapo import models
+        found = [(source, folder) for source, root in (("bundled", self.bundled_dir), ("installed", self.installed_dir))
+                 if root is not None and root.is_dir()
+                 for folder in sorted(p for p in root.iterdir() if (p.is_dir() or p.is_symlink()) and not p.name.startswith((".", "_")))]
+        try:
+            if self.in_place:
+                from kakapo.runtime import external
 
-                    if any(v.env and not models.package_available(v.env) for v in m.variants):
-                        continue
-                if m.id != folder.name:
-                    self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id is {m.id!r}, but its folder is named {folder.name!r}; they must match."))
+                found += [("external", folder) for folder in external.descriptors(self.workspace)]
+        except OSError as e:  # a damaged list of local models takes none of the others with it
+            self.problems.append(Problem("local-models", str(e)))
+        for source, folder in found:
+            linked = None
+            if source == "installed" and folder.is_symlink():  # added with --link: the author's folder, checked again
+                linked = os.path.realpath(folder)
+                why = _link_problem(folder, linked)
+                if why:
+                    self.problems.append(Problem(str(folder), why))
                     continue
-                if m.id in self._plugins:
-                    self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id {m.id!r} is already taken by the {self._plugins[m.id].source} plugin of that name, so this one is ignored."))
+            try:
+                m = mf.load(folder / "plugin.toml", self._envs, trusted=source in ("bundled", "external"), platform=self.platform)
+            except mf.ManifestError as e:
+                self.problems.append(Problem(str(folder), str(e)))
+                continue
+            except Exception as e:  # a broken installed plugin is reported, never fatal
+                self.problems.append(Problem(str(folder), f"{folder / 'plugin.toml'}: the file could not be read ({e})."))
+                continue
+            # Optional workers use a Studio-owned manifest. Never load a third-party
+            # manifest with bundled privileges or import a worker into the host.
+            if source == "bundled" and any(v.env for v in m.variants):
+                from kakapo import models
+
+                if any(v.env and not models.package_available(v.env) for v in m.variants):
                     continue
-                every[m.id] = m.variants
-                if not previews() and any(v.preview for v in m.variants):
-                    m = replace(m, variants=tuple(r for v in m.variants if (r := v.released())))
-                    if not m.variants:
-                        continue  # every build of it is still being tested
-                if source == "installed" and m.licence.verified:
-                    # verified is the registry maintainer's to set, never the plugin's
-                    m = _replace_licence(m, verified=False)
-                self._plugins[m.id] = Plugin(m, select.variant_for(m, self.backend, self.platform, remote=True), source, str(folder), linked)
+            if m.id != folder.name:
+                self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id is {m.id!r}, but its folder is named {folder.name!r}; they must match."))
+                continue
+            if m.id in self._plugins:
+                self.problems.append(Problem(str(folder), f"{m.file}: [plugin] id {m.id!r} is already taken by the {self._plugins[m.id].source} plugin of that name, so this one is ignored."))
+                continue
+            every[m.id] = m.variants
+            if not previews() and any(v.preview for v in m.variants):
+                m = replace(m, variants=tuple(r for v in m.variants if (r := v.released())))
+                if not m.variants:
+                    continue  # every build of it is still being tested
+            if source != "bundled" and m.licence.verified:
+                # verified is the registry maintainer's to set, never the plugin's
+                m = _replace_licence(m, verified=False)
+            self._plugins[m.id] = Plugin(m, select.variant_for(m, self.backend, self.platform, remote=True), source, str(folder), linked)
         for p in [p for p in self._plugins.values() if p.manifest.model is not None]:
             try:
                 self._plugins[p.id] = self._with_runtime(p, every)

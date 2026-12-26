@@ -225,6 +225,7 @@ def test_studio(engine, model=None):
 if __name__ == "__main__":
     case = WorkspaceCase()
     case.setUp()
+    os.environ["KAKAPO_LOCAL_MODELS"] = str(Path(case.ws, "local-registry"))
     practice_clip(case.ws)
     # An obsolete download for the storage UI. Only write inside this disposable workspace.
     cached = Path(case.ws, "work/models/hub/models--old--example/snapshots/main/model.bin")

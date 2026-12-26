@@ -77,9 +77,10 @@ def find(registry, version):
 def narrates(plugin) -> bool:
     """Whether a plugin can be a chapter's speech model: protocol 1 with a variant here, and a speak/1 that is for
     automatic choice (`auto`; a model kept for one job says false) and either clones a voice from its clips or speaks in
-    voices of its own that it lists ([op.voice] presets: each voice of the chapter is given one, presets())."""
+    voices of its own that it lists ([op.voice] presets: each voice of the chapter is given one, presets()). A model
+    used in place is never chosen automatically (auto = false), and can narrate once the user chooses it."""
     o = plugin.manifest.op(OP)
-    return (plugin.manifest.protocol == 1 and plugin.variant is not None and o is not None and o.auto and o.voice is not None
+    return (plugin.manifest.protocol == 1 and plugin.variant is not None and o is not None and (o.auto or plugin.source == "external") and o.voice is not None
             and ("clone" in o.voice.modes or own_voices(o)))
 
 

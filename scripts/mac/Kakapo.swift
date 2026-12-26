@@ -642,7 +642,7 @@ struct StudioMenuCommand {
     """
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, NSMenuItemValidation {
     enum Phase: Equatable { case checking, starting, running, failed, lost, stopping }
 
     let config = StudioConfig.resolve(env: ProcessInfo.processInfo.environment, info: Bundle.main.infoDictionary ?? [:])
@@ -986,6 +986,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         conf.mediaTypesRequiringUserActionForPlayback = []  // Play All goes on to the next line by itself
         conf.applicationNameForUserAgent = "Kakapo"
         conf.userContentController.add(self, name: "app")
+        conf.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "pickModelFolder")
         webConf = conf
         installPageScript()
         webView = StudioWebView(frame: .zero, configuration: conf)
@@ -1161,6 +1162,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func windowWillExitFullScreen(_ notification: Notification) { window.toolbar?.isVisible = true }
     func windowDidExitFullScreen(_ notification: Notification) { window.toolbar?.isVisible = true; syncChrome() }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { pageReady = false; pageHasBars = false; syncChrome() }
+
+    // Reply to the requesting document only. The picker never accepts a starting path from the page.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
+                               replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
+        guard message.name == "pickModelFolder", message.webView === webView, message.frameInfo.isMainFrame,
+              message.frameInfo.request.url == config.pageURL, webView.url == config.pageURL,
+              studio.running, phase == .running, pageReady, window.isVisible, window.attachedSheet == nil
+        else { return replyHandler(NSNull(), nil) }
+        let panel = NSOpenPanel()
+        panel.message = fileText("Choose a model folder", "选择模型目录")
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard let self = self, result == .OK, let url = panel.url, url.isFileURL,
+                  self.studio.running, self.phase == .running, self.webView.url == self.config.pageURL
+            else { return replyHandler(NSNull(), nil) }
+            replyHandler(url.path, nil)
+        }
+    }
 
     /// From the page: a press on one of its top bars moves the window, a double click zooms it (or what the user chose in
     /// System Settings for a double click on a title bar).

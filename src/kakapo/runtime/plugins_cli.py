@@ -783,7 +783,20 @@ def cmd_setup(args, out=None, run=None, fetch=None) -> int:
 
 
 def cmd_remove(args, out=None) -> int:
+    from kakapo.runtime import external
+
     out = out or sys.stdout
+    if external.get(args.id, args.workspace) is not None:
+        try:
+            record = external.forget(args.id, args.workspace)
+        except OSError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        if not record:
+            return 1
+        folder = record["folder"]
+        print(f"Removed {args.id} from Kakapo. Its files are still in {folder}.", file=out)
+        return 0
     dest = rg.installed_dir(args.workspace) / args.id
     if not mf.ID.match(args.id) or not (dest.is_dir() or dest.is_symlink()):
         if mf.ID.match(args.id) and (rg.BUNDLED / args.id).is_dir():

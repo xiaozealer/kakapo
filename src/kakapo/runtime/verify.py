@@ -201,7 +201,7 @@ def hearer(reg, lang, ws, but=None):
     from kakapo.services import steps
 
     named = [steps.default("judge" if lang == "zh" else "asr", reg), steps.default("asr", reg)]
-    rest = sorted((p for p in reg.plugins() if p.manifest.serves("transcribe/1")), key=lambda p: (p.source != "bundled", p.id))
+    rest = sorted((p for p in reg.plugins() if p.manifest.serves("transcribe/1") and p.source != "external"), key=lambda p: (p.source != "bundled", p.id))
     for p in [x for x in named if x is not None] + rest:
         o = p.manifest.op("transcribe/1")
         if p.id != but and o is not None and (lang in o.languages or not o.languages) and ready(p, ws):
@@ -220,7 +220,7 @@ def speaker(reg, lang, ws, but=None):
     """A set-up speech model that says `lang` in voices of its own (no clips needed), else one that clones; None."""
     from kakapo.services import speak
 
-    found = [p for p in reg.plugins() if p.id != but and p.manifest.serves("speak/1") and speak.narrates(p)
+    found = [p for p in reg.plugins() if p.id != but and p.source != "external" and p.manifest.serves("speak/1") and speak.narrates(p)
              and lang in (p.manifest.op("speak/1").languages or ()) and ready(p, ws)]
     return min(found, key=lambda p: (not speak.own_voices(p.manifest.op("speak/1")), p.source != "bundled", p.id), default=None)
 
