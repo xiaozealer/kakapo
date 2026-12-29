@@ -134,7 +134,7 @@ https://github.com/user-attachments/assets/00a88f06-bb94-4a50-a78c-8cd6d9e7cca9
 
 [Download a desktop installer](https://github.com/xiaozealer/kakapo/releases) for macOS, Windows or Linux. The desktop app for Windows and Linux is experimental and needs neither WSL2 nor an NVIDIA GPU. See the [installation guide](docs/USAGE.md#packaged-previews) for first launch and download verification.
 
-**Which version do I need?** These guides follow `main`. The v0.5.5 installers predate model library scanning, shareable skills, the scene planner and [in-app updates](docs/design/DESKTOP_UPDATES.md). Install the first updater-enabled desktop build manually. See [feature availability](docs/USAGE.md#feature-availability) for setup steps by version.
+**Which version do I need?** Use v0.6.0 or later for model library scanning, shareable skills, scene planning and optional cloud chat. If you have v0.5.5 or earlier, install the new desktop app manually once to get [in-app updates](docs/design/DESKTOP_UPDATES.md). See [feature availability](docs/USAGE.md#feature-availability) for setup steps by version.
 
 To build from source instead, you need a Mac with Apple silicon, or x86-64 Linux or WSL2 with an NVIDIA GPU. Linux and WSL2 are experimental. [Requirements](docs/USAGE.md#requirements)
 
@@ -190,7 +190,7 @@ Choose each [role](docs/ASSISTANT_MODELS.md#choose-local-models-by-role) indepen
 | --- | --- | --- |
 | Reads the timeline and calls tools | Splits scripts, casts and directs | Checks previews with a compatible adapter |
 
-**Optional cloud features (available in builds with the linked changes).** [Cloud chat (#24)](https://github.com/xiaozealer/kakapo/pull/24) lets you use your own OpenAI or Anthropic API key for one conversation. [Direct passage (#26)](https://github.com/xiaozealer/kakapo/pull/26) adds voice suggestions and scene drafts for selected lines. [Check what text goes to the provider](docs/USAGE.md#feature-availability). Audio rendering stays local.
+**Optional cloud chat.** Use your own OpenAI or Anthropic API key for [one conversation](docs/ASSISTANT.md#start-a-cloud-chat). [Direct passage](docs/ASSISTANT.md#direct-a-passage-with-the-chat-model) adds voice suggestions and scene drafts for selected lines. [Check what text goes to the provider](docs/USAGE.md#feature-availability). Audio rendering stays local.
 
 ## Build on the studio
 

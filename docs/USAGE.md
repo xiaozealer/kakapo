@@ -7,17 +7,17 @@ Start with [Last Train Home](../README.md#try-the-scene). It’s a 16-second mix
 ## Feature availability
 
 - **[v0.5.5 installers](https://github.com/xiaozealer/kakapo/releases/tag/v0.5.5)** — Choose **Models → Add model → Use local files** (or **Use local files or server**) for a single supported chat, Whisper or VITS folder.
-- **Source builds from `main`** — Choose **Models → Scan a folder** to [find compatible weights](MODELS.md#reuse-a-model-you-already-have) in a ComfyUI, audio.cpp or Hugging Face library. The scan works offline. Review missing files before linking a model. Runtime setup can still require a download. You can also use [shareable skills](ASSISTANT.md#share-a-skill), the [community catalog](COMMUNITY.md#community-registry) and [scene planning](ASSISTANT.md#produce-scenes-from-a-book).
+- **v0.6.0 and later** — Choose **Models → Scan a folder** to [find compatible weights](MODELS.md#reuse-a-model-you-already-have) in a ComfyUI, audio.cpp or Hugging Face library. The scan works offline. Review missing files before linking a model. Runtime setup can still require a download. You can also use [shareable skills](ASSISTANT.md#share-a-skill), the [community catalog](COMMUNITY.md#community-registry) and [scene planning](ASSISTANT.md#produce-scenes-from-a-book).
 - **Signed desktop updates** — The [updater](design/DESKTOP_UPDATES.md) requires a packaged build with an embedded verification key. Install your first such build manually.
 
 ### Optional cloud features
 
-These controls require a build that includes the linked changes. Neither is available in v0.5.5. Local inference remains the default.
+Cloud chat and passage direction are optional in v0.6.0 and later. Local inference remains the default.
 
 | Task | Where to start |
 | --- | --- |
-| [Use cloud chat (#24)](https://github.com/xiaozealer/kakapo/pull/24) | In a personal project, choose **AI Kakapo → Use cloud model…** and supply your OpenAI or Anthropic API key. [Start a fresh chat](https://github.com/xiaozealer/kakapo/blob/a5848cb0a379c4fec273f29d2ff8d2139b9f1803/docs/ASSISTANT.md#start-a-cloud-chat) with request and token limits. The local defaults for other chats stay in place. |
-| [Direct a passage (#26)](https://github.com/xiaozealer/kakapo/pull/26) | In a cloud chat for a saved chapter, choose **Direct passage…**, select lines and a skill, then request [voice suggestions or an editable scene plan](https://github.com/xiaozealer/kakapo/blob/ae6a7abb369cb59d8e407a5f89f346b3646b8228/docs/ASSISTANT.md#direct-a-passage-with-the-chat-model). Review the request and choose **Send once**. Listen to a local preview before applying a scene. |
+| Use cloud chat | In a personal project, choose **AI Kakapo → Use cloud model…** and supply your OpenAI or Anthropic API key. [Start a fresh chat](ASSISTANT.md#start-a-cloud-chat) with request and token limits. The local defaults for other chats stay in place. |
+| Direct a passage | In a cloud chat for a saved chapter, choose **Direct passage…**, select lines and a skill, then request [voice suggestions or an editable scene plan](ASSISTANT.md#direct-a-passage-with-the-chat-model). Review the request and choose **Send once**. Listen to a local preview before applying a scene. |
 
 **What leaves your computer?** Cloud chat sends messages, selected skill guidance and relevant text such as script lines or a timed transcript. Speaker and track names may be included. Passage direction also sends the approved brief and can include timing and voice controls. Recordings, voice samples, attachments and earlier chats stay local. The API key stays in memory for the connection. Provider charges and retention policies apply.
 
