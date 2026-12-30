@@ -78,7 +78,7 @@ Open [GitHub Releases](https://github.com/xiaozealer/kakapo/releases) and expand
 
 **Updating Kakapo** · In desktop builds with [signed updates](design/DESKTOP_UPDATES.md), choose **Settings → General → Check for updates…**. Daily checks are optional. You decide when to download and restart. Version 0.5.5 and earlier need one more manual installation to get the updater.
 
-**Verify your download.** Compare the SHA-256 checksum with the one on the release page. The Mac preview is ad hoc signed and has not been notarized. Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+**Verify your download.** Compare the SHA-256 checksum with the one on the release page. The original v0.6.0 Mac download is ad hoc signed. Later releases can use [Apple notarization](design/MAC_SIGNING.md). Windows SmartScreen may warn about the unsigned installer. If you cannot establish that the download is trustworthy, [install from source](#setup) instead. See [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
 
 **Mac preview builds** · On Apple silicon, open the DMG and drag Kakapo to Applications. At first launch, choose **Download Editor** (about 80 MB) or **Editor + AI Tools**. To add AI tools later, choose **Kakapo → Download AI Tools…**, then reopen the app. Use **Models** to download the models you want. Once installed, the editor starts offline. To try a project, download [Last Train Home](media/last-train.vsproj) separately. The app stores your workspace in `~/.local/share/kakapo` by default.
 
@@ -94,7 +94,7 @@ bash scripts/make_dmg.sh
 
 The disk image and SHA-256 file appear in `dist/`. Without further settings the image is signed ad hoc.
 
-To build one that opens without a Gatekeeper warning, install a **Developer ID Application** certificate and save notary credentials once with `xcrun notarytool store-credentials kakapo`. Then build with both settings:
+For a local Developer ID build, install a **Developer ID Application** certificate and save notary credentials once with `xcrun notarytool store-credentials kakapo`. Then build with both settings:
 
 ```bash
 KAKAPO_SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" KAKAPO_NOTARY_PROFILE=kakapo bash scripts/make_dmg.sh

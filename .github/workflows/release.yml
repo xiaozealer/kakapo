@@ -47,7 +47,7 @@ jobs:
       mac: ${{ steps.upload.outputs.mac }}
     if: github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 100
     environment: release
     permissions:
       actions: read
@@ -59,7 +59,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            scripts/mac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.BUILD_SHA }}
@@ -88,12 +90,22 @@ jobs:
       - name: Build the Linux setup program from the same revision
         working-directory: source
         run: bash scripts/make_installers.sh "$TAG"
+      # Run only the signer from protected main. Build steps and tagged scripts get no Apple credentials.
+      - name: Sign, notarize and verify the Mac download
+        env:
+          KAKAPO_APPLE_TEAM_ID: ${{ vars.KAKAPO_APPLE_TEAM_ID }}
+          KAKAPO_MAC_P12_BASE64: ${{ secrets.KAKAPO_MAC_P12_BASE64 }}
+          KAKAPO_MAC_P12_PASSWORD: ${{ secrets.KAKAPO_MAC_P12_PASSWORD }}
+          KAKAPO_APPLE_ID: ${{ secrets.KAKAPO_APPLE_ID }}
+          KAKAPO_APPLE_APP_PASSWORD: ${{ secrets.KAKAPO_APPLE_APP_PASSWORD }}
+        run: python3 -I scripts/mac/sign_release.py --release
       - name: Recheck the tag and CI before attaching the Mac and Linux installers
         id: upload
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 -I .github/scripts/release_guard.py
+          (cd source/dist && shasum -a 256 -c "Kakapo-$TAG-macOS-arm64.dmg.sha256")
           python3 -I .github/scripts/release_assets.py
 
   # Attach the native desktop packages once the Mac and Linux uploads succeed.

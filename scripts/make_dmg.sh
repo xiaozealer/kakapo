@@ -54,27 +54,15 @@ if find "$APP" \( -name site-packages -o -name '*.safetensors' -o -name '*.gguf'
   exit 1
 fi
 ln -s /Applications "$TMP/image/Applications"
-if [ "$IDENTITY" = - ]; then codesign --force --sign - "$APP"
+if [ "$IDENTITY" = - ]; then
+  codesign --force --sign - "$APP"
+  codesign --verify --deep --strict "$APP"
+  "$APP/Contents/MacOS/Kakapo" --self-test
+  hdiutil create -quiet -volname Kakapo -fs HFS+ -format UDZO -srcfolder "$TMP/image" "$TMP/$BASE.dmg"
+  hdiutil verify -quiet "$TMP/$BASE.dmg"
 else
-  # Sign inside out so the hardened app and its embedded framework have the same team.
-  framework="$APP/Contents/Frameworks/Sparkle.framework"
-  if [ -d "$framework" ]; then
-    for component in XPCServices/Downloader.xpc XPCServices/Installer.xpc Autoupdate Updater.app; do
-      codesign --force --options runtime --timestamp --sign "$IDENTITY" "$framework/Versions/Current/$component"
-    done
-    codesign --force --options runtime --timestamp --sign "$IDENTITY" "$framework"
-  fi
-  codesign --force --options runtime --timestamp --entitlements scripts/mac/Kakapo.entitlements --sign "$IDENTITY" "$APP"
-fi
-codesign --verify --deep --strict "$APP"
-"$APP/Contents/MacOS/Kakapo" --self-test
-hdiutil create -quiet -volname Kakapo -fs HFS+ -format UDZO -srcfolder "$TMP/image" "$TMP/$BASE.dmg"
-hdiutil verify -quiet "$TMP/$BASE.dmg"
-if [ "$IDENTITY" != - ]; then codesign --timestamp --sign "$IDENTITY" "$TMP/$BASE.dmg"; fi
-if [ -n "$PROFILE" ]; then
-  xcrun notarytool submit "$TMP/$BASE.dmg" --keychain-profile "$PROFILE" --wait
-  xcrun stapler staple "$TMP/$BASE.dmg"  # fails when Apple did not accept the image
-  spctl --assess --type open --context context:primary-signature --verbose "$TMP/$BASE.dmg"
+  python3 -I scripts/mac/sign_release.py --local "$TMP/image" "$TMP/$BASE.dmg"
+  "$APP/Contents/MacOS/Kakapo" --self-test
 fi
 mv "$TMP/$BASE.dmg" "$OUT/"
 (cd "$OUT" && shasum -a 256 "$BASE.dmg" > "$BASE.dmg.sha256")
