@@ -99,6 +99,10 @@ Use the private reporting process in [SECURITY.md](SECURITY.md) for security pro
 
 ## Building release installers
 
+[Configure Mac signing and notarization](../docs/design/MAC_SIGNING.md) once in the protected
+release environment. Apple checks the Mac download for both drafts and published rebuilds
+when signing is enabled. Missing credentials after setup block the upload.
+
 Choose a commit on protected `main` that passed push CI. An administrator creates
 a protected tag such as `v1.2.3`, `v1.2.3-preview` or `v1.2.3-preview.2`.
 Check the commit and spelling before creating the tag. Tags are public and permanent.
