@@ -26,7 +26,7 @@ const projectLink = (() => {
   // Studio still reviews direct links with a query and checks DNS and each redirect at download time.
   function webLink(value) {
     if (!value || value.url.includes("?") || !value.host.includes(".") ||
-        /(?:^|\.)(?:localhost|local|internal|home|lan|\d+)$/i.test(value.host)) return null;
+        /(?:^|\.)(?:localhost|local|internal|home|lan|home\.arpa|invalid|test|onion|\d+)$/i.test(value.host)) return null;
     return page + encodeURIComponent(value.url).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16));
   }
   return {parse, webLink, appLink: value => app + encodeURIComponent(value.url)};
