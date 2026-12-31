@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#101717;color:#f5f5eb;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(1090px,90%);margin:auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid #34413e}
+.brand{font-size:23px;letter-spacing:-.04em;font-weight:700;text-decoration:none}
+a{color:inherit;text-underline-offset:4px}
+a:hover,button:hover{color:#c2f4a5}
+h1,h2{font:normal clamp(46px,6vw,80px)/1.05 Georgia,serif;letter-spacing:-.047em;margin:.55em 0 .38em}
+h2{font-size:clamp(34px,4vw,48px)}
+p{margin:.6em 0 1.4em;color:#d2ddd8}
+small,.hint,footer{font-size:14px;color:#acbab6}
+.tag{font-size:12px;color:#c2f4a5;letter-spacing:.13em;font-weight:650}
+.action{display:block;width:100%;text-align:center;background:#c2f4a5;color:#14230f;text-decoration:none;font-weight:700;border-radius:10px;padding:13px 12px;margin:20px 0 14px}
+.action:hover{background:#dcffc9;color:#14230f}
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin:36px 0}
+article{display:flex;flex-direction:column}
+article .action{margin-top:auto}
+article img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:50% 48%;border-radius:10px;border:1px solid #34413e;margin-bottom:20px}
+article h2 a{text-decoration:none}
+footer{border-top:1px solid #34413e;border-bottom:none}
+.review{max-width:550px;overflow-wrap:anywhere}
+.review section{padding:8vh 0}
+.review h1{font-size:clamp(34px,4vw,48px);margin:18px 0 30px}
+.source{border:1px solid #415952;border-radius:10px;padding:16px 20px;background:#182320;margin-bottom:24px}
+.source strong,.source bdi{display:block}
+.source strong{font-size:20px;color:#c2f4a5}
+.source bdi{font:14px/1.5 ui-monospace,monospace;padding-top:6px}
+button,input{background:transparent;color:inherit;font:inherit;border:1px solid #658177;width:100%;padding:11px;border-radius:9px}
+button{cursor:pointer}
+@media(max-width:690px){.demos{grid-template-columns:1fr}main{max-width:510px}header{padding:16px 0}}

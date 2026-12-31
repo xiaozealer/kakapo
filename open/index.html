@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Open a shared project · Kakapo</title>
+<link rel="stylesheet" href="../gallery.css">
+<main class="review">
+<header><a href="../" class="brand">Kakapo</a><a href="https://github.com/xiaozealer/kakapo/releases/latest">Get Kakapo ↗</a></header>
+<section id="invalid">
+<h1>Project link unavailable</h1>
+<p>Ask the sender for a complete link to a public .vsproj file.</p>
+<noscript>Enable JavaScript to review this project address.</noscript>
+</section>
+<section hidden id="review">
+<span class="tag">SHARED PROJECT</span>
+<h1><bdi id="file"></bdi></h1>
+<div class="source"><small>Hosted by</small><strong id="host"></strong><bdi id="path"></bdi></div>
+<p><strong>Unverified file.</strong> Only open projects from people you trust. Kakapo doesn’t host or verify this file. The file host and any redirects will see your IP address when you download.</p>
+<a class="action" id="open">Open in Kakapo ↗</a>
+<p class="hint">Review the address in Studio before downloading. If the app doesn’t open, paste this page’s link into <b>New Project → Open Project Link</b>.</p>
+<button id="copy">Copy direct file URL</button>
+<input id="fallback" aria-label="Direct file URL" readonly hidden>
+<p class="hint">For older builds, use the direct URL to download the file yourself, then choose <b>Open Project File</b>.</p>
+</section>
+</main>
+<script src="./project-link.js"></script>
+<script src="./review.js"></script>
+</html>
