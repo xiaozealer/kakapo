@@ -100,7 +100,7 @@ def test_restricted_repository_defaults():
     assert settings["repository"]["allow_auto_merge"] is False
     assert settings["actions"] == {"enabled": True, "allowed_actions": "selected", "sha_pinning_required": True}
     assert settings["workflow"] == {"default_workflow_permissions": "read", "can_approve_pull_request_reviews": False}
-    assert settings["fork_approval"] == {"approval_policy": "all_external_contributors"}
+    assert settings["fork_approval"] == {"approval_policy": "first_time_contributors_new_to_github"}
     assert settings["release"]["deployment_branch_policy"] == {"protected_branches": False, "custom_branch_policies": True}
     assert settings["release_branch"] == {"name": "main", "type": "branch"}
 
