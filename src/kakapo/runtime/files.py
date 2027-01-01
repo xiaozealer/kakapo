@@ -82,10 +82,11 @@ def _write_note(target: Path, f, size) -> bool:
 IGNORED_DIRS = ("__pycache__",)
 IGNORED_FILES = (".DS_Store",)
 IGNORED_SUFFIXES = (".pyc",)
+ATTRIBUTES_PREFIX = "._"  # macOS's attribute files on a disk that cannot store attributes (exFAT)
 
 
 def _ignored(name: str) -> bool:
-    return name in IGNORED_FILES or name.endswith(IGNORED_SUFFIXES) or (name.startswith(".") and name.endswith(".sha256"))
+    return name in IGNORED_FILES or name.startswith(ATTRIBUTES_PREFIX) or name.endswith(IGNORED_SUFFIXES) or (name.startswith(".") and name.endswith(".sha256"))
 
 
 def tree_files(folder) -> list:
@@ -105,8 +106,8 @@ def tree_hash(folder, should_stop=None) -> str:
     """The sha256 of a folder's content, what an `unpack` entry's sha256 pins. One sha256 is fed, for each file in the
     order of its relative POSIX path (sorted by its UTF-8 bytes): the path in UTF-8, a NUL byte, the file's size in
     bytes as decimal ASCII digits, a NUL byte, then the file's bytes. Folders themselves (empty ones included), file
-    times and modes do not count; `__pycache__` folders, `*.pyc` files, `.DS_Store` and the studio's `.<name>.sha256`
-    notes are left out. A symlink counts as what it points to."""
+    times and modes do not count; `__pycache__` folders, `*.pyc` files, `.DS_Store`, `._*` files and the studio's
+    `.<name>.sha256` notes are left out. A symlink counts as what it points to."""
     h = hashlib.sha256()
     for rel, full in tree_files(folder):
         h.update(rel.encode("utf-8") + b"\0" + str(full.stat().st_size).encode("ascii") + b"\0")
@@ -282,7 +283,7 @@ def _unpack(archive: Path, target: Path, sha256: str = "", should_stop=None, kin
                     if p.is_absolute() or ".." in p.parts or name.startswith(("/", "\\")):
                         raise FilesError(f"{archive.name} names a file outside its folder ({name}).")
                 z.extractall(tmp)
-        top = [p for p in tmp.iterdir() if p.name != "__MACOSX"]
+        top = [p for p in tmp.iterdir() if p.name != "__MACOSX" and not p.name.startswith(ATTRIBUTES_PREFIX)]
         src = top[0] if len(top) == 1 and top[0].is_dir() else tmp
         if sha256:
             got = tree_hash(src, should_stop)

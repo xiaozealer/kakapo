@@ -160,7 +160,7 @@ size_mb = 4800
 # (noted, or remembered for the process when the folder is read-only). With unpack, sha256 is the TREE HASH of the
 # unpacked content, not of the archive: one sha256 fed, per file in order of its relative POSIX path (sorted by UTF-8
 # bytes), path (UTF-8) NUL size (decimal ASCII) NUL bytes; folders, times and modes do not count; __pycache__/,
-# *.pyc, .DS_Store and .<name>.sha256 notes are left out; symlinks count as their target.
+# *.pyc, .DS_Store, ._* and .<name>.sha256 notes are left out; symlinks count as their target.
 # `python -m kakapo.runtime.files --tree-hash <folder>` / `--file-hash <file>` compute them.
 # size_mb of the entry defaults to the files' sum. store = "torch_hub" (the studio's own models only)
 # keeps them in PyTorch's hub cache instead of <models>/plugins/<id>/<name>/.

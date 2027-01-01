@@ -156,6 +156,25 @@ class Fetch(FilesCase):
             fl.fetch(Path(self.ws) / "w", [mf.File("code", f"{self.srv.url}/evil.zip", sha(evil.getvalue()), 0, "zip")])
         self.assertFalse((Path(self.ws) / "outside.txt").exists())
 
+    def test_macos_attribute_files_beside_an_unpacked_folder_do_not_count(self):
+        """On exFAT macOS writes a hidden `._<name>` beside each new file and folder; here the archive carries them."""
+        import tarfile
+
+        names = ["._top", "top/._pkg", *(f"top/{n}" for n in CODE), "top/._hubconf.py", "top/pkg/._model.py"]
+        zipped, tarred = io.BytesIO(), io.BytesIO()
+        with zipfile.ZipFile(zipped, "w") as z, tarfile.open(fileobj=tarred, mode="w:gz") as t:
+            for name in names:
+                body = CODE.get(name.removeprefix("top/"), b"attributes")
+                z.writestr(name, body)
+                info = tarfile.TarInfo(name)
+                info.size = len(body)
+                t.addfile(info, io.BytesIO(body))
+        for kind, blob in (("zip", zipped), ("tar.gz", tarred)):
+            self.srv.blobs[f"/mac.{kind}"] = blob.getvalue()
+            folder = Path(self.ws) / kind
+            fl.fetch(folder, [mf.File("code", f"{self.srv.url}/mac.{kind}", TREE, 0, kind)])
+            self.assertTrue((folder / "code/hubconf.py").is_file())
+
     def test_a_tar_gz_keeps_a_program_runnable_and_holds_no_links(self):
         """A program's release (audio.cpp's): a tar.gz with one top folder; a file that ran still runs once unpacked."""
         import os
@@ -298,6 +317,8 @@ class Adopt(FilesCase):
         (b / "pkg/__pycache__/model.cpython-313.pyc").write_bytes(b"x")
         (b / "stray.pyc").write_bytes(b"x")
         (b / ".DS_Store").write_bytes(b"x")
+        (b / "._hubconf.py").write_bytes(b"x")
+        (b / "pkg/._model.py").write_bytes(b"x")
         (b / ".code.sha256").write_text("{}")
         (b / "empty").mkdir()
         self.assertEqual(fl.tree_hash(a), TREE)

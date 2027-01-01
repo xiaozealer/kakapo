@@ -1185,9 +1185,9 @@ again of the same tag still matches, and a folder a library unpacked itself is r
 is one SHA-256 fed, for each file in order of its path relative to the folder (POSIX `/` separators, sorted by the
 path's UTF-8 bytes), with the path in UTF-8, a NUL byte, the file's size in bytes as decimal ASCII digits, a NUL byte,
 and the file's bytes. Folders themselves, empty ones included, and file times and modes do not count; `__pycache__`
-folders, `*.pyc` files, `.DS_Store` and the studio's `.<name>.sha256` notes are left out; a symlink counts as what it
-points to. Set-up unpacks a fetched archive, checks its tree hash, and keeps it only when it matches. Compute the values
-to write with
+folders, `*.pyc` files, `.DS_Store`, `._*` files (macOS writes them on exFAT) and the studio's `.<name>.sha256` notes
+are left out; a symlink counts as what it points to. Set-up unpacks a fetched archive, checks its tree hash, and keeps
+it only when it matches. Compute the values to write with
 
 ```
 python -m kakapo.runtime.files --tree-hash <unpacked folder>
