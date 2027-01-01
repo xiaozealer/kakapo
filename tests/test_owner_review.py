@@ -1,4 +1,7 @@
+import http.server
+import json
 import runpy
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -7,6 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1] / ".github"
 gate = SimpleNamespace(**runpy.run_path(str(ROOT / "scripts/owner_review.py")))
+github = SimpleNamespace(**gate.helpers)
 OWNER = 7194066
 OTHER = 42
 HEAD = "a" * 40
@@ -63,3 +67,51 @@ def test_gate_posts_on_exact_commit_and_rechecks_the_head():
         gate.check(api, "/repos/a/b", 1, "https://example.org/check")
         assert [s["state"] for _, s in sent] == (["pending", "success"] if next_pull == pull else ["pending"])
         assert all(p == f"/repos/a/b/statuses/{HEAD}" and s["context"] == "kakapo/owner-review" for p, s in sent)
+
+
+def test_the_job_checks_out_every_script_it_runs():
+    step = yaml.load((ROOT / "workflows/owner-review.yml").read_text(), Loader=yaml.BaseLoader)["jobs"]["owner-review"]["steps"][0]
+    assert set(step["with"]["sparse-checkout"].split()) == {"/.github/scripts/owner_review.py", "/.github/scripts/github_api.py"}
+
+
+def test_all_pages_are_read():
+    items = list(range(250))
+
+    def get(path):
+        page = int(path.rpartition("=")[2])
+        return items[(page - 1) * 100:page * 100]
+    assert github.pages(SimpleNamespace(get=get), "/things") == items
+    with pytest.raises(github.GitHubError):
+        github.pages(SimpleNamespace(get=lambda path: {"message": "no"}), "/things")
+
+
+@pytest.mark.parametrize("answers, calls", [([502, 200], 2), ([301], 1), ([404], 1)])
+def test_the_client_retries_outages_and_never_forwards_its_token(answers, calls, monkeypatch):
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setattr("time.sleep", lambda seconds: None)
+    seen, left = [], list(answers)
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.path)
+            data = json.dumps({"ok": True}).encode()
+            self.send_response(left.pop(0) if left else 200)
+            self.send_header("Location", "/elsewhere")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as web:
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        client = github.GitHub(f"http://127.0.0.1:{web.server_port}", "test-token")
+        if answers[-1] == 200:
+            assert client.get("/start") == {"ok": True}
+        else:
+            with pytest.raises(github.GitHubError) as error:
+                client.get("/start")
+            assert "test-token" not in str(error.value)
+        web.shutdown()
+    assert seen == ["/start"] * calls

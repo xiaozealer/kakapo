@@ -4,7 +4,7 @@ import os
 import runpy
 from pathlib import Path
 
-helpers = runpy.run_path(str(Path(__file__).resolve().parents[2] / "scripts/cla_gate.py"))
+helpers = runpy.run_path(str(Path(__file__).resolve().with_name("github_api.py")))
 OWNER_ID = 7194066  # xiaozealer. Account IDs survive login changes.
 CONTEXT = "kakapo/owner-review"
 

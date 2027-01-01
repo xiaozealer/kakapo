@@ -10,5 +10,5 @@ include scripts/sync_shim.py scripts/sync_rules.py
 include .python-version
 recursive-include requirements *.txt
 # Keep the contribution guide and offline workflow tests usable from the source archive.
-include docs/CONTRIBUTION_RIGHTS.md scripts/cla_gate.py .github/repository.json
+include docs/CONTRIBUTION_RIGHTS.md .github/repository.json
 include .github/scripts/release_guard.py .github/workflows/*.yml .github/rulesets/*.json

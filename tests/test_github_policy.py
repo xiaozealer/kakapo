@@ -11,6 +11,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1] / ".github"
 ACTIONS = 15368
+CLA_ASSISTANT = 128106
 CI = {"test", "plugins", "windows-launcher", "mac-install"}
 SKIPPED = {"STUDIO": "skipped", "UNIT": "skipped", "BROWSER": "skipped"}
 
@@ -40,8 +41,9 @@ def test_main_requires_pull_requests_and_checks_matching_real_jobs():
     # A change to main alone should not invalidate a PR's passing checks.
     assert required["strict_required_status_checks_policy"] is False
     checks = required["required_status_checks"]
-    assert {c["context"] for c in checks} == CI | {"kakapo/cla", "kakapo/owner-review"}
-    assert len(checks) == len(CI) + 2 and all(c["integration_id"] == ACTIONS for c in checks)
+    # Each check counts only from the app that owns it, so no workflow can report the CLA as signed.
+    assert len(checks) == len(CI) + 2
+    assert {c["context"]: c["integration_id"] for c in checks} == dict.fromkeys(CI | {"kakapo/owner-review"}, ACTIONS) | {"license/cla": CLA_ASSISTANT}
     ci = workflow("ci")
     assert "pull_request" in ci["on"] and "pull_request_target" not in ci["on"]
     assert ci["on"]["push"]["branches"] == ["main"]
@@ -50,7 +52,6 @@ def test_main_requires_pull_requests_and_checks_matching_real_jobs():
         assert "continue-on-error" not in ci["jobs"][key]
         # A skipped job counts as passed. `test` always runs and fails if the plan did, so only the plan can skip the others.
         assert ci["jobs"][key]["if"] == ("always()" if key == "test" else "needs.plan.outputs.docs_only != 'true'")
-    assert "kakapo/cla" in (ROOT.parent / "scripts/cla_gate.py").read_text()
 
 
 def test_the_required_test_job_covers_every_other_part_of_ci():
@@ -111,11 +112,11 @@ def test_workflow_permissions_runners_and_pins():
     allowed = {"actions/checkout", "actions/setup-python", "actions/setup-node"}
     assert set(settings["patterns_allowed"]) == {f"{action}@*" for action in allowed}
     files = [p for p in (ROOT / "workflows").iterdir() if p.suffix in (".yml", ".yaml")]
-    assert {p.name for p in files} == {"ci.yml", "cla.yml", "desktop-preview.yml", "release.yml", "release-published.yml", "owner-review.yml", "review-signal.yml", "retry-mac.yml"}
+    assert {p.name for p in files} == {"ci.yml", "desktop-preview.yml", "release.yml", "release-published.yml", "owner-review.yml", "review-signal.yml", "retry-mac.yml"}
     for file in files:
         doc = workflow(file.stem)
         for key, job in doc["jobs"].items():
-            assert job.get("name", key) != "kakapo/cla"
+            assert job.get("name", key) not in ("license/cla", "kakapo/owner-review")
             if file.stem == "desktop-preview":
                 assert job["runs-on"] == "${{ matrix.os }}"
                 assert job["strategy"]["matrix"] == {"os": ["windows-2025", "ubuntu-22.04", "ubuntu-24.04"]}
@@ -130,7 +131,7 @@ def test_workflow_permissions_runners_and_pins():
             rights = job.get("permissions", doc.get("permissions"))
             assert isinstance(rights, dict)
             writes = {k for k, v in rights.items() if v == "write"}
-            expected = {"ci": set(), "desktop-preview": set(), "cla": {"statuses"}, "owner-review": {"statuses"}, "review-signal": set(),
+            expected = {"ci": set(), "desktop-preview": set(), "owner-review": {"statuses"}, "review-signal": set(),
                         "retry-mac": {"actions"}, "release-published": {"actions"},
                         "release": {"contents"} if key in ("prepare", "mac", "setup", "desktop", "updates") else set()}
             assert writes == expected[file.stem]

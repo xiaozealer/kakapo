@@ -55,8 +55,8 @@
             "integration_id": 15368
           },
           {
-            "context": "kakapo/cla",
-            "integration_id": 15368
+            "context": "license/cla",
+            "integration_id": 128106
           },
           {
             "context": "kakapo/owner-review",

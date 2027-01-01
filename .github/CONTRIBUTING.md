@@ -10,7 +10,7 @@ use Apache-2.0 without a CLA. See [Contribution terms](#contribution-terms) belo
 
 Pull requests opened by anyone other than @xiaozealer require that account’s GitHub **Approve** review
 on the latest commit. New commits require a fresh approval. The owner’s own pull requests skip this
-review only. CI and the contribution rights check apply to everyone, including the owner.
+review only. CI applies to everyone, including the owner.
 
 The required `kakapo/owner-review` check reads GitHub reviews from the protected branch. If a review
 event is delayed, the maintainer can run **Actions → Owner review → Run workflow** on main with the PR number.
@@ -76,21 +76,21 @@ Use the [license map](../docs/LICENSING-SCOPE.md) to identify the affected compo
 
 - **Studio** · Submit original Studio changes under [AGPL-3.0-only](../LICENSE). For substantive code,
   tests, documentation or other original work, each rights holder must accept the [Studio CLA](../docs/CLA.md#acceptance)
-  before merge, in a separate comment from their own account. Use the version on the target branch.
-  Link your existing acceptance if the version and your capacity are unchanged. A checkbox or Git sign-off alone does not establish acceptance.
+  before merge. CLA Assistant comments on your pull request with a link. Sign in with GitHub there and agree once.
+  A checkbox or Git sign-off alone does not establish acceptance.
 - **SDK** · By intentionally submitting SDK material for inclusion, you contribute it under
   [Apache-2.0](../sdk/LICENSE). This covers the shared manifest rules, shim copies and SDK starter
   material. No Studio CLA applies to that material.
 - **Mixed changes** · Identify the Studio and SDK portions separately. Split them into separate pull
-  requests where practical. Apply the Studio CLA only to the substantive Studio portion.
+  requests where practical. The Studio CLA applies only to the Studio portion.
 - **Other contributions** · Bug reports, suggestions, trivial spelling or formatting fixes and independent
   plugins need no CLA. Separately licensed plugin workers keep their declared terms. Submit changes to
   IndexTTS separately under its own terms. See [NOTICE](../NOTICE).
 
-The maintainer checks scope, authorship and acceptance after the final push and records the decision for that
-commit. The required status `kakapo/cla` holds the merge until then. SDK-only changes pass by themselves.
-A later push needs a new decision, and your acceptance stays valid.
-[The contribution rights check](../docs/CONTRIBUTION_RIGHTS.md) has the steps for contributors and the maintainer.
+The required check `license/cla` turns green once every commit author has agreed. It stays green after later pushes
+unless a new author appears. It cannot tell SDK-only or trivial changes apart, so it asks there too. Tell the maintainer
+if you would rather not sign for one of those. The maintainer checks scope, coauthors and sources during review.
+[The contribution rights check](../docs/CONTRIBUTION_RIGHTS.md) explains what the check covers and how it is set up.
 Hold the merge if rights or scope remain unclear. Send private authorization documents only through an agreed private channel.
 
 ## Security
