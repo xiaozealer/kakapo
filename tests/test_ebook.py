@@ -176,6 +176,58 @@ class EbookTest(unittest.TestCase):
         self.assertEqual([c["title"] for c in b["chapters"]], ["第1部分", "第2部分"])  # 5400 + 5400 + 1200: a short last part joins the one before
         self.assertEqual(sum(len(c["text"].split("\n")) for c in b["chapters"]), 20)  # no paragraph cut or lost
 
+    def test_german_txt_is_cut_at_its_headings(self):
+        titles = ["Vorwort", "Prolog", "Teil II", "Erstes Kapitel", "Kapitel 3", "Kapitel 4: Die Stadt",
+                  "Kapitel 5 Der Morgen", "Kapitel 6 - Die Nacht", "Zweiter Teil", "Kapitel XII.", "Epilog – Danach"]
+        with open(self.path("de.txt"), "w", encoding="utf-8") as f:
+            f.write("".join(f"{t}\nEr ging nach Hause.\n" for t in titles))
+        self.assertEqual([c["title"] for c in read_book(self.path("de.txt"))["chapters"]], titles)
+
+    def test_german_heading_forms_found_in_public_domain_books(self):
+        for line in ("Siebentes Kapitel", "Einunddreißigstes Kapitel.", "Elfter Teil", "ZWÖLFTES KAPITEL", "VORWORT",
+                     "Erster Teil. Die transzendentale Ästhetik"):
+            self.assertIsNotNone(ebook.HEADING.match(line), line)
+
+    def test_a_german_volume_heading_prefixes_the_next_chapter(self):
+        for volume in ("Teil II", "Zweiter Teil"):
+            chapters = ebook.chapters_from_paragraphs([volume, "Erstes Kapitel", "Er ging."], False)
+            self.assertEqual([c["title"] for c in chapters], [f"{volume} · Erstes Kapitel"])
+
+    def test_german_headings_with_the_number_first(self):
+        for line in ("1. Kapitel", "1. KAPITEL", "12. Kapitel.", "2. Teil", "2. TEIL", "1. Kapitel: Der Anfang", "1. Kapitel Der Anfang",
+                     "2. Teil – Die Stadt", "3.Kapitel"):
+            self.assertIsNotNone(ebook.HEADING.match(line), line)
+
+    def test_german_headings_with_a_number_word_after(self):
+        for line in ("Kapitel Eins", "KAPITEL ZWÖLF", "Teil Zwei", "Kapitel Dreizehn", "Kapitel Einundzwanzig", "Kapitel Dreißig",
+                     "Kapitel Drei: Die Stadt", "Kapitel Sieben Der Morgen"):
+            self.assertIsNotNone(ebook.HEADING.match(line), line)
+
+    def test_german_introduction_and_afterword_are_headings(self):
+        for line in ("Einleitung", "NACHWORT", "Einleitung.", "Nachwort: Zehn Jahre später"):
+            self.assertIsNotNone(ebook.HEADING.match(line), line)
+
+    def test_german_txt_with_the_number_first_splits_into_chapters(self):
+        paras = ["Einleitung", "Er kam.", "2. Teil", "1. Kapitel", "Er ging.", "2. KAPITEL", "Er blieb.", "Nachwort", "Ende."]
+        self.assertEqual([c["title"] for c in ebook.chapters_from_paragraphs(paras, False)],
+                         ["Einleitung", "2. Teil · 1. Kapitel", "2. KAPITEL", "Nachwort"])
+        for volume in ("1. Teil", "Teil Zwei"):
+            chapters = ebook.chapters_from_paragraphs([volume, "Kapitel Eins", "Er ging."], False)
+            self.assertEqual([c["title"] for c in chapters], [f"{volume} · Kapitel Eins"])
+
+    def test_german_prose_is_no_heading(self):
+        for line in ("Teil der Gruppe blieb zurück.", "Teil 2 des Plans war einfach.", "Kapitel für Kapitel las er weiter.",
+                     "Kapitel 3 handelt von Rosen.", "Erstes Kapitel meines Lebens.", "Prolog ist eine Sprache.",
+                     "Vorwort und Nachwort fehlten.",
+                     "Teil 2 Millionen Euro fehlen.", "Kapitel 3 Absatz 2 regelt das.", "Prolog-Programme sind alt.",
+                     "Teil 3 Prozent", "Teil 2 Millionen Euro", "Kapitel 4 Euro pro Stück",
+                     "1. Teil des Plans war einfach.", "3. Kapitel und Verse kannte er auswendig.", "2. Teil Millionen Euro",
+                     "1. Kapitel lesen", "1. Teilnahme bestätigen", "1. Äpfel kaufen", "2. Der Mann ging.",
+                     "Kapitel eins handelt von Rosen.", "Teil acht Stunden später", "Teil Zwei des Plans war einfach.",
+                     "Kapitel Einsamkeit", "Teil Vier Millionen Euro", "Einleitung und Schluss fehlten.", "Einleitung des Herausgebers fehlt.",
+                     "Nachwort-Entwürfe sind alt."):
+            self.assertIsNone(ebook.HEADING.match(line), line)
+
     def test_html_markdown_docx_and_fb2(self):
         with open(self.path("b.html"), "w", encoding="utf-8") as f:
             f.write("<html><head><title>网页书</title></head><body><h1>第一章</h1><p>一。</p><h1>第二章</h1><p>二。</p><script>x()</script></body></html>")

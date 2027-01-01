@@ -8,8 +8,9 @@ script's directions stay with it and are never read out: `stage_direction` is wh
 import re
 from dataclasses import dataclass, replace
 
-from kakapo import llm
+from kakapo import language, llm
 from kakapo.casting import cast as casting
+from kakapo.languages import PACKS
 from kakapo.storage import read_json, write_json
 
 MOODS = ["neutral", "happy", "angry", "sad", "melancholic", "surprised", "fearful", "disgusted"]  # melancholic: low, subdued (the model's 低落)
@@ -43,13 +44,15 @@ def _first_person(text):
 
 ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr", "vs", "etc", "no", "mt", "capt", "col", "gen", "lt", "sgt", "e.g", "i.e"}
 MAX_LINE = {False: 60, True: 220}  # characters a line may reach when short pieces are joined: Chinese text / text with spaces
+JOIN_CONTEXT = 60  # characters a language pack sees on each side of a full stop: the whole text would be searched at every one
 STOPS = ".!?…؟۔।॥։።"  # what ends a sentence in text with spaces
 
 
 @dataclass(frozen=True)
 class Rules:
     """What the splitter takes for granted about a text. RULES are the built-in ones; a book adds to them or changes them
-    (Rules.of(its script_options)), so a language or a script's own habits need no change here."""
+    (Rules.of(its script_options)), and a text in a language of kakapo.languages adds that language's (for_text), so a
+    language or a script's own habits need no change here."""
     narrators: frozenset = frozenset(NARRATION_NAMES)  # names that mean the narration
     unnamed: frozenset = frozenset(UNNAMED)  # names that name nobody
     pronouns: frozenset = frozenset(PRONOUNS)  # whoever speaks in this text, never a character of the bank
@@ -60,6 +63,7 @@ class Rules:
     script_lines: int = 2  # a text is a script when at least this many of its lines name a speaker,
     script_share: float = 0.75  # and this share of them
     line_length: tuple = (MAX_LINE[False], MAX_LINE[True])  # characters joined into one line: Chinese-style text / with spaces
+    pack: object = None  # the language's module (kakapo.languages), set by for_language: not a book's option
 
     ADDED = ("narrators", "unnamed", "pronouns", "abbreviations")
 
@@ -68,7 +72,7 @@ class Rules:
         """The rules with a book's script_options over them, checked: lists of words are added to the built-in ones, everything
         else replaces it. ValueError says what is wrong."""
         given, out = dict(given or {}), {}
-        if unknown := set(given) - set(cls.__dataclass_fields__):
+        if unknown := set(given) - (set(cls.__dataclass_fields__) - {"pack"}):
             raise ValueError(f"unknown script options: {', '.join(sorted(unknown))}")
         for k, v in given.items():
             if k in (*cls.ADDED, "first_person", "moods"):
@@ -95,6 +99,18 @@ class Rules:
                     raise ValueError(f"{k} must be {'two numbers' if pair else 'a number'} from {low} to {high}")
                 out[k] = tuple(values) if pair else v
         return replace(RULES, **out)
+
+    def for_language(self, code):
+        """These rules with those of the language's pack added; unchanged for a language that has none."""
+        pack = PACKS.get(code)
+        if pack is None:
+            return self
+        return replace(self, pack=pack, abbreviations=self.abbreviations | pack.ABBREVIATIONS, pronouns=self.pronouns | pack.PRONOUNS,
+                       first_person=tuple(dict.fromkeys((*self.first_person, *pack.FIRST_PERSON))))
+
+    def for_text(self, text):
+        """These rules for this text, with its language's when the language is clear."""
+        return self.for_language(language.detect(text))
 
     def quoted(self):
         """The pattern of a speech in its marks."""
@@ -159,12 +175,12 @@ def pairs(s):
     return out
 
 
-def sentences(s, with_spaces, short=ABBREVIATIONS):
+def sentences(s, with_spaces, short=ABBREVIATIONS, pack=None):
     """Cut a stretch of text after its sentence ends; the end marks, and the brackets or quote marks they close, stay with
     their sentence. A sentence end inside brackets or quote marks is not a cut: an aside in （…） stays in one line, so no
     line starts with "）" (seen 2026-12-02 in a book where a quarter of the asides hold a 。). An aside longer than
     LONG_ASIDE is cut at its sentence ends after all, each piece in its own brackets. short: words whose full stop does
-    not end a sentence (abbreviations())."""
+    not end a sentence (abbreviations()). pack: the text's language module, which may tell of more such full stops."""
     match = pairs(s)
     long_ = LONG_ASIDE[with_spaces]
     if with_spaces:
@@ -174,6 +190,8 @@ def sentences(s, with_spaces, short=ABBREVIATIONS):
                 continue
             word = re.search(r"([\w.]+)\.$", s[start:m.start() + 1])  # "Mr." or "J." before the space is not the end of a sentence
             if word and (word.group(1).lower() in short or len(word.group(1)) == 1):
+                continue
+            if word and pack and pack.joins(s[max(0, m.start() - JOIN_CONTEXT):m.start()], s[m.end():m.end() + JOIN_CONTEXT]):
                 continue
             if any(a < m.start() < b and b - a <= long_ for a, b in spans):  # inside a short aside or quote
                 continue
@@ -242,7 +260,7 @@ def segments(text, rules=RULES):
     """Split into narration and quoted dialogue segments; without quotes, into sentences. Works for Chinese-style text
     (whitespace dropped, but between the words of another script in it: close_up) and for text written with spaces
     (whitespace kept, sentences end at . ! ?)."""
-    en = spaced(text)
+    en, rules = spaced(text), rules.for_text(text)
     text = re.sub(r"\s+", " ", text).strip() if en else close_up(text)
     short = abbreviations(text, rules) if en else rules.abbreviations
     # short quoted terms (“石门”, the so-called “smart” lock) are names/terms, not dialogue: keep them inside the line as ‘…’
@@ -263,7 +281,7 @@ def segments(text, rules=RULES):
     out, glue = [], " " if en else ""
     for kind, s in parts:  # keep segments short enough for one line each
         first = len(out)  # short sentences are joined within one speech or one stretch of narration, never across two speeches
-        for piece in sentences(s.strip(), en, short):
+        for piece in sentences(s.strip(), en, short, rules.pack):
             if piece.strip("，,、 "):
                 if len(out) > first and len(out[-1][1]) + len(piece) <= rules.line_length[en]:
                     out[-1] = (kind, out[-1][1] + glue + piece)
@@ -411,7 +429,7 @@ def script_split(rows, bank_voices, narrator="NARRATOR", rules=RULES):
         en = spaced(speech)
         speech = re.sub(r"\s+", " ", speech).strip() if en else close_up(speech)
         pieces = []
-        for piece in sentences(speech, en, short):
+        for piece in sentences(speech, en, short, rules.pack):
             if pieces and len(pieces[-1]) + len(piece) <= rules.line_length[en]:
                 pieces[-1] += (" " if en else "") + piece
             else:
@@ -475,7 +493,7 @@ def split_text(text, bank_voices, use_llm=True, alias=None, log=print, narrator=
     Studio supplies ensure_llm to reserve memory and load its model only when there are passages to label."""
     if directions not in ("cue", "ignore"):
         raise ValueError('directions must be "cue" or "ignore"')
-    rules = rules if isinstance(rules, Rules) else Rules.of(rules)
+    rules = (rules if isinstance(rules, Rules) else Rules.of(rules)).for_text(text)
     found = script_rows(text, force=bool(script), rules=rules) if script is not False else None
     if script and found is None and text.strip():  # said to be a script: its directions are never read aloud instead
         raise ValueError("This script has only stage directions. Add a line for someone to say.")

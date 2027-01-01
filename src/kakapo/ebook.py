@@ -35,6 +35,8 @@ from html.parser import HTMLParser
 from posixpath import dirname, join, normpath
 from urllib.parse import unquote
 
+from kakapo.languages import PACKS
+
 FORMATS = {".epub": "EPUB", ".txt": "TXT", ".text": "TXT", ".md": "Markdown", ".markdown": "Markdown", ".html": "HTML", ".htm": "HTML",
            ".xhtml": "HTML", ".docx": "DOCX", ".fb2": "FB2", ".rtf": "RTF", ".doc": "DOC", ".odt": "ODT", ".pdf": "PDF",
            ".mobi": "MOBI", ".azw": "AZW", ".azw3": "AZW3", ".prc": "MOBI", ".kfx": "KFX"}
@@ -46,8 +48,10 @@ HAN = re.compile(r"[\u3400-\u9fff]")
 HEADING = re.compile(r"^(?:第[0-9０-９零〇一二两三四五六七八九十百千万]+[章回节節卷集部篇幕话話](?:[\s\u3000:：、.·．\-—_]*\S.{0,30})?"
                      r"|(?:序章|序言|序|前言|引言|楔子|引子|尾声|尾聲|后记|後記|终章|終章|番外)(?:[\s\u3000:：、.·\-—]*\S.{0,30})?"
                      r"|(?:chapter|part|book|prologue|epilogue)\b[\s.:]*(?:[0-9ivxlc]+|[a-z]+)?\b.{0,40}"
-                     r"|#{1,3}\s+\S.{0,40})$", re.IGNORECASE)
-VOLUME = re.compile(r"^(?:第[0-9０-９零〇一二两三四五六七八九十百千万]+[卷部集篇]|卷[0-9零〇一二两三四五六七八九十百千]+|(?:part|book)\b)", re.IGNORECASE)
+                     + "".join(f"|{pack.CHAPTER_HEADING}" for pack in PACKS.values())  # the book's language is not known yet
+                     + r"|#{1,3}\s+\S.{0,40})$", re.IGNORECASE)
+VOLUME = re.compile(r"^(?:第[0-9０-９零〇一二两三四五六七八九十百千万]+[卷部集篇]|卷[0-9零〇一二两三四五六七八九十百千]+|(?:part|book)\b"
+                    + "".join(f"|{pack.VOLUME_HEADING}" for pack in PACKS.values()) + ")", re.IGNORECASE)
 # a navigation bar of a web-derived book: "← previous | title | next →", or nothing but 上一章 / 目录 / 下一章 links
 NAVBAR = re.compile(r"^(?:[←‹«].{0,80}|.{0,80}[→›»]|(?:[\W_]*(?:上一[章页頁篇节節]|下一[章页頁篇节節]|目录|目錄|返回目录|返回目錄|返回书页|返回書頁|书签|書籤|"
                     r"previous|next|contents|prev)[\W_]*){2,})$", re.IGNORECASE)
