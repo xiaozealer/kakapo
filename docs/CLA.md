@@ -1,6 +1,6 @@
 # Kakapo Studio Contributor License Agreement
 
-**Version 2.1 · One acceptance per rights holder and version**
+**Version 2.2 · One acceptance per rights holder and version**
 
 You keep your copyright. Kakapo Studio is available under [AGPL-3.0-only](https://github.com/xiaozealer/kakapo/blob/main/LICENSE).
 This agreement also lets the maintainer include your Studio contributions in versions offered
@@ -57,12 +57,16 @@ title, non-infringement, merchantability and fitness for a particular purpose.
 
 ## Acceptance
 
-Accept with your own GitHub account through [CLA Assistant](https://cla-assistant.io/xiaozealer/kakapo),
-which links to this agreement from your pull request. Say there whether you accept on your own behalf
-or as an authorized representative of an organization, and name the organization. Each rights holder
-must be covered by an acceptance from an authorized person.
+To accept, post **one** of these sentences as a new comment on your pull request, from your own GitHub
+account. Use the second if you are an authorized representative of an organization that holds the rights,
+with its name in place of the brackets. The first means you accept on your own behalf. Each rights
+holder must be covered by an acceptance from an authorized person.
+
+> I have read and agree to the Kakapo Studio Contributor License Agreement v2.2
+
+> I have read and agree to the Kakapo Studio Contributor License Agreement v2.2 on behalf of [organization name]
 
 One acceptance covers your later submissions in the same capacity. A new version or change of rights
 holder or capacity requires a fresh acceptance for new submissions. Existing grants remain in effect.
-CLA Assistant records your GitHub account, your answers, the time and the version you accepted.
+Your comment is the record of your acceptance, so do not edit or delete it.
 Keep identity documents, contact details and employer authorizations private.

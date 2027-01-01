@@ -76,7 +76,7 @@ Use the [license map](../docs/LICENSING-SCOPE.md) to identify the affected compo
 
 - **Studio** · Submit original Studio changes under [AGPL-3.0-only](../LICENSE). For substantive code,
   tests, documentation or other original work, each rights holder must accept the [Studio CLA](../docs/CLA.md#acceptance)
-  before merge. CLA Assistant comments on your pull request with a link. Sign in with GitHub there and agree once.
+  before merge. A bot comments on your first pull request with a sentence to post as a reply. You do this once.
   A checkbox or Git sign-off alone does not establish acceptance.
 - **SDK** · By intentionally submitting SDK material for inclusion, you contribute it under
   [Apache-2.0](../sdk/LICENSE). This covers the shared manifest rules, shim copies and SDK starter
@@ -87,10 +87,10 @@ Use the [license map](../docs/LICENSING-SCOPE.md) to identify the affected compo
   plugins need no CLA. Separately licensed plugin workers keep their declared terms. Submit changes to
   IndexTTS separately under its own terms. See [NOTICE](../NOTICE).
 
-The required check `license/cla` turns green once every commit author has agreed. It stays green after later pushes
-unless a new author appears. It cannot tell SDK-only or trivial changes apart, so it asks there too. Tell the maintainer
-if you would rather not sign for one of those. The maintainer checks scope, coauthors and sources during review.
-[The contribution rights check](../docs/CONTRIBUTION_RIGHTS.md) explains what the check covers and how it is set up.
+The required check `kakapo/cla` turns green once you and every commit author have agreed. It stays green after later
+pushes unless a new author appears. SDK-only changes pass by themselves. The check cannot recognise a trivial fix, so
+tell the maintainer if you would rather not agree for one. The maintainer checks scope, coauthors and sources during review.
+[The contribution rights check](../docs/CONTRIBUTION_RIGHTS.md) explains what the check covers.
 Hold the merge if rights or scope remain unclear. Send private authorization documents only through an agreed private channel.
 
 ## Security

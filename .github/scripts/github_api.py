@@ -24,7 +24,7 @@ class GitHub:
     def call(self, method: str, path: str, body=None):
         request = urllib.request.Request(self.url + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers={
             "Authorization": "Bearer " + self.token, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
-            "Content-Type": "application/json", "User-Agent": "kakapo-owner-review"})
+            "Content-Type": "application/json", "User-Agent": "kakapo-checks"})
         for attempt in range(4):
             try:
                 with self.open(request, timeout=20) as answer:
@@ -47,7 +47,7 @@ class GitHub:
 def pages(api, path: str) -> list:
     found = []
     for page in range(1, 51):
-        part = api.get(f"{path}?per_page=100&page={page}")
+        part = api.get(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
         if not isinstance(part, list):
             raise GitHubError(f"{path}: not a list")
         found += part
