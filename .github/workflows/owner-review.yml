@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             /.github/scripts/owner_review.py
-            /scripts/cla_gate.py
+            /.github/scripts/github_api.py
           sparse-checkout-cone-mode: false
       - run: python3 -I .github/scripts/owner_review.py
         env:

@@ -1,8 +1,8 @@
 # Kakapo Studio Contributor License Agreement
 
-**Version 2.0 · One acceptance per rights holder and version**
+**Version 2.1 · One acceptance per rights holder and version**
 
-You keep your copyright. Kakapo Studio is available under [AGPL-3.0-only](../LICENSE).
+You keep your copyright. Kakapo Studio is available under [AGPL-3.0-only](https://github.com/xiaozealer/kakapo/blob/main/LICENSE).
 This agreement also lets the maintainer include your Studio contributions in versions offered
 under other terms, including paid proprietary licenses. You may use and license your own work elsewhere.
 
@@ -12,15 +12,15 @@ under other terms, including paid proprietary licenses. You may use and license 
 authorized representative. “Maintainer” means Zile Xiao, the maintainer of Kakapo Studio.
 
 A “Contribution” is your original material intentionally submitted for inclusion in the AGPL-licensed
-part of Kakapo Studio through the pull request in which you accept, including your revisions to it,
-or through later pull requests you submit under this version in the same capacity. It may include
-code, tests, documentation and other original Studio material. Earlier unrelated submissions are excluded.
+part of Kakapo Studio through a pull request that is open when you accept, including your revisions
+to it, or through a later pull request under this version in the same capacity. It may include
+code, tests, documentation and other original Studio material. Pull requests closed before you accept are excluded.
 
-This agreement excludes the [Apache-2.0 SDK](../sdk/LICENSE), shared SDK files and starter
+This agreement excludes the [Apache-2.0 SDK](https://github.com/xiaozealer/kakapo/blob/main/sdk/LICENSE), shared SDK files and starter
 material identified in the license map, independently published plugins, separately licensed components and third-party material.
 It also excludes ordinary bug reports and suggestions, material marked as outside the submission,
 model weights, training data, recordings and rights in a person’s voice or likeness.
-In mixed submissions only the Studio portion is covered. See the [license map](LICENSING-SCOPE.md).
+In mixed submissions only the Studio portion is covered. See the [license map](https://github.com/xiaozealer/kakapo/blob/main/docs/LICENSING-SCOPE.md).
 
 ## Permissions
 
@@ -57,15 +57,12 @@ title, non-infringement, merchantability and fitness for a particular purpose.
 
 ## Acceptance
 
-Read the agreement on the target branch. To accept, post **one** of the following statements
-as a separate pull request comment from your own account. Replace the organization placeholder
-if applicable. Each rights holder must be covered by an acceptance from an authorized person.
+Accept with your own GitHub account through [CLA Assistant](https://cla-assistant.io/xiaozealer/kakapo),
+which links to this agreement from your pull request. Say there whether you accept on your own behalf
+or as an authorized representative of an organization, and name the organization. Each rights holder
+must be covered by an acceptance from an authorized person.
 
-> I agree to the Kakapo Studio Contributor License Agreement v2.0 on my own behalf for this pull request and future Studio submissions I make in this capacity.
-
-> I agree to the Kakapo Studio Contributor License Agreement v2.0 as an authorized representative of [organization name] for this pull request and future Studio submissions I make in this capacity.
-
-For later submissions in the same capacity, reference your earlier acceptance. A new version or
-change of rights holder or capacity requires a fresh acceptance for new submissions. Existing grants
-remain in effect. The maintainer records the version, acceptance, contributor and relevant revisions.
+One acceptance covers your later submissions in the same capacity. A new version or change of rights
+holder or capacity requires a fresh acceptance for new submissions. Existing grants remain in effect.
+CLA Assistant records your GitHub account, your answers, the time and the version you accepted.
 Keep identity documents, contact details and employer authorizations private.

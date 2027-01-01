@@ -61,7 +61,7 @@ jobs:
           # Stand-in recognition workers use real filter banks and tensor operations.
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0 torchaudio==2.8.0
       - name: Lint
-        run: ruff check src tests sdk .github/scripts scripts/framework_demo.py scripts/make_baseline.py scripts/test_external.py scripts/audit_editor_actions.py scripts/cla_gate.py scripts/director/registry_examples
+        run: ruff check src tests sdk .github/scripts scripts/framework_demo.py scripts/make_baseline.py scripts/test_external.py scripts/audit_editor_actions.py scripts/director/registry_examples
       - name: Verify editor action registrations
         run: python scripts/audit_editor_actions.py --check
       - &node

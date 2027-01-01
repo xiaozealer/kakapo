@@ -1,81 +1,54 @@
 # The contribution rights check
 
-Every pull request into the default branch needs the commit status `kakapo/cla`. It records that the maintainer
-settled the rights in exactly the commit being merged. The terms are in the [Studio CLA](CLA.md) and the
-[license map](LICENSING-SCOPE.md). This page is about the check. It does not change those terms.
-
-| Pull request | What it needs |
-| --- | --- |
-| Only files the license map puts under Apache-2.0 | Nothing. It passes by itself |
-| The maintainer's own work, from a branch of this repository, with no one else named in a commit | Nothing. It passes by itself |
-| Studio work, or Studio and SDK work together | Acceptance by each rights holder, then the maintainer's verification |
-| Trivial fixes, SDK samples inside Studio documents, separately licensed parts | The maintainer's exemption |
-
-A new push, a rebase or **Update branch** makes a new commit, which needs a new decision. Contributors do not sign again.
+Every pull request into `main` needs the check `license/cla`. [CLA Assistant](https://github.com/cla-assistant/cla-assistant),
+a free service run by SAP, sets it. The terms are in the [Studio CLA](CLA.md) and the [license map](LICENSING-SCOPE.md).
 
 ## For contributors
 
-1. Name every author, coauthor, employer with rights and outside source in the pull request.
-2. Read the [Studio CLA](CLA.md) on the default branch.
-3. Each rights holder posts one of its two acceptance statements, word for word, as a separate plain-text comment on the pull
-   request from their own account. Omit the Markdown quote marker (`>`). Coauthors do this too. An organization's representative fills in its name.
-4. If you accepted the same version in the same capacity in an earlier pull request, link that comment in the
-   description instead. Use the comment's own link, which ends in `#issuecomment-` and a number.
+1. Open your pull request. CLA Assistant comments with a link if you have not agreed yet.
+2. Follow the link, sign in with GitHub, read the agreement and agree. The check turns green on all your open pull requests.
+3. Name coauthors, employers with rights and outside sources in the pull request.
 
-Do not edit an acceptance afterwards. An edited one no longer counts, so post a new comment. Keep authorizations and
-contact details private.
-
-Open **Details** beside `kakapo/cla` to see what is missing.
+You agree once for each version of the agreement. If the check stays yellow, use the **recheck** link in the comment.
+If the comment says a commit author is not a GitHub user, add that commit's email address to your GitHub account.
 
 ## For the maintainer
 
-Decide after the last push and after **Update branch**. Open **Details** beside `kakapo/cla`. The run's summary lists
-the Studio and SDK files, everyone the commits name, and a suggested comment. Check each link and replace the placeholders before posting.
+The check proves that the GitHub account behind each commit agreed to the current text. Before merging, look for what it cannot see:
 
-```text
-/cla verify FULL_COMMIT_SHA
-- @alice: https://github.com/OWNER/REPO/pull/12#issuecomment-111
-- @bob: https://github.com/OWNER/REPO/pull/12#issuecomment-112
-- org:Example Audio Ltd: https://github.com/OWNER/REPO/pull/12#issuecomment-112
-- git:0123456789ab: not-a-rights-holder: a coding tool
-Note: Bob showed the authorization privately on 2 March.
+- **Coauthors** named only in a `Co-authored-by` line. People can agree at <https://cla-assistant.io/xiaozealer/kakapo>.
+  Coding tools hold no rights and need nothing.
+- **Employers** with rights in the work. Their representative has to accept for the organization.
+- **Copied material**, which needs its own license and notice.
+- **Commits whose author has no GitHub account.** CLA Assistant then checks the committer instead.
+
+SDK-only and trivial changes need no CLA, but CLA Assistant asks for one anyway. Agreeing does no harm, because the
+agreement excludes SDK material. If someone prefers not to, confirm the scope and merge past the check as the owner.
+
+The signatures are stored by CLA Assistant. Export them from its dashboard from time to time and keep the file private.
+
+### Setup
+
+1. Create a public gist with [`CLA.md`](CLA.md) as `CLA.md` and the form below as `metadata`.
+2. Install the [CLA Assistant GitHub App](https://github.com/apps/cla-assistant) for this repository only.
+3. On <https://cla-assistant.io>, link the repository to the gist and put `xiaozealer` on the allowlist.
+4. In the `main` ruleset, require `license/cla` from CLA Assistant, as in [`main.json`](../.github/rulesets/main.json).
+
+```json
+{
+  "capacity": {
+    "title": "I accept",
+    "type": {"enum": ["On my own behalf", "As an authorized representative of an organization"]},
+    "required": true
+  },
+  "organization": {
+    "title": "Organization, if you represent one",
+    "type": "string"
+  }
+}
 ```
 
-- Give everyone the summary lists a line. Add an `org:` line for each organization that holds rights. The check cannot
-  discover employers, unnamed coauthors or copied material. Ask about them.
-- `git:` followed by twelve characters stands for a commit address without a GitHub account. The summary shows the name beside it.
-- `on-behalf-of:` comes from a commit message. It needs an organization's acceptance.
-- `not-a-rights-holder:` and a reason is for tools and for people who wrote nothing in the pull request.
-- An acceptance from an earlier pull request covers only the person or organization that submits this one.
+Any edit to the gist is a new version, and everyone has to agree again. Change [`CLA.md`](CLA.md) and its version number
+first, then copy it to the gist.
 
-When no acceptance is needed, post one line. Choose `trivial`, `sdk` or `separate-license` and explain the reason.
-
-```text
-/cla exempt FULL_COMMIT_SHA trivial: corrects two spelling mistakes
-```
-
-Only the last `/cla` decision counts, and only from the account that owns the repository. To take one back, post
-`/cla revoke`. Do not edit a decision. Post it again.
-
-**To check again**, post `/cla recheck`, or run the `cla` workflow from the Actions page with the pull request's number.
-Every new, edited or deleted comment also starts a check.
-
-| Status | Meaning |
-| --- | --- |
-| pending | Someone has to accept, or the maintainer has to decide about this commit |
-| failure | The last decision does not hold: a person is left out, an acceptance was edited or deleted, or it was revoked |
-| error | GitHub could not be read completely, or the pull request is over 250 commits or too many files. Check again or split it |
-
-## How it stays safe
-
-The check runs [`scripts/cla_gate.py`](../scripts/cla_gate.py) from the default branch, also for pull requests from
-forks. It never downloads or runs their code. Its token can read the repository and write commit statuses. A change
-to the check takes effect after it is merged, so read changes under `.github/` and to that script with care.
-
-The status proves that the owner's account made a decision about a commit and that the linked statements existed,
-unedited, at that time. It does not prove who holds the rights. Deleting an acceptance after the merge does not change
-the merged commit's status. Save private receipts before merging. Recheck older links directly, since editing a
-comment on a different PR does not trigger a run for the current one.
-
-If the repository moves to an organization, the check blocks everything until the script names its maintainer. A new
-CLA version takes effect with `docs/CLA.md`. Earlier acceptances then no longer pass.
+If CLA Assistant is down, the check stays yellow and the merge waits. Nothing in this repository can set it.
