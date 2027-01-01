@@ -32,7 +32,8 @@ The signatures are stored by CLA Assistant. Export them from its dashboard from 
 1. Create a public gist with [`CLA.md`](CLA.md) as `CLA.md` and the form below as `metadata`.
 2. Install the [CLA Assistant GitHub App](https://github.com/apps/cla-assistant) for this repository only.
 3. On <https://cla-assistant.io>, link the repository to the gist and put `xiaozealer` on the allowlist.
-4. In the `main` ruleset, require `license/cla` from CLA Assistant, as in [`main.json`](../.github/rulesets/main.json).
+4. Recheck the repository's pull requests once from the CLA Assistant dashboard. Linking alone does not reach the ones already open.
+5. In the `main` ruleset, require `license/cla` from CLA Assistant, as in [`main.json`](../.github/rulesets/main.json).
 
 ```json
 {
